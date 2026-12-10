@@ -11,18 +11,23 @@ import {
 } from '@blueprint/ui/components/card';
 import { Skeleton } from '@blueprint/ui/components/skeleton';
 
-import { fetchMe } from '@/lib/api';
+import { fetchMe } from './api';
 
-export function AccountCard() {
+/** The signed-in member as the backend sees it, loaded through the BFF. */
+export function AccountCard({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
   const me = useQuery({ queryKey: ['users', 'me'], queryFn: fetchMe });
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Signed in</CardTitle>
-        <CardDescription>
-          Loaded from the backend through the BFF.
-        </CardDescription>
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent>
         {me.isPending ? <Skeleton className="h-5 w-40" /> : null}
@@ -31,7 +36,9 @@ export function AccountCard() {
             Could not load the account.
           </p>
         ) : null}
-        {me.data ? <p data-testid="nickname">{me.data.nickname}</p> : null}
+        {me.data ? (
+          <p data-testid="nickname">Signed in as {me.data.nickname}</p>
+        ) : null}
       </CardContent>
     </Card>
   );

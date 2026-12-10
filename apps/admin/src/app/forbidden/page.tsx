@@ -1,4 +1,4 @@
-import { SignOutButton } from '@/components/sign-out-button';
+import { SignOutButton } from '@blueprint/app/sign-out-button';
 
 export default function ForbiddenPage() {
   return (

@@ -1,3 +1,1 @@
-import { config } from '@blueprint/config/eslint/next';
-
-export default config;
+export { config as default } from '@blueprint/config/eslint/next';

@@ -47,7 +47,7 @@ export async function forwardToBackend(
     redirect: 'manual',
     cache: 'no-store',
     ...(hasBody ? { duplex: 'half' } : {}),
-  } as RequestInit);
+  });
 
   const responseHeaders = new Headers(upstream.headers);
   for (const name of [

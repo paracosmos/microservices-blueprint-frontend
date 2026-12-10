@@ -17,7 +17,7 @@
   "scripts": {
     "lint": "eslint .",
     "check-types": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --coverage",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
   },
@@ -49,6 +49,7 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
     "eslint-plugin-storybook": "catalog:",
     "jsdom": "catalog:",

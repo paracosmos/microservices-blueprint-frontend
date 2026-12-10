@@ -1,13 +1,13 @@
-import { Suspense } from 'react';
+import { SignIn } from '@blueprint/app/sign-in';
+import { SignInPage } from '@blueprint/app/sign-in-page';
 
-import { SignIn } from '@/components/sign-in';
-
-export default function SignInPage() {
+export default function Page() {
   return (
-    <main className="flex min-h-svh items-center justify-center p-6">
-      <Suspense>
-        <SignIn />
-      </Suspense>
-    </main>
+    <SignInPage>
+      <SignIn
+        title="Admin sign in"
+        description="Only accounts with the admin role can continue."
+      />
+    </SignInPage>
   );
 }
