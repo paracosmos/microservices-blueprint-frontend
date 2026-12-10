@@ -16,8 +16,8 @@ export default async function HomePage() {
           Microservices blueprint
         </h1>
         <p className="max-w-prose text-muted-foreground">
-          A starter front end for the Rust and Kotlin backends. Sign in to see
-          your account.
+          A starter front end for the Rust and Kotlin backends. Read the board
+          freely; sign in to post, comment and see your account.
         </p>
         <Link href={session ? '/me' : '/signin'} className={buttonVariants()}>
           {session ? 'Go to your account' : 'Sign in'}

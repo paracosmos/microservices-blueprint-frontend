@@ -1,4 +1,4 @@
-import { LayoutDashboardIcon, UsersIcon } from 'lucide-react';
+import { LayoutDashboardIcon, NewspaperIcon, UsersIcon } from 'lucide-react';
 import Link from 'next/link';
 
 import {
@@ -16,6 +16,7 @@ import {
 const items = [
   { title: 'Dashboard', href: '/', icon: LayoutDashboardIcon },
   { title: 'Members', href: '/members', icon: UsersIcon },
+  { title: 'Posts', href: '/posts', icon: NewspaperIcon },
 ];
 
 /** After the shadcn/ui sidebar-07 block, trimmed to plain links. */

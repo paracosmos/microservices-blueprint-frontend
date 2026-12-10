@@ -26,6 +26,11 @@ test('an admin reaches the dashboard', async ({ page }) => {
   await expect(page.getByTestId('role')).toHaveText('admin');
   await expect(page.getByTestId('nickname')).not.toBeEmpty();
 
+  await page.getByRole('link', { name: 'Posts' }).click();
+  await expect(page.getByRole('heading', { name: 'Posts' })).toBeVisible();
+  await expect(page.getByText(/\d+ posts/)).toBeVisible();
+  await page.getByRole('link', { name: 'Dashboard' }).click();
+
   await page.getByRole('button', { name: 'Toggle theme' }).click();
   await page.getByRole('menuitem', { name: 'Dark' }).click();
   await expect(page.locator('html')).toHaveClass(/dark/);

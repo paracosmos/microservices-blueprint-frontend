@@ -205,6 +205,54 @@ describe('createAuthProxy', () => {
   });
 });
 
+describe('createAuthProxy with public reads', () => {
+  const proxy = createAuthProxy({
+    publicPaths: ['/signin'],
+    publicReadPaths: ['/posts', '/posts/*'],
+    signInPath: '/signin',
+  });
+
+  it('lets a visitor read without a session', async () => {
+    const response = await proxy(new NextRequest('http://app.test/posts/p1'));
+    expect(response.status).toBe(200);
+    expect(response.headers.get('location')).toBeNull();
+  });
+
+  it('still asks for a session to write', async () => {
+    const response = await proxy(
+      new NextRequest('http://app.test/posts', { method: 'POST' }),
+    );
+    expect(response.status).toBe(307);
+  });
+
+  it('refreshes a member who reads with an expired access token', async () => {
+    vi.stubGlobal('fetch', async () => tokenResponse());
+    verified.fresh = member;
+
+    const response = await proxy(
+      new NextRequest('http://app.test/posts', {
+        headers: { cookie: `bp_refresh=${refreshToken}` },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.cookies.get('bp_refresh')?.value).toBe('n'.repeat(43));
+  });
+
+  it('drops cookies the backend refuses, without blocking the read', async () => {
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 401 }));
+
+    const response = await proxy(
+      new NextRequest('http://app.test/posts', {
+        headers: { cookie: `bp_refresh=${refreshToken}` },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.cookies.get('bp_refresh')?.value).toBe('');
+  });
+});
+
 describe('requireSession', () => {
   const admins = {
     signInPath: '/signin',

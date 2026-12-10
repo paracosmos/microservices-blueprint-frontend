@@ -125,6 +125,15 @@ Both backends issue refresh tokens and put `role: "admin"` in the access token
 of admin accounts; an operator grants that role with SQL. The mock backend
 implements the same contract so the flows are tested without a backend.
 
+## Board
+
+The user app has a board at `/posts`: anyone reads posts and comments, members
+write and comment, and only the author deletes a post. The proxy lists the
+board pages and its backend paths in `publicReadPaths`, which open GET and HEAD
+to visitors while every other method still needs a session; the backend checks
+membership and authorship again. The admin app lists the posts at `/posts`.
+Both backends serve the same contract under `/api/v1/posts`.
+
 ## Theme
 
 `packages/ui/src/styles/theme.css` holds every color, the radius and the font
