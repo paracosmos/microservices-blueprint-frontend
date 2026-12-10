@@ -6,6 +6,8 @@ export interface AuthConfig {
   audience: string;
   signInPath: string;
   refreshPath: string;
+  /** Upper bound for one backend call, so a stopped backend fails fast. */
+  timeoutMs: number;
   /** Secure, __Host- prefixed cookies; off only outside production. */
   secureCookies: boolean;
 }
@@ -25,6 +27,7 @@ export function loadAuthConfig(env: Env = process.env): AuthConfig {
     audience: env.AUTH_AUDIENCE ?? 'blueprint',
     signInPath: env.AUTH_SIGNIN_PATH ?? '/api/v1/auth/signin',
     refreshPath: env.AUTH_REFRESH_PATH ?? '/api/v1/auth/refresh',
+    timeoutMs: Number(env.AUTH_BACKEND_TIMEOUT_MS ?? 10_000),
     secureCookies: env.NODE_ENV === 'production',
   };
 }

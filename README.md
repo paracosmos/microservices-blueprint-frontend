@@ -61,14 +61,15 @@ issues refresh tokens).
 
 ## Configuration
 
-| Variable            | Default                                 | What                                                            |
-| ------------------- | --------------------------------------- | --------------------------------------------------------------- |
-| `API_BASE_URL`      | required                                | public edge of the backend, for example `http://localhost:8080` |
-| `AUTH_JWKS_URL`     | `${API_BASE_URL}/.well-known/jwks.json` | public keys for RS256 verification                              |
-| `AUTH_ISSUER`       | `blueprint-auth`                        | expected `iss` claim                                            |
-| `AUTH_AUDIENCE`     | `blueprint`                             | expected `aud` claim                                            |
-| `AUTH_SIGNIN_PATH`  | `/api/v1/auth/signin`                   | backend sign-in endpoint                                        |
-| `AUTH_REFRESH_PATH` | `/api/v1/auth/refresh`                  | backend refresh endpoint                                        |
+| Variable                  | Default                                 | What                                                            |
+| ------------------------- | --------------------------------------- | --------------------------------------------------------------- |
+| `API_BASE_URL`            | required                                | public edge of the backend, for example `http://localhost:8080` |
+| `AUTH_JWKS_URL`           | `${API_BASE_URL}/.well-known/jwks.json` | public keys for RS256 verification                              |
+| `AUTH_ISSUER`             | `blueprint-auth`                        | expected `iss` claim                                            |
+| `AUTH_AUDIENCE`           | `blueprint`                             | expected `aud` claim                                            |
+| `AUTH_SIGNIN_PATH`        | `/api/v1/auth/signin`                   | backend sign-in endpoint                                        |
+| `AUTH_REFRESH_PATH`       | `/api/v1/auth/refresh`                  | backend refresh endpoint                                        |
+| `AUTH_BACKEND_TIMEOUT_MS` | `10000`                                 | limit for one backend call, so a stopped backend fails fast     |
 
 All of them are read on the server only; none reaches the browser.
 

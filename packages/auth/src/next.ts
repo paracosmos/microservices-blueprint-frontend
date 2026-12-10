@@ -102,7 +102,12 @@ export async function handleBackendProxy(
     return NextResponse.json({ error: 'invalid_path' }, { status: 400 });
   }
   const token = request.cookies.get(accessCookieName(config))?.value;
-  return forwardToBackend(request, url, token);
+  try {
+    return await forwardToBackend(request, url, token, config.timeoutMs);
+  } catch (error) {
+    console.error('backend call failed', error);
+    return NextResponse.json({ error: 'backend_unavailable' }, { status: 504 });
+  }
 }
 
 export interface AuthProxyOptions {
