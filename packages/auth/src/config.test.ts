@@ -12,7 +12,7 @@ describe('loadAuthConfig', () => {
   it('derives the JWKS URL and backend defaults from API_BASE_URL', () => {
     const config = loadAuthConfig({
       ...tokenEnv,
-      API_BASE_URL: 'http://localhost:8080/',
+      API_BASE_URL: 'http://localhost:8080//',
     });
     expect(config.apiBaseUrl).toBe('http://localhost:8080');
     expect(config.jwksUrl).toBe('http://localhost:8080/.well-known/jwks.json');

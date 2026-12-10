@@ -4,7 +4,8 @@ Next.js front ends for the microservices blueprint, written for learners: a
 member app and an admin app that share one UI kit and one auth layer. They
 talk to either backend, [Rust](https://github.com/paracosmos/microservices-blueprint-rust)
 or [Kotlin](https://github.com/paracosmos/microservices-blueprint); both expose
-the same API, so only `API_BASE_URL` changes.
+the same API and token settings, so switching backends changes only
+`API_BASE_URL`.
 
 ## Layout
 
@@ -56,8 +57,7 @@ both with password `correct-horse-battery`.
 
 To run the end-to-end tests against a real backend instead, set
 `E2E_API_BASE_URL` plus `E2E_EMAIL` and `E2E_PASSWORD` of an existing account
-(and `E2E_ADMIN_EMAIL` for an admin account, `E2E_REFRESH=1` to include the
-refresh test).
+(and `E2E_ADMIN_EMAIL` for an admin account).
 
 ## Configuration
 
@@ -88,14 +88,16 @@ backend-for-frontend (BFF):
    token is present; concurrent requests in one server process share that
    refresh, and the backends accept the old token for a few seconds for
    requests that reach another process. Otherwise the visitor is sent to
-   sign-in. The admin app also requires the `role` claim to be `admin`.
+   sign-in. If the backend cannot answer the refresh, the request gets 503 and
+   the cookies stay. The admin app also requires the `role` claim to be `admin`.
    The proxy check is only the optimistic one: admin pages call
    `verifyAdmin()` (`apps/admin/src/lib/dal.ts`) and the admin
    `/api/backend/*` route checks the role again, as the Next.js
    authentication guide recommends.
 3. `/api/backend/*` forwards API calls to the backend with the token as a
    bearer token. Only an allowlist of request headers (`accept`,
-   `content-type`, conditional request headers) crosses to the backend.
+   `content-type`, conditional request headers) crosses to the backend;
+   the browser's tracing headers do not.
    State-changing requests must carry this site's `Origin`.
 4. `POST /api/auth/signout` revokes the refresh token on the backend and
    clears the cookies.
@@ -108,7 +110,8 @@ on every page: a nonce-based Content Security Policy after the
 `X-Content-Type-Options` and, in production, HSTS. The nonce makes every page
 dynamically rendered. COMPROMISE: `style-src-attr 'unsafe-inline'` lets
 components set CSS variables through the `style` attribute; style and script
-elements still need the nonce.
+elements still need the nonce, except on the development server, where hot
+reload injects styles without it.
 
 This follows the BFF pattern of the IETF draft
 [OAuth 2.0 for Browser-Based Applications](https://datatracker.ietf.org/doc/draft-ietf-oauth-browser-based-apps/)
@@ -139,7 +142,8 @@ Add components with the shadcn CLI from an app directory, for example
 
 Each app is its own Vercel project on the same repository, with Root
 Directory `apps/web` or `apps/admin` and its own subdomain. Set
-`API_BASE_URL` in each project. `vercel.json` skips a build when the app and
+`API_BASE_URL`, `AUTH_ISSUER` and `AUTH_AUDIENCE` in each project; the server
+does not start without them. `vercel.json` skips a build when the app and
 its packages did not change.
 
 ## License

@@ -10,7 +10,9 @@ export const metadata: Metadata = {
   description: 'Member app of the microservices blueprint.',
 };
 
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default function Layout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <RootLayout>
       <PreferencesStoreProvider>{children}</PreferencesStoreProvider>

@@ -2,8 +2,6 @@ import { expect, test, type Page } from '@playwright/test';
 
 const email = process.env.E2E_EMAIL ?? 'kim@example.com';
 const password = process.env.E2E_PASSWORD ?? 'correct-horse-battery';
-const refreshSupported =
-  !process.env.E2E_API_BASE_URL || !!process.env.E2E_REFRESH;
 
 async function signIn(page: Page) {
   await page.goto('/me');
@@ -48,7 +46,6 @@ test('an expired access token is refreshed on the server', async ({
   page,
   context,
 }) => {
-  test.skip(!refreshSupported, 'the backend issues no refresh token');
   await signIn(page);
   const cookies = await context.cookies();
   const access = cookies.find((cookie) => cookie.name.endsWith('bp_access'));
@@ -75,7 +72,6 @@ test('sign out revokes the refresh token on the backend', async ({
   page,
   context,
 }) => {
-  test.skip(!refreshSupported, 'the backend issues no refresh token');
   await signIn(page);
   const refresh = (await context.cookies()).find((cookie) =>
     cookie.name.endsWith('bp_refresh'),
@@ -103,6 +99,9 @@ test('pages carry a nonce CSP and run without violations', async ({ page }) => {
   expect(response?.headers()['x-frame-options']).toBe('DENY');
   await signIn(page);
   await expect(page.getByTestId('nickname')).toContainText('Signed in as');
+  await page.getByRole('button', { name: 'Toggle theme' }).click();
+  await page.getByRole('menuitem', { name: 'Dark' }).click();
+  await expect(page.locator('html')).toHaveClass(/dark/);
   expect(violations).toEqual([]);
 });
 
