@@ -29,6 +29,17 @@ test('an admin reaches the dashboard', async ({ page }) => {
   await page.getByRole('link', { name: 'Posts' }).click();
   await expect(page.getByRole('heading', { name: 'Posts' })).toBeVisible();
   await expect(page.getByText(/\d+ posts/)).toBeVisible();
+  const title = `Admin post ${Date.now()}`;
+  await page.getByRole('link', { name: 'New post' }).click();
+  await page.getByLabel('Title').fill(title);
+  await page
+    .getByRole('textbox', { name: 'Content' })
+    .fill('Posted by an admin.');
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByRole('heading', { name: title })).toBeVisible();
+  await expect(page.getByTestId('post-content')).toHaveText(
+    'Posted by an admin.',
+  );
   await page.getByRole('link', { name: 'Dashboard' }).click();
 
   await page.getByRole('button', { name: 'Toggle theme' }).click();

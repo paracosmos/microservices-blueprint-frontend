@@ -13,6 +13,8 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { PostContent } from '@blueprint/editor/post-content';
+
 import { Button, buttonVariants } from '@blueprint/ui/components/button';
 import {
   Field,
@@ -105,7 +107,7 @@ export const PostDetail = ({
           {authorLabel(post.data.authorId)} · {formatDate(post.data.createdAt)}
         </p>
       </header>
-      <p className="whitespace-pre-wrap">{post.data.content}</p>
+      <PostContent markdown={post.data.content} />
       {viewerId === post.data.authorId ? (
         <div className="flex flex-col gap-2">
           <AlertDialog open={isConfirming} onOpenChange={setIsConfirming}>

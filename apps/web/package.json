@@ -15,6 +15,7 @@
   "dependencies": {
     "@blueprint/app": "workspace:*",
     "@blueprint/auth": "workspace:*",
+    "@blueprint/editor": "workspace:*",
     "@blueprint/schema": "workspace:*",
     "@blueprint/ui": "workspace:*",
     "@hookform/resolvers": "catalog:",

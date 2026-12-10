@@ -25,9 +25,18 @@ test('a member posts, comments and deletes', async ({ page }) => {
   await expect(page).toHaveURL(/\/posts\/new$/);
 
   await page.getByLabel('Title').fill(title);
-  await page.getByLabel('Content').fill('Written by the end-to-end test.');
+  const content = page.getByRole('textbox', { name: 'Content' });
+  await content.click();
+  await content.pressSequentially('Written by the ');
+  await page.getByRole('button', { name: 'Bold' }).click();
+  await content.pressSequentially('end-to-end');
+  await page.getByRole('button', { name: 'Bold' }).click();
+  await content.pressSequentially(' test.');
   await page.getByRole('button', { name: 'Publish' }).click();
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
+  await expect(page.getByTestId('post-content').locator('strong')).toHaveText(
+    'end-to-end',
+  );
 
   await page.getByLabel('Add a comment').fill('First comment');
   await page.getByRole('button', { name: 'Comment' }).click();
