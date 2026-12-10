@@ -38,6 +38,19 @@ describe('PostContent', () => {
     expect(screen.getByText('unsafe').closest('a')).not.toHaveAttribute('href');
   });
 
+  it('shows uploaded images and drops other image sources', () => {
+    render(
+      <PostContent
+        markdown={
+          '![](https://cdn.example.com/a.png)\n\n![](data:image/png;base64,AAAA)'
+        }
+      />,
+    );
+    const images = document.querySelectorAll('img');
+    expect(images).toHaveLength(1);
+    expect(images[0]).toHaveAttribute('src', 'https://cdn.example.com/a.png');
+  });
+
   it('shows raw HTML as text', () => {
     render(<PostContent markdown={'<img src=x onerror=alert(1)>'} />);
     expect(document.querySelector('img')).toBeNull();

@@ -8,6 +8,7 @@ import {
   fetchPosts,
   isNotFound,
   postHref,
+  uploadImage,
 } from './board-api';
 
 const json = (body: unknown, status = 200) =>
@@ -69,5 +70,86 @@ describe('board api', () => {
   it('builds links and labels', () => {
     expect(postHref('/posts', 'a/b')).toBe('/posts/a%2Fb');
     expect(authorLabel('0123456789')).toBe('member 01234567');
+  });
+});
+
+describe('uploadImage', () => {
+  const presigned = {
+    fileId: 'f1',
+    uploadUrl: 'https://store.example.com/f1?sig=x',
+    method: 'PUT',
+    headers: { 'Content-Type': 'image/png', 'If-None-Match': '*' },
+    expiresIn: 300,
+    url: 'https://cdn.example.com/f1',
+  };
+  const png = (size = 3) =>
+    new File([new Uint8Array(size)], 'a.png', { type: 'image/png' });
+
+  it('presigns, uploads with every signed header, then confirms', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json(presigned, 201))
+      .mockResolvedValueOnce(new Response(null, { status: 200 }))
+      .mockResolvedValueOnce(
+        json({
+          fileId: 'f1',
+          fileName: 'a.png',
+          mimeType: 'image/png',
+          size: 3,
+          url: 'https://cdn.example.com/f1',
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+    const file = png();
+
+    await expect(uploadImage(file)).resolves.toBe('https://cdn.example.com/f1');
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      '/api/backend/api/v1/files/presign',
+      expect.objectContaining({
+        body: JSON.stringify({
+          fileName: 'a.png',
+          contentType: 'image/png',
+          size: 3,
+        }),
+      }),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(2, presigned.uploadUrl, {
+      method: 'PUT',
+      headers: presigned.headers,
+      body: file,
+      redirect: 'error',
+    });
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      3,
+      '/api/backend/api/v1/files/presign/f1/callback',
+      { method: 'POST' },
+    );
+  });
+
+  it('refuses other types and large files before calling the backend', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      uploadImage(new File(['x'], 'a.pdf', { type: 'application/pdf' })),
+    ).rejects.toThrow('PNG, JPEG, GIF or WebP');
+    await expect(uploadImage(png(10 * 1024 * 1024 + 1))).rejects.toThrow(
+      'under 10 MB',
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('stops when the store refuses the upload', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(json(presigned, 201))
+        .mockResolvedValueOnce(new Response(null, { status: 403 })),
+    );
+
+    await expect(uploadImage(png())).rejects.toBeInstanceOf(BoardError);
   });
 });

@@ -1,4 +1,8 @@
 import {
+  FILE_MAX_BYTES,
+  IMAGE_TYPES,
+  presignedUploadSchema,
+  storedFileSchema,
   commentPageSchema,
   commentSchema,
   postPageSchema,
@@ -6,9 +10,11 @@ import {
   type NewComment,
   type NewPost,
 } from '@blueprint/schema';
+import { UploadError } from '@blueprint/editor/image-tool';
 import type { z } from 'zod';
 
 const BASE = '/api/backend/api/v1/posts';
+const FILES = '/api/backend/api/v1/files';
 
 export const PAGE_SIZE = 20;
 
@@ -114,3 +120,39 @@ const dateFormat = new Intl.DateTimeFormat('en', {
 
 /** Dates show in UTC so the server and browser render the same text. */
 export const formatDate = (ms: number) => `${dateFormat.format(ms)} UTC`;
+
+const checkImage = (file: File) => {
+  if (!IMAGE_TYPES.includes(file.type)) {
+    throw new UploadError('Choose a PNG, JPEG, GIF or WebP image.');
+  }
+  if (file.size > FILE_MAX_BYTES) {
+    throw new UploadError('Choose an image under 10 MB.');
+  }
+};
+
+/** Resolves to the URL the uploaded image is served from. */
+export const uploadImage = async (file: File): Promise<string> => {
+  checkImage(file);
+  const upload = await call(
+    'POST /api/v1/files/presign',
+    `${FILES}/presign`,
+    presignedUploadSchema,
+    json({ fileName: file.name, contentType: file.type, size: file.size }),
+  );
+  const stored = await fetch(upload.uploadUrl, {
+    method: upload.method,
+    headers: upload.headers,
+    body: file,
+    redirect: 'error',
+  });
+  if (!stored.ok) {
+    throw new BoardError(stored.status, 'Upload to the store');
+  }
+  const confirmed = await call(
+    'POST /api/v1/files/presign/{fileId}/callback',
+    `${FILES}/presign/${encodeURIComponent(upload.fileId)}/callback`,
+    storedFileSchema,
+    { method: 'POST' },
+  );
+  return confirmed.url;
+};

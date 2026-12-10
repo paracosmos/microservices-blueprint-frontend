@@ -7,6 +7,7 @@ import { cn } from '@blueprint/ui/lib/utils';
 
 import { editorKit } from './editor-kit';
 import { toStoredMarkdown } from './markdown';
+import type { UploadImage } from './image-tool';
 import { EditorToolbar } from './toolbar';
 
 interface PostEditorProps {
@@ -17,6 +18,8 @@ interface PostEditorProps {
   labelledBy?: string;
   isInvalid?: boolean;
   describedBy?: string;
+  /** Turns on the image button; leave it out where uploads are not possible. */
+  uploadImage?: UploadImage;
 }
 
 /** Rich-text editor whose value is Markdown, so the backend stores plain text. */
@@ -27,6 +30,7 @@ export const PostEditor = ({
   labelledBy,
   isInvalid = false,
   describedBy,
+  uploadImage,
 }: PostEditorProps) => {
   const editor = usePlateEditor({
     plugins: editorKit,
@@ -48,7 +52,7 @@ export const PostEditor = ({
           isInvalid && 'border-destructive ring-3 ring-destructive/20',
         )}
       >
-        <EditorToolbar />
+        <EditorToolbar uploadImage={uploadImage} />
         <PlateContent
           aria-labelledby={labelledBy}
           aria-invalid={isInvalid}

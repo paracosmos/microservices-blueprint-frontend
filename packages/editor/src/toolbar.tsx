@@ -32,6 +32,8 @@ import {
   TooltipTrigger,
 } from '@blueprint/ui/components/tooltip';
 
+import { ImageTool, type UploadImage } from './image-tool';
+
 interface ToolProps {
   label: string;
   icon: LucideIcon;
@@ -105,7 +107,11 @@ const ListTool = ({
 };
 
 /** Offers only formatting that Markdown can store, so nothing is lost on save. */
-export const EditorToolbar = () => (
+export const EditorToolbar = ({
+  uploadImage,
+}: {
+  uploadImage?: UploadImage;
+}) => (
   <TooltipProvider>
     <fieldset className="flex flex-wrap items-center gap-1 border-b p-1">
       <legend className="sr-only">Formatting</legend>
@@ -126,6 +132,7 @@ export const EditorToolbar = () => (
         label="Numbered list"
         icon={ListOrderedIcon}
       />
+      {uploadImage ? <ImageTool uploadImage={uploadImage} /> : null}
     </fieldset>
   </TooltipProvider>
 );

@@ -20,6 +20,7 @@ import {
   createNonce,
   CSP_HEADER,
   NONCE_HEADER,
+  parseOrigins,
   securityHeaders,
 } from './headers';
 import { verifyAccessToken } from './verify';
@@ -364,6 +365,7 @@ export function createAuthProxy(options: AuthProxyOptions) {
     const policy = contentSecurityPolicy(nonce, {
       isDevelopment: process.env.NODE_ENV === 'development',
       isSecure: config.secureCookies,
+      storageOrigins: parseOrigins(process.env.STORAGE_ORIGINS),
     });
     const response = await guard(request, options, config, () => {
       const headers = new Headers(request.headers);

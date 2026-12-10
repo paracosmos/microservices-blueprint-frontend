@@ -19,11 +19,13 @@
     "@platejs/link": "catalog:",
     "@platejs/list": "catalog:",
     "@platejs/markdown": "catalog:",
+    "@platejs/media": "catalog:",
     "lucide-react": "catalog:",
     "platejs": "catalog:",
     "remark-gfm": "catalog:"
   },
   "peerDependencies": {
+    "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
@@ -39,6 +41,7 @@
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
     "jsdom": "catalog:",
+    "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "typescript": "catalog:",

@@ -11,23 +11,37 @@ export interface PolicyOptions {
   isDevelopment: boolean;
   /** Upgrades subresource requests to https; only meaningful on a secure origin. */
   isSecure: boolean;
+  /** Origins of the file store: the browser uploads to them and shows images from them. */
+  storageOrigins?: string[];
 }
+
+/** Origins in a comma-separated list such as STORAGE_ORIGINS; anything that is not a URL is dropped. */
+export const parseOrigins = (list: string | undefined): string[] =>
+  (list ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => URL.canParse(entry))
+    .map((entry) => new URL(entry))
+    .filter(({ protocol }) => protocol === 'https:' || protocol === 'http:')
+    .map(({ origin }) => origin);
 
 /** Nonce-based CSP; style attributes stay inline-allowed for component CSS variables. */
 export const contentSecurityPolicy = (
   nonce: string,
-  { isDevelopment, isSecure }: PolicyOptions,
+  { isDevelopment, isSecure, storageOrigins = [] }: PolicyOptions,
 ): string => {
   const nonceSource = `'nonce-${nonce}'`;
   // A nonce disables 'unsafe-inline', so development drops the nonce for styles.
   const styleSource = isDevelopment ? "'unsafe-inline'" : nonceSource;
   const evalSource = isDevelopment ? " 'unsafe-eval'" : '';
+  const storage = storageOrigins.map((origin) => ` ${origin}`).join('');
   return [
     "default-src 'self'",
     `script-src 'self' ${nonceSource} 'strict-dynamic'${evalSource}`,
     `style-src 'self' ${styleSource}`,
     "style-src-attr 'unsafe-inline'",
-    "img-src 'self' blob: data:",
+    `img-src 'self' blob: data:${storage}`,
+    `connect-src 'self'${storage}`,
     "font-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
