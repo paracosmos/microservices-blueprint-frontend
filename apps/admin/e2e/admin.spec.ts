@@ -15,10 +15,21 @@ async function signIn(page: Page, email: string) {
 
 test('an admin reaches the dashboard', async ({ page }) => {
   test.skip(!hasAdmin, 'the backend has no admin account to test with');
+  const violations: string[] = [];
+  page.on('console', (message) => {
+    if (message.text().includes('Content Security Policy')) {
+      violations.push(message.text());
+    }
+  });
   await signIn(page, adminEmail);
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await expect(page.getByTestId('role')).toHaveText('admin');
   await expect(page.getByTestId('nickname')).not.toBeEmpty();
+
+  await page.getByRole('button', { name: 'Toggle theme' }).click();
+  await page.getByRole('menuitem', { name: 'Dark' }).click();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  expect(violations).toEqual([]);
 });
 
 test('a member without the admin role is refused', async ({ page }) => {
@@ -35,21 +46,4 @@ test('signing out from the dashboard ends the session', async ({ page }) => {
   await signIn(page, adminEmail);
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/signin$/);
-});
-
-test('the dashboard and its menus run under the CSP without violations', async ({
-  page,
-}) => {
-  test.skip(!hasAdmin, 'the backend has no admin account to test with');
-  const violations: string[] = [];
-  page.on('console', (message) => {
-    if (message.text().includes('Content Security Policy')) {
-      violations.push(message.text());
-    }
-  });
-  await signIn(page, adminEmail);
-  await page.getByRole('button', { name: 'Toggle theme' }).click();
-  await page.getByRole('menuitem', { name: 'Dark' }).click();
-  await expect(page.locator('html')).toHaveClass(/dark/);
-  expect(violations).toEqual([]);
 });
