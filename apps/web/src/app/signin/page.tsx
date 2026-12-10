@@ -1,13 +1,11 @@
-import { Suspense } from 'react';
+import { SignInPage } from '@blueprint/app/sign-in-page';
 
 import { SignIn } from '@/components/sign-in';
 
-export default function SignInPage() {
+export default function Page() {
   return (
-    <main className="flex min-h-svh items-center justify-center p-6">
-      <Suspense>
-        <SignIn />
-      </Suspense>
-    </main>
+    <SignInPage>
+      <SignIn />
+    </SignInPage>
   );
 }

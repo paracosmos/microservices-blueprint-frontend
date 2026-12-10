@@ -44,3 +44,29 @@ jobs:
           name: playwright-report
           path: apps/*/test-results
           retention-days: 7
+
+  # SonarQube Cloud: imports the Vitest LCOV coverage. Skipped when
+  # SONAR_TOKEN is unavailable (forks, or before the secret is set).
+  sonar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        if: env.SONAR_TOKEN != ''
+        with:
+          fetch-depth: 0 # blame data for new-code detection
+      - uses: pnpm/action-setup@v6
+        if: env.SONAR_TOKEN != ''
+      - uses: actions/setup-node@v7
+        if: env.SONAR_TOKEN != ''
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: env.SONAR_TOKEN != ''
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm test
+      - uses: SonarSource/sonarqube-scan-action@v8
+        if: env.SONAR_TOKEN != ''

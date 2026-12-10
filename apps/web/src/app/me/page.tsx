@@ -1,8 +1,8 @@
 import { getSession } from '@blueprint/auth/next';
 import { redirect } from 'next/navigation';
 
-import { ProfileCard } from '@/components/profile-card';
-import { SignOutButton } from '@/components/sign-out-button';
+import { AccountCard } from '@blueprint/app/account-card';
+import { SignOutButton } from '@blueprint/app/sign-out-button';
 import { SiteHeader } from '@/components/site-header';
 
 export default async function MePage() {
@@ -17,7 +17,12 @@ export default async function MePage() {
         <SignOutButton />
       </SiteHeader>
       <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-10">
-        <ProfileCard subject={session.sub} />
+        <div className="w-full max-w-md">
+          <AccountCard
+            title="Your account"
+            description={`Member id ${session.sub}`}
+          />
+        </div>
       </main>
     </>
   );

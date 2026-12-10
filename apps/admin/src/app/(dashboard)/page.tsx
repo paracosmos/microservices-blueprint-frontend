@@ -7,7 +7,7 @@ import {
   CardTitle,
 } from '@blueprint/ui/components/card';
 
-import { AccountCard } from '@/components/account-card';
+import { AccountCard } from '@blueprint/app/account-card';
 
 export default async function DashboardPage() {
   const session = await getSession();
@@ -18,7 +18,10 @@ export default async function DashboardPage() {
         Dashboard
       </h1>
       <div className="grid gap-4 md:grid-cols-3">
-        <AccountCard />
+        <AccountCard
+          title="Signed in"
+          description="Loaded from the backend through the BFF."
+        />
         <Card>
           <CardHeader>
             <CardDescription>Role</CardDescription>

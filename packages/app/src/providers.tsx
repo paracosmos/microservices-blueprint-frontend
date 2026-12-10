@@ -7,7 +7,7 @@ import type * as React from 'react';
 import { ThemeProvider } from '@blueprint/ui/components/theme-provider';
 import { TooltipProvider } from '@blueprint/ui/components/tooltip';
 
-import { getQueryClient } from '@/lib/query-client';
+import { getQueryClient } from './query-client';
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const queryClient = getQueryClient();
