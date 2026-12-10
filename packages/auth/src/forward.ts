@@ -31,6 +31,7 @@ export async function forwardToBackend(
   request: Request,
   url: URL,
   accessToken: string | undefined,
+  timeoutMs: number,
 ): Promise<Response> {
   const headers = new Headers(request.headers);
   for (const name of hopByHop) {
@@ -46,6 +47,7 @@ export async function forwardToBackend(
     body: hasBody ? request.body : undefined,
     redirect: 'manual',
     cache: 'no-store',
+    signal: AbortSignal.timeout(timeoutMs),
     ...(hasBody ? { duplex: 'half' } : {}),
   });
 

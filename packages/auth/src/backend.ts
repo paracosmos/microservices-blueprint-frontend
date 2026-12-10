@@ -26,6 +26,7 @@ async function requestTokens(
     headers: { 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify(body),
     cache: 'no-store',
+    signal: AbortSignal.timeout(config.timeoutMs),
   });
   if (!response.ok) {
     throw new BackendError(
