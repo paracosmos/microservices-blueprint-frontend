@@ -176,6 +176,8 @@ export const handleBackendProxy = createBackendProxy();
 export interface AuthProxyOptions {
   /** Exact paths, or prefixes of the form "/api/auth/*", that need no session. */
   publicPaths: string[];
+  /** Paths, in the same form, open to GET and HEAD without a session; other methods still need one. */
+  publicReadPaths?: string[];
   signInPath: string;
   /** Role claim every protected page and API call requires. */
   requiredRole?: string;
@@ -249,6 +251,8 @@ interface CookieSession {
   /** Cookies to send back when the access token was refreshed. */
   refreshed: SessionCookie[];
   unavailable: boolean;
+  /** The backend refused the refresh token, so the cookies are dead. */
+  rejected: boolean;
 }
 
 /** Session from the request cookies, refreshing it when only the refresh token is still good. */
@@ -262,7 +266,7 @@ const sessionFromCookies = async (
     : null;
   const refreshToken = request.cookies.get(refreshCookieName(config))?.value;
   if (claims || !refreshToken) {
-    return { claims, refreshed: [], unavailable: false };
+    return { claims, refreshed: [], unavailable: false, rejected: false };
   }
   const outcome = await refreshSessionOnce(config, refreshToken);
   if (typeof outcome === 'string') {
@@ -270,6 +274,7 @@ const sessionFromCookies = async (
       claims: null,
       refreshed: [],
       unavailable: outcome === 'unavailable',
+      rejected: outcome === 'rejected',
     };
   }
   // Later handlers in this request read the new tokens from the request cookies.
@@ -280,10 +285,13 @@ const sessionFromCookies = async (
     claims: outcome.claims,
     refreshed: outcome.cookies,
     unavailable: false,
+    rejected: false,
   };
 };
 
 type PassThrough = () => Headers;
+
+const READ_METHODS = new Set(['GET', 'HEAD']);
 
 const guard = async (
   request: NextRequest,
@@ -295,10 +303,20 @@ const guard = async (
   if (isPublicPath(pathname, options.publicPaths)) {
     return NextResponse.next({ request: { headers: forwardHeaders() } });
   }
-  const { claims, refreshed, unavailable } = await sessionFromCookies(
+  const { claims, refreshed, unavailable, rejected } = await sessionFromCookies(
     request,
     config,
   );
+  if (
+    READ_METHODS.has(request.method) &&
+    isPublicPath(pathname, options.publicReadPaths ?? [])
+  ) {
+    // Open to everyone, even when the backend is down; dead cookies are dropped so they are not retried.
+    return setCookies(
+      NextResponse.next({ request: { headers: forwardHeaders() } }),
+      rejected ? clearedSessionCookies(config) : refreshed,
+    );
+  }
   const isApi = pathname.startsWith('/api/');
 
   if (unavailable) {

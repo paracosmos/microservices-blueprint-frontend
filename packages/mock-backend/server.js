@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Implements the slice of the backend API the front ends use, with the same
 // paths, payloads and RS256 tokens, plus a refresh endpoint and a role claim.
+// The board follows the Rust board service: reads are public, writes need a
+// member, and only the author deletes a post.
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 
@@ -74,6 +76,111 @@ function send(response, status, body) {
   response.end(body ? JSON.stringify(body) : undefined);
 }
 
+const unauthorized = (response) =>
+  send(response, 401, { title: 'Unauthorized', status: 401 });
+
+const memberId = async (request) => {
+  const token = request.headers.authorization?.replace(/^Bearer /, '');
+  try {
+    const { payload } = await jwtVerify(token ?? '', keys, {
+      issuer,
+      audience,
+    });
+    return payload.sub;
+  } catch {
+    return null;
+  }
+};
+
+const posts = [];
+const comments = new Map();
+// Limits of the Rust board domain.
+const TITLE_MAX = 200;
+const CONTENT_MAX = 20_000;
+const COMMENT_MAX = 2_000;
+const DEFAULT_PAGE_SIZE = 20;
+const POST_PATH = /^\/api\/v1\/posts(?:\/([^/]+)(\/comments)?)?$/;
+
+const paged = (all, url) => {
+  const page = Number(url.searchParams.get('page') ?? 0);
+  const size = Number(url.searchParams.get('size') ?? 0) || DEFAULT_PAGE_SIZE;
+  return {
+    items: all.slice(page * size, (page + 1) * size),
+    page,
+    size,
+    totalElements: all.length,
+  };
+};
+
+const text = (value, max) => {
+  const trimmed = typeof value === 'string' ? value.trim() : '';
+  return trimmed.length >= 1 && trimmed.length <= max ? trimmed : null;
+};
+
+const createPost = async ({ request, response, sub }) => {
+  const body = await readJson(request);
+  const title = text(body?.title, TITLE_MAX);
+  const content = text(body?.content, CONTENT_MAX);
+  if (!title || !content) return send(response, 400, { status: 400 });
+  const created = {
+    id: randomUUID(),
+    authorId: sub,
+    title,
+    content,
+    createdAt: Date.now(),
+  };
+  posts.unshift(created);
+  return send(response, 201, created);
+};
+
+const addComment = async ({ request, response, sub, id }) => {
+  const body = text((await readJson(request))?.body, COMMENT_MAX);
+  if (!body) return send(response, 400, { status: 400 });
+  const created = {
+    id: randomUUID(),
+    authorId: sub,
+    body,
+    createdAt: Date.now(),
+  };
+  comments.set(id, [...(comments.get(id) ?? []), created]);
+  return send(response, 201, created);
+};
+
+const deletePost = ({ response, sub, id, post }) => {
+  if (post.authorId !== sub) return send(response, 403, { status: 403 });
+  posts.splice(posts.indexOf(post), 1);
+  comments.delete(id);
+  return send(response, 204);
+};
+
+// Keyed by method and resource: list, post or comments.
+const boardHandlers = {
+  'GET list': ({ response, url }) => send(response, 200, paged(posts, url)),
+  'POST list': createPost,
+  'GET post': ({ response, post }) => send(response, 200, post),
+  'DELETE post': deletePost,
+  'GET comments': ({ response, url, id }) =>
+    send(response, 200, paged(comments.get(id) ?? [], url)),
+  'POST comments': addComment,
+};
+
+const resourceOf = (id, commentPath) => {
+  if (!id) return 'list';
+  return commentPath ? 'comments' : 'post';
+};
+
+const board = async (request, response, url, [, id, commentPath]) => {
+  const handler =
+    boardHandlers[`${request.method} ${resourceOf(id, commentPath)}`];
+  if (!handler) return send(response, 405, { status: 405 });
+  const post = id ? posts.find((p) => p.id === id) : undefined;
+  if (id && !post)
+    return send(response, 404, { title: 'Not Found', status: 404 });
+  const sub = request.method === 'GET' ? null : await memberId(request);
+  if (request.method !== 'GET' && !sub) return unauthorized(response);
+  return handler({ request, response, url, sub, id, post });
+};
+
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, `http://localhost:${port}`);
   const route = `${request.method} ${url.pathname}`;
@@ -105,22 +212,14 @@ const server = createServer(async (request, response) => {
   }
 
   if (route === 'GET /api/v1/users/me') {
-    const token = request.headers.authorization?.replace(/^Bearer /, '');
-    try {
-      const { payload } = await jwtVerify(token ?? '', keys, {
-        issuer,
-        audience,
-      });
-      const [email, user] = [...users].find(([, u]) => u.id === payload.sub);
-      return send(response, 200, {
-        id: user.id,
-        email,
-        nickname: user.nickname,
-      });
-    } catch {
-      return send(response, 401, { title: 'Unauthorized', status: 401 });
-    }
+    const sub = await memberId(request);
+    if (!sub) return unauthorized(response);
+    const [email, user] = [...users].find(([, u]) => u.id === sub);
+    return send(response, 200, { id: user.id, email, nickname: user.nickname });
   }
+
+  const postPath = POST_PATH.exec(url.pathname);
+  if (postPath) return board(request, response, url, postPath);
 
   send(response, 404, { title: 'Not Found', status: 404 });
 });
