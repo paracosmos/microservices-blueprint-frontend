@@ -43,7 +43,7 @@ API_BASE_URL=http://localhost:4010 pnpm dev
 ```
 
 The mock knows `kim@example.com` (member) and `admin@example.com` (admin),
-both with password `password123`.
+both with password `correct-horse-battery`.
 
 | Command                          | What                                                   |
 | -------------------------------- | ------------------------------------------------------ |
@@ -56,8 +56,8 @@ both with password `password123`.
 
 To run the end-to-end tests against a real backend instead, set
 `E2E_API_BASE_URL` plus `E2E_EMAIL` and `E2E_PASSWORD` of an existing account
-(and `E2E_ADMIN_EMAIL` for an admin account, `E2E_REFRESH=1` once the backend
-issues refresh tokens).
+(and `E2E_ADMIN_EMAIL` for an admin account, `E2E_REFRESH=1` to include the
+refresh test).
 
 ## Configuration
 
@@ -65,10 +65,11 @@ issues refresh tokens).
 | ------------------------- | --------------------------------------- | --------------------------------------------------------------- |
 | `API_BASE_URL`            | required                                | public edge of the backend, for example `http://localhost:8080` |
 | `AUTH_JWKS_URL`           | `${API_BASE_URL}/.well-known/jwks.json` | public keys for RS256 verification                              |
-| `AUTH_ISSUER`             | `blueprint-auth`                        | expected `iss` claim                                            |
-| `AUTH_AUDIENCE`           | `blueprint`                             | expected `aud` claim                                            |
+| `AUTH_ISSUER`             | required                                | expected `iss` claim, `blueprint-auth` on both backends         |
+| `AUTH_AUDIENCE`           | required                                | expected `aud` claim, `blueprint` on both backends              |
 | `AUTH_SIGNIN_PATH`        | `/api/v1/auth/signin`                   | backend sign-in endpoint                                        |
 | `AUTH_REFRESH_PATH`       | `/api/v1/auth/refresh`                  | backend refresh endpoint                                        |
+| `AUTH_SIGNOUT_PATH`       | `/api/v1/auth/signout`                  | backend endpoint that revokes a refresh token                   |
 | `AUTH_BACKEND_TIMEOUT_MS` | `10000`                                 | limit for one backend call, so a stopped backend fails fast     |
 
 All of them are read on the server only; none reaches the browser.
@@ -79,16 +80,35 @@ The browser never holds a token. Each app's Next.js server is a
 backend-for-frontend (BFF):
 
 1. `POST /api/auth/signin` forwards the credentials to the backend and stores
-   the returned access (and refresh) token in `httpOnly`, `SameSite=Lax`
+   the returned access and refresh tokens in `httpOnly`, `SameSite=Lax`
    cookies, `Secure` with the `__Host-` prefix in production.
 2. `src/proxy.ts` (the Next.js proxy, formerly middleware) verifies the access
    token on every protected request with the backend's JWKS (RS256, `iss`,
    `aud`, `exp`). An expired token is refreshed on the server when a refresh
-   token is present; otherwise the visitor is sent to sign-in. The admin app
-   also requires the `role` claim to be `admin`.
+   token is present; concurrent requests in one server process share that
+   refresh, and the backends accept the old token for a few seconds for
+   requests that reach another process. Otherwise the visitor is sent to
+   sign-in. The admin app also requires the `role` claim to be `admin`.
+   The proxy check is only the optimistic one: admin pages call
+   `verifyAdmin()` (`apps/admin/src/lib/dal.ts`) and the admin
+   `/api/backend/*` route checks the role again, as the Next.js
+   authentication guide recommends.
 3. `/api/backend/*` forwards API calls to the backend with the token as a
-   bearer token. State-changing requests must carry this site's `Origin`.
-4. `POST /api/auth/signout` clears the cookies.
+   bearer token. Only an allowlist of request headers (`accept`,
+   `content-type`, conditional request headers) crosses to the backend.
+   State-changing requests must carry this site's `Origin`.
+4. `POST /api/auth/signout` revokes the refresh token on the backend and
+   clears the cookies.
+
+The proxy also sets the security headers of the
+[OWASP HTTP Headers Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html)
+on every page: a nonce-based Content Security Policy after the
+[Next.js CSP guide](https://nextjs.org/docs/app/guides/content-security-policy),
+`X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`,
+`X-Content-Type-Options` and, in production, HSTS. The nonce makes every page
+dynamically rendered. COMPROMISE: `style-src-attr 'unsafe-inline'` lets
+components set CSS variables through the `style` attribute; style and script
+elements still need the nonce.
 
 This follows the BFF pattern of the IETF draft
 [OAuth 2.0 for Browser-Based Applications](https://datatracker.ietf.org/doc/draft-ietf-oauth-browser-based-apps/)
@@ -98,9 +118,9 @@ No auth library is used, because the backend already issues the tokens.
 Google and Apple sign-in stay in the backend; the front end only needs to
 pass their result to the same cookie flow.
 
-The backends do not yet issue refresh tokens or a `role` claim. Until they do,
-sessions end when the access token expires and no account can open the admin
-app; the mock backend implements both so the flows are tested.
+Both backends issue refresh tokens and put `role: "admin"` in the access token
+of admin accounts; an operator grants that role with SQL. The mock backend
+implements the same contract so the flows are tested without a backend.
 
 ## Theme
 

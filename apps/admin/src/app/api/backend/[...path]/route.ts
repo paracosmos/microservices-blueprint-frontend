@@ -1,7 +1,11 @@
+import { createBackendProxy } from '@blueprint/auth/next';
+
+const proxy = createBackendProxy({ requiredRole: 'admin' });
+
 export {
-  handleBackendProxy as DELETE,
-  handleBackendProxy as GET,
-  handleBackendProxy as PATCH,
-  handleBackendProxy as POST,
-  handleBackendProxy as PUT,
-} from '@blueprint/auth/next';
+  proxy as DELETE,
+  proxy as GET,
+  proxy as PATCH,
+  proxy as POST,
+  proxy as PUT,
+};

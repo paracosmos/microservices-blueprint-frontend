@@ -10,15 +10,12 @@ describe('SignInForm', () => {
     render(<SignInForm onSubmit={onSubmit} />);
 
     await userEvent.type(screen.getByLabelText('Email'), 'not-an-email');
-    await userEvent.type(screen.getByLabelText('Password'), 'short');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
     expect(
       await screen.findByText('Enter a valid email address.'),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText('Password must be at least 8 characters.'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Enter your password.')).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 

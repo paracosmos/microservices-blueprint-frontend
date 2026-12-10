@@ -16,18 +16,21 @@ export class BackendError extends Error {
   }
 }
 
-async function requestTokens(
-  config: AuthConfig,
-  path: string,
-  body: unknown,
-): Promise<TokenResponse> {
-  const response = await fetch(`${config.apiBaseUrl}${path}`, {
+const post = (config: AuthConfig, path: string, body: unknown) =>
+  fetch(`${config.apiBaseUrl}${path}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify(body),
     cache: 'no-store',
     signal: AbortSignal.timeout(config.timeoutMs),
   });
+
+async function requestTokens(
+  config: AuthConfig,
+  path: string,
+  body: unknown,
+): Promise<TokenResponse> {
+  const response = await post(config, path, body);
   if (!response.ok) {
     throw new BackendError(
       response.status,
@@ -44,3 +47,17 @@ export function signIn(config: AuthConfig, credentials: SignIn) {
 export function refreshTokens(config: AuthConfig, refreshToken: string) {
   return requestTokens(config, config.refreshPath, { refreshToken });
 }
+
+/** Revokes the session behind a refresh token. */
+export const signOut = async (
+  config: AuthConfig,
+  refreshToken: string,
+): Promise<void> => {
+  const response = await post(config, config.signOutPath, { refreshToken });
+  if (!response.ok) {
+    throw new BackendError(
+      response.status,
+      `POST ${config.signOutPath} returned ${response.status}`,
+    );
+  }
+};

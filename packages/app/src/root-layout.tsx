@@ -1,4 +1,6 @@
+import { NONCE_HEADER } from '@blueprint/auth';
 import { Geist, Geist_Mono } from 'next/font/google';
+import { headers } from 'next/headers';
 import type * as React from 'react';
 
 import { cn } from '@blueprint/ui/lib/utils';
@@ -9,7 +11,9 @@ const fontSans = Geist({ subsets: ['latin'], variable: '--font-sans' });
 const fontMono = Geist_Mono({ subsets: ['latin'], variable: '--font-mono' });
 
 /** html and body shared by both apps; each app imports the global CSS itself. */
-export function RootLayout({ children }: { children: React.ReactNode }) {
+export async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Reading the request makes every page dynamic, which the per-request CSP nonce needs.
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
   return (
     <html
       lang="en"
@@ -21,7 +25,7 @@ export function RootLayout({ children }: { children: React.ReactNode }) {
       )}
     >
       <body>
-        <Providers>{children}</Providers>
+        <Providers nonce={nonce}>{children}</Providers>
       </body>
     </html>
   );

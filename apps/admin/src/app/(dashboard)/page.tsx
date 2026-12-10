@@ -1,5 +1,3 @@
-import { getSession } from '@blueprint/auth/next';
-
 import {
   Card,
   CardDescription,
@@ -9,8 +7,10 @@ import {
 
 import { AccountCard } from '@blueprint/app/account-card';
 
+import { verifyAdmin } from '@/lib/dal';
+
 export default async function DashboardPage() {
-  const session = await getSession();
+  const session = await verifyAdmin();
 
   return (
     <>
@@ -25,13 +25,13 @@ export default async function DashboardPage() {
         <Card>
           <CardHeader>
             <CardDescription>Role</CardDescription>
-            <CardTitle data-testid="role">{session?.role}</CardTitle>
+            <CardTitle data-testid="role">{session.role}</CardTitle>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader>
             <CardDescription>Member id</CardDescription>
-            <CardTitle>{session?.sub}</CardTitle>
+            <CardTitle>{session.sub}</CardTitle>
           </CardHeader>
         </Card>
       </div>

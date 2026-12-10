@@ -41,30 +41,25 @@ function cookie(
   };
 }
 
-/** Cookies that hold a fresh token pair; a missing refresh token leaves the old one alone. */
+/** Cookies that hold a fresh token pair, each living as long as its token. */
 export function sessionCookies(
   config: AuthConfig,
   tokens: TokenResponse,
 ): SessionCookie[] {
-  const cookies = [
+  return [
     cookie(
       config,
       accessCookieName(config),
       tokens.accessToken,
       tokens.expiresIn,
     ),
+    cookie(
+      config,
+      refreshCookieName(config),
+      tokens.refreshToken,
+      tokens.refreshExpiresIn,
+    ),
   ];
-  if (tokens.refreshToken) {
-    cookies.push(
-      cookie(
-        config,
-        refreshCookieName(config),
-        tokens.refreshToken,
-        tokens.refreshExpiresIn ?? 60 * 60 * 24 * 14,
-      ),
-    );
-  }
-  return cookies;
 }
 
 export function clearedSessionCookies(config: AuthConfig): SessionCookie[] {

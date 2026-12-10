@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const email = process.env.E2E_EMAIL ?? 'kim@example.com';
-const password = process.env.E2E_PASSWORD ?? 'password123';
+const password = process.env.E2E_PASSWORD ?? 'correct-horse-battery';
 const refreshSupported =
   !process.env.E2E_API_BASE_URL || !!process.env.E2E_REFRESH;
 
@@ -69,6 +69,41 @@ test('sign out ends the session', async ({ page }) => {
   await expect(page).toHaveURL(/\/signin$/);
   await page.goto('/me');
   await expect(page).toHaveURL(/\/signin\?next=/);
+});
+
+test('sign out revokes the refresh token on the backend', async ({
+  page,
+  context,
+}) => {
+  test.skip(!refreshSupported, 'the backend issues no refresh token');
+  await signIn(page);
+  const refresh = (await context.cookies()).find((cookie) =>
+    cookie.name.endsWith('bp_refresh'),
+  );
+  expect(refresh).toBeDefined();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/signin$/);
+
+  await context.addCookies([refresh!]);
+  await page.goto('/me');
+  await expect(page).toHaveURL(/\/signin\?next=/);
+});
+
+test('pages carry a nonce CSP and run without violations', async ({ page }) => {
+  const violations: string[] = [];
+  page.on('console', (message) => {
+    if (message.text().includes('Content Security Policy')) {
+      violations.push(message.text());
+    }
+  });
+  const response = await page.goto('/signin');
+  expect(response?.headers()['content-security-policy']).toMatch(
+    /script-src 'self' 'nonce-/,
+  );
+  expect(response?.headers()['x-frame-options']).toBe('DENY');
+  await signIn(page);
+  await expect(page.getByTestId('nickname')).toContainText('Signed in as');
+  expect(violations).toEqual([]);
 });
 
 test('the BFF refuses API calls without a session', async ({ request }) => {

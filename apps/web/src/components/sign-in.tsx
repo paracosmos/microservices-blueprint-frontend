@@ -2,10 +2,11 @@
 
 import { SignIn as SharedSignIn } from '@blueprint/app/sign-in';
 
-import { usePreferencesStore } from '@/stores/preferences-store';
+import { usePreferencesStore } from '@/providers/preferences-store-provider';
 
-export function SignIn() {
-  const { lastEmail, setLastEmail } = usePreferencesStore();
+export const SignIn = () => {
+  const lastEmail = usePreferencesStore((state) => state.lastEmail);
+  const setLastEmail = usePreferencesStore((state) => state.setLastEmail);
   return (
     <SharedSignIn
       fallbackPath="/me"
@@ -13,4 +14,4 @@ export function SignIn() {
       onSignedIn={(values) => setLastEmail(values.email)}
     />
   );
-}
+};

@@ -32,7 +32,11 @@ export default defineConfig({
     {
       command: `pnpm exec next start --port ${port}`,
       url: `http://localhost:${port}`,
-      env: { API_BASE_URL: apiBaseUrl },
+      env: {
+        API_BASE_URL: apiBaseUrl,
+        AUTH_ISSUER: 'blueprint-auth',
+        AUTH_AUDIENCE: 'blueprint',
+      },
       reuseExistingServer: !process.env.CI,
     },
   ],
