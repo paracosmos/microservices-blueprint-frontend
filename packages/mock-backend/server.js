@@ -14,6 +14,7 @@ import {
 
 const port = Number(process.env.MOCK_BACKEND_PORT ?? 4010);
 const accessTtl = Number(process.env.MOCK_ACCESS_TTL_SECS ?? 900);
+const refreshTtl = 1_209_600;
 const issuer = 'blueprint-auth';
 const audience = 'blueprint';
 
@@ -21,7 +22,7 @@ const users = new Map([
   ['kim@example.com', { id: 'u-kim', nickname: 'kim', role: undefined }],
   ['admin@example.com', { id: 'u-admin', nickname: 'admin', role: 'admin' }],
 ]);
-const password = 'password123';
+const password = 'correct-horse-battery';
 const refreshTokens = new Map();
 
 const { publicKey, privateKey } = await generateKeyPair('RS256');
@@ -50,6 +51,7 @@ async function issueTokens(email) {
     tokenType: 'Bearer',
     expiresIn: accessTtl,
     refreshToken,
+    refreshExpiresIn: refreshTtl,
   };
 }
 
@@ -64,10 +66,10 @@ async function readJson(request) {
 }
 
 function send(response, status, body) {
-  response.writeHead(
-    status,
-    body ? { 'content-type': 'application/json' } : {},
-  );
+  response.writeHead(status, {
+    'cache-control': 'no-store',
+    ...(body ? { 'content-type': 'application/json' } : {}),
+  });
   response.end(body ? JSON.stringify(body) : undefined);
 }
 
@@ -93,6 +95,12 @@ const server = createServer(async (request, response) => {
       return send(response, 401, { title: 'Unauthorized', status: 401 });
     refreshTokens.delete(body.refreshToken);
     return send(response, 200, await issueTokens(email));
+  }
+
+  if (route === 'POST /api/v1/auth/signout') {
+    const body = await readJson(request);
+    refreshTokens.delete(body?.refreshToken);
+    return send(response, 204);
   }
 
   if (route === 'GET /api/v1/users/me') {

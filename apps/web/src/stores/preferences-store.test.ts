@@ -1,19 +1,20 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { usePreferencesStore } from './preferences-store';
+import { createPreferencesStore } from './preferences-store';
 
-describe('usePreferencesStore', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    usePreferencesStore.setState({ lastEmail: '' });
+describe('createPreferencesStore', () => {
+  it('remembers the last email in memory only', () => {
+    const store = createPreferencesStore();
+    store.getState().setLastEmail('kim@example.com');
+
+    expect(store.getState().lastEmail).toBe('kim@example.com');
+    expect(localStorage.length).toBe(0);
   });
 
-  it('remembers the last email and persists it', () => {
-    usePreferencesStore.getState().setLastEmail('kim@example.com');
+  it('gives every provider its own state', () => {
+    const first = createPreferencesStore();
+    first.getState().setLastEmail('kim@example.com');
 
-    expect(usePreferencesStore.getState().lastEmail).toBe('kim@example.com');
-    expect(localStorage.getItem('blueprint-web-preferences')).toContain(
-      'kim@example.com',
-    );
+    expect(createPreferencesStore().getState().lastEmail).toBe('');
   });
 });

@@ -9,11 +9,17 @@ import { TooltipProvider } from '@blueprint/ui/components/tooltip';
 
 import { getQueryClient } from './query-client';
 
-export function Providers({ children }: { children: React.ReactNode }) {
+interface ProvidersProps {
+  children: React.ReactNode;
+  /** CSP nonce for the theme script that runs before hydration. */
+  nonce?: string;
+}
+
+export function Providers({ children, nonce }: ProvidersProps) {
   const queryClient = getQueryClient();
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
+      <ThemeProvider nonce={nonce}>
         <TooltipProvider>{children}</TooltipProvider>
       </ThemeProvider>
       <ReactQueryDevtools />

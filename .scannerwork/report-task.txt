@@ -1,6 +1,0 @@
-projectKey=paracosmos_microservices-blueprint-frontend
-serverUrl=http://172.172.2.21:9001
-serverVersion=26.9.0.129388
-dashboardUrl=http://172.172.2.21:9001/dashboard?id=paracosmos_microservices-blueprint-frontend
-ceTaskId=9f1cff74-adb0-47fb-9e1d-b9c19d042e6c
-ceTaskUrl=http://172.172.2.21:9001/api/ce/task?id=9f1cff74-adb0-47fb-9e1d-b9c19d042e6c

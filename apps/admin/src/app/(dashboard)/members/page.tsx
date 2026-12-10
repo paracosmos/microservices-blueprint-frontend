@@ -1,4 +1,7 @@
-export default function MembersPage() {
+import { verifyAdmin } from '@/lib/dal';
+
+export default async function MembersPage() {
+  await verifyAdmin();
   return (
     <>
       <h1 className="font-heading text-2xl font-semibold tracking-tight">

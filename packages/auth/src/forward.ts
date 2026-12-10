@@ -1,13 +1,34 @@
-const hopByHop = [
-  'connection',
-  'keep-alive',
-  'transfer-encoding',
-  'upgrade',
-  'host',
-  'cookie',
-  'authorization',
-  'content-length',
+/** Request headers that cross the trust boundary; the rest of the browser's headers stay here. */
+export const FORWARDED_REQUEST_HEADERS = [
+  'accept',
+  'accept-language',
+  'content-type',
+  'if-match',
+  'if-none-match',
+  'if-modified-since',
+  'if-unmodified-since',
 ];
+
+const DROPPED_RESPONSE_HEADERS = [
+  'set-cookie',
+  'content-encoding',
+  'content-length',
+  'transfer-encoding',
+];
+
+const forwardedHeaders = (incoming: Headers, accessToken?: string) => {
+  const headers = new Headers();
+  FORWARDED_REQUEST_HEADERS.forEach((name) => {
+    const value = incoming.get(name);
+    if (value !== null) {
+      headers.set(name, value);
+    }
+  });
+  if (accessToken) {
+    headers.set('authorization', `Bearer ${accessToken}`);
+  }
+  return headers;
+};
 
 /** Joins path segments onto the base URL; dot segments are refused so a request cannot climb out of it. */
 export function upstreamUrl(
@@ -33,13 +54,7 @@ export async function forwardToBackend(
   accessToken: string | undefined,
   timeoutMs: number,
 ): Promise<Response> {
-  const headers = new Headers(request.headers);
-  for (const name of hopByHop) {
-    headers.delete(name);
-  }
-  if (accessToken) {
-    headers.set('authorization', `Bearer ${accessToken}`);
-  }
+  const headers = forwardedHeaders(request.headers, accessToken);
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
   const upstream = await fetch(url, {
     method: request.method,
@@ -52,14 +67,7 @@ export async function forwardToBackend(
   });
 
   const responseHeaders = new Headers(upstream.headers);
-  for (const name of [
-    'set-cookie',
-    'content-encoding',
-    'content-length',
-    'transfer-encoding',
-  ]) {
-    responseHeaders.delete(name);
-  }
+  DROPPED_RESPONSE_HEADERS.forEach((name) => responseHeaders.delete(name));
   return new Response(upstream.body, {
     status: upstream.status,
     statusText: upstream.statusText,

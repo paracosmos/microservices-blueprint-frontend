@@ -28,3 +28,6 @@ next-env.d.ts
 # written by next dev
 apps/*/AGENTS.md
 apps/*/CLAUDE.md
+
+# SonarScanner work files
+.scannerwork/

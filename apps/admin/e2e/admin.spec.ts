@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const password = process.env.E2E_PASSWORD ?? 'password123';
+const password = process.env.E2E_PASSWORD ?? 'correct-horse-battery';
 const adminEmail = process.env.E2E_ADMIN_EMAIL ?? 'admin@example.com';
 const memberEmail = process.env.E2E_EMAIL ?? 'kim@example.com';
 const hasAdmin = !process.env.E2E_API_BASE_URL || !!process.env.E2E_ADMIN_EMAIL;

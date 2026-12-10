@@ -3,17 +3,18 @@ import { z } from 'zod';
 /** Body of POST /api/v1/auth/signin on both backends. */
 export const signInSchema = z.object({
   email: z.email('Enter a valid email address.'),
-  password: z.string().min(8, 'Password must be at least 8 characters.'),
+  // The length policy applies at sign-up; sign-in only needs a value.
+  password: z.string().min(1, 'Enter your password.').max(128),
 });
 export type SignIn = z.infer<typeof signInSchema>;
 
-/** Token response of the backends; refreshToken is present only when the backend issues one. */
+/** Token response of the backends; lifetimes are in seconds. */
 export const tokenResponseSchema = z.object({
   accessToken: z.string().min(1),
   tokenType: z.literal('Bearer'),
   expiresIn: z.number().int().positive(),
-  refreshToken: z.string().min(1).optional(),
-  refreshExpiresIn: z.number().int().positive().optional(),
+  refreshToken: z.string().min(1),
+  refreshExpiresIn: z.number().int().positive(),
 });
 export type TokenResponse = z.infer<typeof tokenResponseSchema>;
 

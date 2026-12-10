@@ -11,8 +11,16 @@ describe('signInSchema', () => {
     expect(result.success).toBe(true);
   });
 
-  it('rejects a malformed email and a short password', () => {
-    const result = signInSchema.safeParse({ email: 'kim', password: 'short' });
+  it('leaves the length policy to sign-up', () => {
+    const result = signInSchema.safeParse({
+      email: 'kim@example.com',
+      password: 'short',
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects a malformed email and an empty password', () => {
+    const result = signInSchema.safeParse({ email: 'kim', password: '' });
     expect(result.success).toBe(false);
     expect(result.error?.issues.map((issue) => issue.path[0])).toEqual([
       'email',
@@ -22,12 +30,19 @@ describe('signInSchema', () => {
 });
 
 describe('tokenResponseSchema', () => {
-  it('parses the backend sign-in response without a refresh token', () => {
-    const tokens = tokenResponseSchema.parse({
+  it('requires the refresh token both backends issue', () => {
+    const accessOnly = {
       accessToken: 'a.b.c',
       tokenType: 'Bearer',
       expiresIn: 900,
-    });
-    expect(tokens.refreshToken).toBeUndefined();
+    };
+    expect(tokenResponseSchema.safeParse(accessOnly).success).toBe(false);
+    expect(
+      tokenResponseSchema.parse({
+        ...accessOnly,
+        refreshToken: 'r',
+        refreshExpiresIn: 1_209_600,
+      }).refreshExpiresIn,
+    ).toBe(1_209_600);
   });
 });

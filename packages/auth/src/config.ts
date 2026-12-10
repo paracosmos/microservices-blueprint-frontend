@@ -6,6 +6,7 @@ export interface AuthConfig {
   audience: string;
   signInPath: string;
   refreshPath: string;
+  signOutPath: string;
   /** Upper bound for one backend call, so a stopped backend fails fast. */
   timeoutMs: number;
   /** Secure, __Host- prefixed cookies; off only outside production. */
@@ -14,20 +15,33 @@ export interface AuthConfig {
 
 type Env = Record<string, string | undefined>;
 
-/** Reads the auth settings; the defaults match both backends. */
-export function loadAuthConfig(env: Env = process.env): AuthConfig {
-  const apiBaseUrl = env.API_BASE_URL?.trim().replace(/\/+$/, '');
-  if (!apiBaseUrl) {
-    throw new Error('API_BASE_URL is not set');
+const DEFAULT_TIMEOUT_MS = 10_000;
+
+const required = (env: Env, name: string): string => {
+  const value = env[name]?.trim();
+  if (!value) {
+    throw new Error(`${name} is not set`);
   }
+  return value;
+};
+
+const positiveNumber = (value: string | undefined, fallback: number) => {
+  const parsed = Number(value ?? fallback);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+};
+
+/** Reads the auth settings; the token checks have no defaults so a wrong backend fails at start. */
+export const loadAuthConfig = (env: Env = process.env): AuthConfig => {
+  const apiBaseUrl = required(env, 'API_BASE_URL').replace(/\/+$/, '');
   return {
     apiBaseUrl,
     jwksUrl: env.AUTH_JWKS_URL ?? `${apiBaseUrl}/.well-known/jwks.json`,
-    issuer: env.AUTH_ISSUER ?? 'blueprint-auth',
-    audience: env.AUTH_AUDIENCE ?? 'blueprint',
+    issuer: required(env, 'AUTH_ISSUER'),
+    audience: required(env, 'AUTH_AUDIENCE'),
     signInPath: env.AUTH_SIGNIN_PATH ?? '/api/v1/auth/signin',
     refreshPath: env.AUTH_REFRESH_PATH ?? '/api/v1/auth/refresh',
-    timeoutMs: Number(env.AUTH_BACKEND_TIMEOUT_MS ?? 10_000),
+    signOutPath: env.AUTH_SIGNOUT_PATH ?? '/api/v1/auth/signout',
+    timeoutMs: positiveNumber(env.AUTH_BACKEND_TIMEOUT_MS, DEFAULT_TIMEOUT_MS),
     secureCookies: env.NODE_ENV === 'production',
   };
-}
+};
