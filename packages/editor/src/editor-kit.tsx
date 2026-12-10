@@ -26,6 +26,7 @@ import { LinkPlugin } from '@platejs/link/react';
 import { BulletedListRules, OrderedListRules } from '@platejs/list';
 import { ListPlugin } from '@platejs/list/react';
 import { MarkdownPlugin } from '@platejs/markdown';
+import { ImagePlugin } from '@platejs/media/react';
 import { KEYS } from 'platejs';
 import { ParagraphPlugin } from 'platejs/react';
 import remarkGfm from 'remark-gfm';
@@ -36,6 +37,8 @@ import {
   H2Element,
   H3Element,
   H4Element,
+  ImageElement,
+  SAFE_IMAGE,
   LinkElement,
   ParagraphElement,
 } from './nodes';
@@ -69,6 +72,28 @@ export const editorKit = [
     CodeLeaf,
   ),
   LinkPlugin.withComponent(LinkElement),
+  // Uploads go through the presigned flow, never as pasted data URLs.
+  ImagePlugin.configure({
+    options: { disableEmbedInsert: true, disableUploadInsert: true },
+  })
+    // Pasted HTML can carry data: images; drop them before they reach the Markdown.
+    .overrideEditor(({ editor, tf: { normalizeNode } }) => ({
+      transforms: {
+        normalizeNode(entry, options) {
+          const [node, path] = entry;
+          if (
+            node.type === KEYS.img &&
+            typeof node.url === 'string' &&
+            !SAFE_IMAGE.test(node.url)
+          ) {
+            editor.tf.removeNodes({ at: path });
+            return;
+          }
+          normalizeNode(entry, options);
+        },
+      },
+    }))
+    .withComponent(ImageElement),
   IndentPlugin.configure({ inject: { targetPlugins: LIST_TARGETS } }),
   ListPlugin.configure({
     inject: { targetPlugins: LIST_TARGETS },

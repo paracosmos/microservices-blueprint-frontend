@@ -15,6 +15,7 @@ catalog:
   '@platejs/link': ^53.3.5
   '@platejs/list': ^53.3.13
   '@platejs/markdown': ^53.5.3
+  '@platejs/media': ^53.1.4
   '@playwright/test': ^1.65.2
   '@storybook/addon-docs': ^11.0.3
   '@storybook/react-vite': ^11.0.3

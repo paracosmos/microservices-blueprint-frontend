@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { contentSecurityPolicy, createNonce, securityHeaders } from './headers';
+import {
+  contentSecurityPolicy,
+  createNonce,
+  parseOrigins,
+  securityHeaders,
+} from './headers';
 
 describe('contentSecurityPolicy', () => {
   it('allows scripts only with the nonce and forbids framing', () => {
@@ -23,6 +28,30 @@ describe('contentSecurityPolicy', () => {
     expect(policy).toContain("'unsafe-eval'");
     expect(policy).toContain("style-src 'self' 'unsafe-inline'");
     expect(policy).not.toContain('upgrade-insecure-requests');
+  });
+});
+
+describe('storage origins', () => {
+  it('lets the browser upload to and show images from the store only', () => {
+    const policy = contentSecurityPolicy('abc', {
+      isDevelopment: false,
+      isSecure: true,
+      storageOrigins: ['https://store.example.com'],
+    });
+    expect(policy).toContain(
+      "img-src 'self' blob: data: https://store.example.com",
+    );
+    expect(policy).toContain("connect-src 'self' https://store.example.com");
+  });
+
+  it('keeps only valid origins from the list', () => {
+    expect(
+      parseOrigins(
+        ' https://a.example.com/bucket , not a url,http://localhost:4010',
+      ),
+    ).toEqual(['https://a.example.com', 'http://localhost:4010']);
+    expect(parseOrigins('javascript:alert(1),data:text/plain,x')).toEqual([]);
+    expect(parseOrigins(undefined)).toEqual([]);
   });
 });
 

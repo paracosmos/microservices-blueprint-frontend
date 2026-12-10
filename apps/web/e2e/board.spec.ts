@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
 
+// A 1x1 transparent PNG.
+const PIXEL_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64',
+);
+
 const email = process.env.E2E_EMAIL ?? 'kim@example.com';
 const password = process.env.E2E_PASSWORD ?? 'correct-horse-battery';
 
@@ -32,11 +38,20 @@ test('a member posts, comments and deletes', async ({ page }) => {
   await content.pressSequentially('end-to-end');
   await page.getByRole('button', { name: 'Bold' }).click();
   await content.pressSequentially(' test.');
+  await page.getByTestId('image-input').setInputFiles({
+    name: 'pixel.png',
+    mimeType: 'image/png',
+    buffer: PIXEL_PNG,
+  });
+  await expect(content.locator('img')).toBeVisible();
   await page.getByRole('button', { name: 'Publish' }).click();
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
   await expect(page.getByTestId('post-content').locator('strong')).toHaveText(
     'end-to-end',
   );
+  await expect(
+    page.getByTestId('post-content').locator('img'),
+  ).toHaveJSProperty('naturalWidth', 1);
 
   await page.getByLabel('Add a comment').fill('First comment');
   await page.getByRole('button', { name: 'Comment' }).click();

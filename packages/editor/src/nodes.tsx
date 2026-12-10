@@ -1,7 +1,13 @@
 'use client';
 
 import { getLinkAttributes } from '@platejs/link';
-import type { TLinkElement } from 'platejs';
+import {
+  NodeApi,
+  type TCaptionProps,
+  type TImageElement,
+  type TLinkElement,
+} from 'platejs';
+import Image from 'next/image';
 import {
   PlateElement,
   PlateLeaf,
@@ -10,6 +16,7 @@ import {
 } from 'platejs/react';
 
 const SAFE_LINK = /^(https?:|mailto:)/i;
+export const SAFE_IMAGE = /^https?:/i;
 
 export const ParagraphElement = (props: PlateElementProps) => (
   <PlateElement {...props} className="my-2 leading-7" />
@@ -76,3 +83,30 @@ export const CodeLeaf = (props: PlateLeafProps) => (
     className="rounded bg-muted px-1 py-0.5 font-mono text-sm"
   />
 );
+
+/** Uploads arrive at an unknown size, so the image is not optimized. */
+export const ImageElement = (
+  props: PlateElementProps<TImageElement & TCaptionProps>,
+) => {
+  const { url, caption } = props.element;
+  const alt = caption?.map((node) => NodeApi.string(node)).join('') ?? '';
+  return (
+    <PlateElement {...props} className="my-4">
+      <div contentEditable={false}>
+        {SAFE_IMAGE.test(url) ? (
+          <Image
+            src={url}
+            alt={alt}
+            width={0}
+            height={0}
+            sizes="100vw"
+            unoptimized
+            referrerPolicy="no-referrer"
+            className="h-auto w-auto max-w-full rounded-md"
+          />
+        ) : null}
+      </div>
+      {props.children}
+    </PlateElement>
+  );
+};

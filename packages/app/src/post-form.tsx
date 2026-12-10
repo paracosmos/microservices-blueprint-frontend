@@ -18,7 +18,7 @@ import {
 } from '@blueprint/ui/components/field';
 import { Input } from '@blueprint/ui/components/input';
 
-import { boardKeys, createPost, postHref } from './board-api';
+import { boardKeys, createPost, postHref, uploadImage } from './board-api';
 
 /** Writes a post, then opens it. */
 export const PostForm = ({ basePath }: { basePath: string }) => {
@@ -66,6 +66,7 @@ export const PostForm = ({ basePath }: { basePath: string }) => {
                 labelledBy="content-label"
                 describedBy="content-error"
                 isInvalid={!!errors.content}
+                uploadImage={uploadImage}
               />
             )}
           />

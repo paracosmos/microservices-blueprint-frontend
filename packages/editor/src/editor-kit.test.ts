@@ -22,7 +22,21 @@ describe('editorKit', () => {
     '* one\n* two',
     '1. first\n2. second',
     '[link](https://example.com)',
+    '![photo](https://cdn.example.com/a.png)',
   ])('keeps %j through a save and reload', (markdown) => {
     expect(roundTrip(markdown)).toBe(markdown);
+  });
+
+  it('drops pasted images that are not served over http(s)', () => {
+    const editor = createPlateEditor({ plugins: editorKit });
+    editor.tf.setValue([{ type: 'p', children: [{ text: 'x' }] }]);
+    editor.tf.insertNodes({
+      type: 'img',
+      url: 'data:image/png;base64,AAAA',
+      children: [{ text: '' }],
+    });
+    expect(editor.getApi(MarkdownPlugin).markdown.serialize()).not.toContain(
+      'data:',
+    );
   });
 });

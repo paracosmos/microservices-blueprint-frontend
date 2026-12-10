@@ -181,6 +181,114 @@ const board = async (request, response, url, [, id, commentPath]) => {
   return handler({ request, response, url, sub, id, post });
 };
 
+// Files follow the presigned flow of both backends; /storage stands in for the
+// object store the browser uploads to, so it answers CORS like one.
+const files = new Map();
+const FILE_MAX_BYTES = 10 * 1024 * 1024;
+const FILE_TYPES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+  'application/pdf',
+]);
+const UPLOAD_TTL_SECS = 300;
+const FILE_PATH = /^\/api\/v1\/files\/(?:presign\/([^/]+)\/callback|([^/]+))$/;
+const STORAGE_PATH = /^\/storage\/([^/]+)$/;
+const STORAGE_CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET, PUT',
+  'access-control-allow-headers':
+    'content-type, if-none-match, content-disposition',
+};
+
+const readBytes = async (request) => {
+  const chunks = [];
+  for await (const chunk of request) chunks.push(chunk);
+  return Buffer.concat(chunks);
+};
+
+const storageUrl = (id) => `http://localhost:${port}/storage/${id}`;
+
+const fileView = (id, file) => ({
+  fileId: id,
+  fileName: file.fileName,
+  mimeType: file.contentType,
+  size: file.size,
+  url: storageUrl(id),
+});
+
+const presignStatus = (body) => {
+  const size = Number(body?.size);
+  if (!body?.fileName || !(size > 0)) return 400;
+  if (size > FILE_MAX_BYTES) return 413;
+  return FILE_TYPES.has(body.contentType) ? 201 : 415;
+};
+
+const presign = async (request, response, sub) => {
+  const body = await readJson(request);
+  const status = presignStatus(body);
+  if (status !== 201) return send(response, status, { status });
+  const id = randomUUID();
+  files.set(id, {
+    owner: sub,
+    fileName: body.fileName,
+    contentType: body.contentType,
+    size: Number(body.size),
+    bytes: null,
+  });
+  return send(response, 201, {
+    fileId: id,
+    uploadUrl: storageUrl(id),
+    method: 'PUT',
+    headers: { 'Content-Type': body.contentType, 'If-None-Match': '*' },
+    expiresIn: UPLOAD_TTL_SECS,
+    url: storageUrl(id),
+  });
+};
+
+const ownFile = (id, sub) => {
+  const file = files.get(id);
+  return file?.owner === sub ? file : null;
+};
+
+const fileApi = async (request, response, url) => {
+  const sub = await memberId(request);
+  if (!sub) return unauthorized(response);
+  if (request.method === 'POST' && url.pathname === '/api/v1/files/presign') {
+    return presign(request, response, sub);
+  }
+  const [, callbackId, fileId] = FILE_PATH.exec(url.pathname) ?? [];
+  const file = ownFile(callbackId ?? fileId, sub);
+  if (request.method === 'POST' && callbackId && file?.bytes) {
+    return send(response, 200, fileView(callbackId, file));
+  }
+  if (request.method === 'DELETE' && fileId && file) {
+    files.delete(fileId);
+    return send(response, 204);
+  }
+  return send(response, 404, { title: 'Not Found', status: 404 });
+};
+
+const storage = async (request, response, id) => {
+  const file = files.get(id);
+  if (request.method === 'PUT' && file && !file.bytes) {
+    file.bytes = await readBytes(request);
+    response.writeHead(200, STORAGE_CORS);
+    return response.end();
+  }
+  if (request.method === 'GET' && file?.bytes) {
+    response.writeHead(200, {
+      ...STORAGE_CORS,
+      'content-type': file.contentType,
+    });
+    return response.end(file.bytes);
+  }
+  const status = request.method === 'OPTIONS' ? 204 : 404;
+  response.writeHead(status, STORAGE_CORS);
+  return response.end();
+};
+
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, `http://localhost:${port}`);
   const route = `${request.method} ${url.pathname}`;
@@ -217,6 +325,12 @@ const server = createServer(async (request, response) => {
     const [email, user] = [...users].find(([, u]) => u.id === sub);
     return send(response, 200, { id: user.id, email, nickname: user.nickname });
   }
+
+  if (url.pathname.startsWith('/api/v1/files/')) {
+    return fileApi(request, response, url);
+  }
+  const storagePath = STORAGE_PATH.exec(url.pathname);
+  if (storagePath) return storage(request, response, storagePath[1]);
 
   const postPath = POST_PATH.exec(url.pathname);
   if (postPath) return board(request, response, url, postPath);

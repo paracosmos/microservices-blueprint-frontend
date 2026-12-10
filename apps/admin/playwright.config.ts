@@ -36,6 +36,8 @@ export default defineConfig({
         API_BASE_URL: apiBaseUrl,
         AUTH_ISSUER: 'blueprint-auth',
         AUTH_AUDIENCE: 'blueprint',
+        STORAGE_ORIGINS:
+          process.env.E2E_STORAGE_ORIGINS ?? `http://localhost:${mockPort}`,
       },
       reuseExistingServer: !process.env.CI,
     },
