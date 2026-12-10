@@ -1,0 +1,10 @@
+{
+  "extends": "@blueprint/config/typescript/react-library.json",
+  "compilerOptions": {
+    "types": ["node", "vitest/globals", "@testing-library/jest-dom"],
+    "paths": {
+      "@blueprint/ui/*": ["../ui/src/*"]
+    }
+  },
+  "include": ["src", "*.ts"]
+}

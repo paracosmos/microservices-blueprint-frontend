@@ -1,6 +1,6 @@
 import { requireSession } from '@blueprint/auth/next';
+import { PostForm } from '@blueprint/app/post-form';
 
-import { PostForm } from '@/components/posts/post-form';
 import { SiteHeader } from '@/components/site-header';
 import { NEW_POST_PATH, POSTS_PATH, signInHref } from '@/lib/routes';
 

@@ -4,7 +4,9 @@ import { newPostSchema, type NewPost } from '@blueprint/schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
+
+import { PostEditor } from '@blueprint/editor/post-editor';
 
 import { Button } from '@blueprint/ui/components/button';
 import {
@@ -12,11 +14,11 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  FieldTitle,
 } from '@blueprint/ui/components/field';
 import { Input } from '@blueprint/ui/components/input';
-import { Textarea } from '@blueprint/ui/components/textarea';
 
-import { boardKeys, createPost, postHref } from '@blueprint/app/board-api';
+import { boardKeys, createPost, postHref } from './board-api';
 
 /** Writes a post, then opens it. */
 export const PostForm = ({ basePath }: { basePath: string }) => {
@@ -52,13 +54,20 @@ export const PostForm = ({ basePath }: { basePath: string }) => {
           <FieldError id="title-error" errors={[errors.title]} />
         </Field>
         <Field data-invalid={!!errors.content}>
-          <FieldLabel htmlFor="content">Content</FieldLabel>
-          <Textarea
-            id="content"
-            rows={8}
-            aria-invalid={!!errors.content}
-            aria-describedby="content-error"
-            {...form.register('content')}
+          <FieldTitle id="content-label">Content</FieldTitle>
+          <Controller
+            control={form.control}
+            name="content"
+            render={({ field }) => (
+              <PostEditor
+                defaultValue={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                labelledBy="content-label"
+                describedBy="content-error"
+                isInvalid={!!errors.content}
+              />
+            )}
           />
           <FieldError id="content-error" errors={[errors.content]} />
         </Field>
