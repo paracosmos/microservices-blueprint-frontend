@@ -1,0 +1,22 @@
+{
+  "name": "@blueprint/mock-backend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Stand-in for the backend edge in end-to-end tests.",
+  "bin": {
+    "mock-backend": "./server.js"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "jose": "catalog:"
+  },
+  "devDependencies": {
+    "@blueprint/config": "workspace:*",
+    "eslint": "catalog:",
+    "globals": "catalog:"
+  }
+}

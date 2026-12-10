@@ -1,0 +1,126 @@
+# microservices-blueprint-frontend
+
+Next.js front ends for the microservices blueprint, written for learners: a
+member app and an admin app that share one UI kit and one auth layer. They
+talk to either backend, [Rust](https://github.com/paracosmos/microservices-blueprint-rust)
+or [Kotlin](https://github.com/paracosmos/microservices-blueprint); both expose
+the same API, so only `API_BASE_URL` changes.
+
+## Layout
+
+| Path                    | What                                                                    |
+| ----------------------- | ----------------------------------------------------------------------- |
+| `apps/web`              | member app: home, sign-in, account page                                 |
+| `apps/admin`            | admin app: sidebar dashboard, admin role required                       |
+| `packages/ui`           | shadcn/ui components, theme tokens, shared blocks, Storybook            |
+| `packages/auth`         | BFF auth: sign-in, sign-out, token refresh, JWT verification, API proxy |
+| `packages/schema`       | Zod schemas and types of the backend API                                |
+| `packages/config`       | shared ESLint and TypeScript configuration                              |
+| `packages/mock-backend` | small stand-in for the backend edge, used by end-to-end tests           |
+
+Stack: Next.js (App Router), TanStack Query for server state, Zustand for
+client state, Tailwind CSS with shadcn/ui, React Hook Form with Zod, Vitest,
+Playwright, ESLint with Prettier, pnpm workspaces with Turborepo.
+
+## Run
+
+Requirements: Node.js LTS (pinned in `.nvmrc`) and pnpm (pinned in
+`package.json` as `packageManager`).
+
+```sh
+nvm use
+pnpm install
+cp apps/web/.env.example apps/web/.env.local
+cp apps/admin/.env.example apps/admin/.env.local
+pnpm dev                      # web on :3000, admin on :3001
+```
+
+Without a backend, start the mock edge and point both apps at it:
+
+```sh
+node packages/mock-backend/server.js          # :4010, users below
+API_BASE_URL=http://localhost:4010 pnpm dev
+```
+
+The mock knows `kim@example.com` (member) and `admin@example.com` (admin),
+both with password `password123`.
+
+| Command                          | What                                                   |
+| -------------------------------- | ------------------------------------------------------ |
+| `pnpm build`                     | production build of both apps                          |
+| `pnpm lint` / `pnpm check-types` | ESLint and TypeScript                                  |
+| `pnpm test`                      | unit tests (Vitest)                                    |
+| `pnpm test:e2e`                  | end-to-end tests (Playwright) against the mock backend |
+| `pnpm storybook`                 | Storybook for `packages/ui` on :6006                   |
+| `pnpm format`                    | Prettier                                               |
+
+To run the end-to-end tests against a real backend instead, set
+`E2E_API_BASE_URL` plus `E2E_EMAIL` and `E2E_PASSWORD` of an existing account
+(and `E2E_ADMIN_EMAIL` for an admin account, `E2E_REFRESH=1` once the backend
+issues refresh tokens).
+
+## Configuration
+
+| Variable            | Default                                 | What                                                            |
+| ------------------- | --------------------------------------- | --------------------------------------------------------------- |
+| `API_BASE_URL`      | required                                | public edge of the backend, for example `http://localhost:8080` |
+| `AUTH_JWKS_URL`     | `${API_BASE_URL}/.well-known/jwks.json` | public keys for RS256 verification                              |
+| `AUTH_ISSUER`       | `blueprint-auth`                        | expected `iss` claim                                            |
+| `AUTH_AUDIENCE`     | `blueprint`                             | expected `aud` claim                                            |
+| `AUTH_SIGNIN_PATH`  | `/api/v1/auth/signin`                   | backend sign-in endpoint                                        |
+| `AUTH_REFRESH_PATH` | `/api/v1/auth/refresh`                  | backend refresh endpoint                                        |
+
+All of them are read on the server only; none reaches the browser.
+
+## Auth
+
+The browser never holds a token. Each app's Next.js server is a
+backend-for-frontend (BFF):
+
+1. `POST /api/auth/signin` forwards the credentials to the backend and stores
+   the returned access (and refresh) token in `httpOnly`, `SameSite=Lax`
+   cookies, `Secure` with the `__Host-` prefix in production.
+2. `src/proxy.ts` (the Next.js proxy, formerly middleware) verifies the access
+   token on every protected request with the backend's JWKS (RS256, `iss`,
+   `aud`, `exp`). An expired token is refreshed on the server when a refresh
+   token is present; otherwise the visitor is sent to sign-in. The admin app
+   also requires the `role` claim to be `admin`.
+3. `/api/backend/*` forwards API calls to the backend with the token as a
+   bearer token. State-changing requests must carry this site's `Origin`.
+4. `POST /api/auth/signout` clears the cookies.
+
+This follows the BFF pattern of the IETF draft
+[OAuth 2.0 for Browser-Based Applications](https://datatracker.ietf.org/doc/draft-ietf-oauth-browser-based-apps/)
+and the cookie guidance of the
+[OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
+No auth library is used, because the backend already issues the tokens.
+Google and Apple sign-in stay in the backend; the front end only needs to
+pass their result to the same cookie flow.
+
+The backends do not yet issue refresh tokens or a `role` claim. Until they do,
+sessions end when the access token expires and no account can open the admin
+app; the mock backend implements both so the flows are tested.
+
+## Theme
+
+`packages/ui/src/styles/theme.css` holds every color, the radius and the font
+tokens for both apps. It is the shadcn/ui Nova preset with base color
+neutral and theme blue. To change it, pick a theme on
+[ui.shadcn.com/create](https://ui.shadcn.com/create) and paste its `:root`
+and `.dark` blocks over the ones in that file. Light, dark and system modes
+use next-themes, as shadcn/ui recommends.
+
+Add components with the shadcn CLI from an app directory, for example
+`pnpm dlx shadcn@latest add dialog -c apps/web`; shared components land in
+`packages/ui`.
+
+## Deploy
+
+Each app is its own Vercel project on the same repository, with Root
+Directory `apps/web` or `apps/admin` and its own subdomain. Set
+`API_BASE_URL` in each project. `vercel.json` skips a build when the app and
+its packages did not change.
+
+## License
+
+[MIT](LICENSE).
