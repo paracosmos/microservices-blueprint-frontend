@@ -17,12 +17,15 @@ export interface PolicyOptions {
 export const contentSecurityPolicy = (
   nonce: string,
   { isDevelopment, isSecure }: PolicyOptions,
-): string =>
-  [
+): string => {
+  const nonceSource = `'nonce-${nonce}'`;
+  // A nonce disables 'unsafe-inline', so development drops the nonce for styles.
+  const styleSource = isDevelopment ? "'unsafe-inline'" : nonceSource;
+  const evalSource = isDevelopment ? " 'unsafe-eval'" : '';
+  return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDevelopment ? " 'unsafe-eval'" : ''}`,
-    // A nonce disables 'unsafe-inline', so development drops the nonce for styles.
-    `style-src 'self' ${isDevelopment ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
+    `script-src 'self' ${nonceSource} 'strict-dynamic'${evalSource}`,
+    `style-src 'self' ${styleSource}`,
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' blob: data:",
     "font-src 'self'",
@@ -32,6 +35,7 @@ export const contentSecurityPolicy = (
     "frame-ancestors 'none'",
     ...(isSecure ? ['upgrade-insecure-requests'] : []),
   ].join('; ');
+};
 
 /** Response headers every page and BFF answer carries, besides the CSP. */
 export const securityHeaders = (isSecure: boolean): Record<string, string> => ({
