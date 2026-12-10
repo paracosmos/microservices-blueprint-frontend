@@ -22,7 +22,14 @@
     "test:e2e": {
       "dependsOn": ["build"],
       "cache": false,
-      "env": ["API_BASE_URL", "AUTH_*", "STORAGE_ORIGINS", "CI", "E2E_*", "MOCK_*"]
+      "env": [
+        "API_BASE_URL",
+        "AUTH_*",
+        "STORAGE_ORIGINS",
+        "CI",
+        "E2E_*",
+        "MOCK_*"
+      ]
     },
     "dev": {
       "cache": false,
