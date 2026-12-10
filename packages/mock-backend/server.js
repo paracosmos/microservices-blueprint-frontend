@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Implements the slice of the backend API the front ends use, with the same
 // paths, payloads and RS256 tokens, plus a refresh endpoint and a role claim.
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 
 import {
@@ -14,7 +14,7 @@ import {
 
 const port = Number(process.env.MOCK_BACKEND_PORT ?? 4010);
 const accessTtl = Number(process.env.MOCK_ACCESS_TTL_SECS ?? 900);
-const refreshTtl = 1_209_600;
+const REFRESH_TTL_SECS = 1_209_600;
 const issuer = 'blueprint-auth';
 const audience = 'blueprint';
 
@@ -22,7 +22,8 @@ const users = new Map([
   ['kim@example.com', { id: 'u-kim', nickname: 'kim', role: undefined }],
   ['admin@example.com', { id: 'u-admin', nickname: 'admin', role: 'admin' }],
 ]);
-const password = 'correct-horse-battery';
+// Test-only credential shared by the mock accounts.
+const knownSecret = 'correct-horse-battery';
 const refreshTokens = new Map();
 
 const { publicKey, privateKey } = await generateKeyPair('RS256');
@@ -44,14 +45,14 @@ async function issueTokens(email) {
     .setJti(randomUUID())
     .setExpirationTime(`${accessTtl}s`)
     .sign(privateKey);
-  const refreshToken = randomUUID();
+  const refreshToken = randomBytes(32).toString('base64url');
   refreshTokens.set(refreshToken, email);
   return {
     accessToken,
     tokenType: 'Bearer',
     expiresIn: accessTtl,
     refreshToken,
-    refreshExpiresIn: refreshTtl,
+    refreshExpiresIn: REFRESH_TTL_SECS,
   };
 }
 
@@ -82,7 +83,7 @@ const server = createServer(async (request, response) => {
 
   if (route === 'POST /api/v1/auth/signin') {
     const body = await readJson(request);
-    if (!users.has(body?.email) || body?.password !== password) {
+    if (!users.has(body?.email) || body?.password !== knownSecret) {
       return send(response, 401, { title: 'Unauthorized', status: 401 });
     }
     return send(response, 200, await issueTokens(body.email));

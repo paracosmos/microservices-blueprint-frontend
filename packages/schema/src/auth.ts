@@ -1,10 +1,16 @@
 import { z } from 'zod';
 
+/** Upper bound of the backends' password policy; longer input can never match. */
+export const PASSWORD_MAX_LENGTH = 128;
+
 /** Body of POST /api/v1/auth/signin on both backends. */
 export const signInSchema = z.object({
   email: z.email('Enter a valid email address.'),
   // The length policy applies at sign-up; sign-in only needs a value.
-  password: z.string().min(1, 'Enter your password.').max(128),
+  password: z
+    .string()
+    .min(1, 'Enter your password.')
+    .max(PASSWORD_MAX_LENGTH, 'Password is too long.'),
 });
 export type SignIn = z.infer<typeof signInSchema>;
 

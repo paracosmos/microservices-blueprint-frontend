@@ -197,30 +197,42 @@ interface RefreshedSession {
   cookies: SessionCookie[];
 }
 
-async function refreshSession(
+/** Refresh outcome: a new session, a token the backend refused, or a backend that could not answer. */
+export type RefreshOutcome = RefreshedSession | 'rejected' | 'unavailable';
+
+/** Shape of the backends' refresh tokens: 32 random bytes in unpadded base64url. */
+const REFRESH_TOKEN_PATTERN = /^[\w-]{43}$/;
+
+const refreshSession = async (
   config: AuthConfig,
   refreshToken: string,
-): Promise<RefreshedSession | null> {
+): Promise<RefreshOutcome> => {
   try {
     const tokens = await refreshTokens(config, refreshToken);
     const claims = await verifyAccessToken(tokens.accessToken, config);
-    return claims ? { claims, cookies: sessionCookies(config, tokens) } : null;
+    return claims
+      ? { claims, cookies: sessionCookies(config, tokens) }
+      : 'rejected';
   } catch (error) {
-    if (!(error instanceof BackendError && error.status === 401)) {
-      console.error('token refresh failed', error);
+    if (error instanceof BackendError && error.status === 401) {
+      return 'rejected';
     }
-    return null;
+    console.error('token refresh failed', error);
+    return 'unavailable';
   }
-}
+};
 
-const pendingRefreshes = new Map<string, Promise<RefreshedSession | null>>();
+const pendingRefreshes = new Map<string, Promise<RefreshOutcome>>();
 
 /** Shares one rotation among concurrent requests holding the same refresh token in this process. */
 export const refreshSessionOnce = (
   config: AuthConfig,
   refreshToken: string,
   refresh: typeof refreshSession = refreshSession,
-): Promise<RefreshedSession | null> => {
+): Promise<RefreshOutcome> => {
+  if (!REFRESH_TOKEN_PATTERN.test(refreshToken)) {
+    return Promise.resolve('rejected');
+  }
   const pending = pendingRefreshes.get(refreshToken);
   if (pending) {
     return pending;
@@ -232,37 +244,71 @@ export const refreshSessionOnce = (
   return started;
 };
 
+interface CookieSession {
+  claims: SessionClaims | null;
+  /** Cookies to send back when the access token was refreshed. */
+  refreshed: SessionCookie[];
+  unavailable: boolean;
+}
+
+/** Session from the request cookies, refreshing it when only the refresh token is still good. */
+const sessionFromCookies = async (
+  request: NextRequest,
+  config: AuthConfig,
+): Promise<CookieSession> => {
+  const accessToken = request.cookies.get(accessCookieName(config))?.value;
+  const claims = accessToken
+    ? await verifyAccessToken(accessToken, config)
+    : null;
+  const refreshToken = request.cookies.get(refreshCookieName(config))?.value;
+  if (claims || !refreshToken) {
+    return { claims, refreshed: [], unavailable: false };
+  }
+  const outcome = await refreshSessionOnce(config, refreshToken);
+  if (typeof outcome === 'string') {
+    return {
+      claims: null,
+      refreshed: [],
+      unavailable: outcome === 'unavailable',
+    };
+  }
+  // Later handlers in this request read the new tokens from the request cookies.
+  outcome.cookies.forEach(({ name, value }) =>
+    request.cookies.set(name, value),
+  );
+  return {
+    claims: outcome.claims,
+    refreshed: outcome.cookies,
+    unavailable: false,
+  };
+};
+
 type PassThrough = () => Headers;
 
-async function guard(
+const guard = async (
   request: NextRequest,
   options: AuthProxyOptions,
   config: AuthConfig,
   forwardHeaders: PassThrough,
-): Promise<NextResponse> {
+): Promise<NextResponse> => {
   const { pathname, search } = request.nextUrl;
   if (isPublicPath(pathname, options.publicPaths)) {
     return NextResponse.next({ request: { headers: forwardHeaders() } });
   }
-  const accessToken = request.cookies.get(accessCookieName(config))?.value;
-  let claims = accessToken
-    ? await verifyAccessToken(accessToken, config)
-    : null;
-  let refreshed: SessionCookie[] = [];
-
-  const refreshToken = request.cookies.get(refreshCookieName(config))?.value;
-  if (!claims && refreshToken) {
-    const session = await refreshSessionOnce(config, refreshToken);
-    if (session) {
-      claims = session.claims;
-      refreshed = session.cookies;
-      for (const { name, value } of refreshed) {
-        request.cookies.set(name, value);
-      }
-    }
-  }
-
+  const { claims, refreshed, unavailable } = await sessionFromCookies(
+    request,
+    config,
+  );
   const isApi = pathname.startsWith('/api/');
+
+  if (unavailable) {
+    // Keeps the cookies: a backend outage must not sign everyone out.
+    return isApi
+      ? NextResponse.json({ error: 'backend_unavailable' }, { status: 503 })
+      : new NextResponse('Service unavailable. Try again shortly.', {
+          status: 503,
+        });
+  }
   if (!claims) {
     if (isApi) {
       return unauthenticated();
@@ -276,20 +322,21 @@ async function guard(
   }
 
   if (options.requiredRole && claims.role !== options.requiredRole) {
-    if (isApi || !options.forbiddenPath) {
-      return forbidden();
-    }
-    return NextResponse.rewrite(new URL(options.forbiddenPath, request.url), {
-      status: 403,
-      request: { headers: forwardHeaders() },
-    });
+    const refused =
+      isApi || !options.forbiddenPath
+        ? forbidden()
+        : NextResponse.rewrite(new URL(options.forbiddenPath, request.url), {
+            status: 403,
+            request: { headers: forwardHeaders() },
+          });
+    return setCookies(refused, refreshed);
   }
 
   return setCookies(
     NextResponse.next({ request: { headers: forwardHeaders() } }),
     refreshed,
   );
-}
+};
 
 /** Next.js proxy (formerly middleware): security headers on every route, and a session on every non-public one. */
 export function createAuthProxy(options: AuthProxyOptions) {
@@ -297,8 +344,8 @@ export function createAuthProxy(options: AuthProxyOptions) {
     const config = loadAuthConfig();
     const nonce = createNonce();
     const policy = contentSecurityPolicy(nonce, {
-      development: process.env.NODE_ENV === 'development',
-      secure: config.secureCookies,
+      isDevelopment: process.env.NODE_ENV === 'development',
+      isSecure: config.secureCookies,
     });
     const response = await guard(request, options, config, () => {
       const headers = new Headers(request.headers);

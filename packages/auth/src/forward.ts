@@ -1,4 +1,4 @@
-/** Request headers that cross the trust boundary; the rest of the browser's headers stay here. */
+/** Request headers that cross the trust boundary; the rest, tracing headers included, stay here. */
 export const FORWARDED_REQUEST_HEADERS = [
   'accept',
   'accept-language',
@@ -16,19 +16,16 @@ const DROPPED_RESPONSE_HEADERS = [
   'transfer-encoding',
 ];
 
-const forwardedHeaders = (incoming: Headers, accessToken?: string) => {
-  const headers = new Headers();
-  FORWARDED_REQUEST_HEADERS.forEach((name) => {
-    const value = incoming.get(name);
-    if (value !== null) {
-      headers.set(name, value);
-    }
+const forwardedHeaders = (incoming: Headers, accessToken?: string) =>
+  new Headers({
+    ...Object.fromEntries(
+      FORWARDED_REQUEST_HEADERS.flatMap((name) => {
+        const value = incoming.get(name);
+        return value === null ? [] : [[name, value]];
+      }),
+    ),
+    ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
   });
-  if (accessToken) {
-    headers.set('authorization', `Bearer ${accessToken}`);
-  }
-  return headers;
-};
 
 /** Joins path segments onto the base URL; dot segments are refused so a request cannot climb out of it. */
 export function upstreamUrl(

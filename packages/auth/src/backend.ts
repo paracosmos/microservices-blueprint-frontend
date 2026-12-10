@@ -25,11 +25,11 @@ const post = (config: AuthConfig, path: string, body: unknown) =>
     signal: AbortSignal.timeout(config.timeoutMs),
   });
 
-async function requestTokens(
+const requestTokens = async (
   config: AuthConfig,
   path: string,
   body: unknown,
-): Promise<TokenResponse> {
+): Promise<TokenResponse> => {
   const response = await post(config, path, body);
   if (!response.ok) {
     throw new BackendError(
@@ -38,7 +38,7 @@ async function requestTokens(
     );
   }
   return tokenResponseSchema.parse(await response.json());
-}
+};
 
 export function signIn(config: AuthConfig, credentials: SignIn) {
   return requestTokens(config, config.signInPath, credentials);

@@ -4,11 +4,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 
 const verified = vi.hoisted(() => {
-  const state: { claims: Record<string, unknown> | null } = { claims: null };
+  const state: {
+    claims: Record<string, unknown> | null;
+    fresh: Record<string, unknown> | null;
+    cookie: string | undefined;
+  } = { claims: null, fresh: null, cookie: undefined };
   return state;
 });
 vi.mock('./verify', () => ({
-  verifyAccessToken: async () => verified.claims,
+  verifyAccessToken: async (token: string) =>
+    token === 'fresh' ? verified.fresh : verified.claims,
+}));
+vi.mock('next/headers', () => ({
+  cookies: async () => ({
+    get: () => (verified.cookie ? { value: verified.cookie } : undefined),
+  }),
+}));
+vi.mock('next/navigation', () => ({
+  redirect: (path: string) => {
+    throw new Error(`redirect:${path}`);
+  },
 }));
 
 const {
@@ -17,6 +32,7 @@ const {
   handleSignOut,
   isPublicPath,
   refreshSessionOnce,
+  requireSession,
 } = await import('./next');
 const { loadAuthConfig } = await import('./config');
 
@@ -29,12 +45,28 @@ const env = {
 beforeEach(() => {
   Object.entries(env).forEach(([name, value]) => vi.stubEnv(name, value));
   verified.claims = null;
+  verified.fresh = null;
+  verified.cookie = undefined;
 });
 
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
+
+const refreshToken = 'r'.repeat(43);
+const tokenResponse = () =>
+  new Response(
+    JSON.stringify({
+      accessToken: 'fresh',
+      tokenType: 'Bearer',
+      expiresIn: 900,
+      refreshToken: 'n'.repeat(43),
+      refreshExpiresIn: 1_209_600,
+    }),
+    { headers: { 'content-type': 'application/json' } },
+  );
 
 const member = { sub: 'u-kim', iss: 'i', aud: 'a', exp: 1, iat: 1 };
 const admin = { ...member, role: 'admin' };
@@ -60,19 +92,28 @@ describe('refreshSessionOnce', () => {
     const config = loadAuthConfig(env);
     const refresh = vi.fn(
       () =>
-        new Promise<null>((resolve) => {
-          setTimeout(() => resolve(null), 5);
+        new Promise<'rejected'>((resolve) => {
+          setTimeout(() => resolve('rejected'), 5);
         }),
     );
+    const other = 's'.repeat(43);
     await Promise.all([
-      refreshSessionOnce(config, 'r-1', refresh),
-      refreshSessionOnce(config, 'r-1', refresh),
-      refreshSessionOnce(config, 'r-2', refresh),
+      refreshSessionOnce(config, refreshToken, refresh),
+      refreshSessionOnce(config, refreshToken, refresh),
+      refreshSessionOnce(config, other, refresh),
     ]);
     expect(refresh).toHaveBeenCalledTimes(2);
 
-    await refreshSessionOnce(config, 'r-1', refresh);
+    await refreshSessionOnce(config, refreshToken, refresh);
     expect(refresh).toHaveBeenCalledTimes(3);
+  });
+
+  it('refuses a cookie that is not a refresh token without calling the backend', async () => {
+    const refresh = vi.fn();
+    expect(await refreshSessionOnce(loadAuthConfig(env), 'junk', refresh)).toBe(
+      'rejected',
+    );
+    expect(refresh).not.toHaveBeenCalled();
   });
 });
 
@@ -109,6 +150,81 @@ describe('createAuthProxy', () => {
     );
     expect(response.status).toBe(403);
     expect(response.headers.get('content-security-policy')).not.toBeNull();
+  });
+
+  const withRefresh = (path: string) =>
+    new NextRequest(`http://app.test${path}`, {
+      headers: { cookie: `bp_refresh=${refreshToken}` },
+    });
+
+  it('refreshes, then passes the new token and the nonce to the page', async () => {
+    vi.stubGlobal('fetch', async () => tokenResponse());
+    verified.fresh = admin;
+
+    const response = await proxy(withRefresh('/members'));
+
+    expect(response.headers.get('x-middleware-request-cookie')).toContain(
+      'bp_access=fresh',
+    );
+    expect(response.headers.get('x-middleware-request-x-nonce')).toBeTruthy();
+    expect(response.cookies.get('bp_refresh')?.value).toBe('n'.repeat(43));
+  });
+
+  it('keeps the rotated cookies on the forbidden page', async () => {
+    vi.stubGlobal('fetch', async () => tokenResponse());
+    verified.fresh = member;
+
+    const response = await proxy(withRefresh('/members'));
+
+    expect(response.status).toBe(403);
+    expect(response.headers.get('x-middleware-rewrite')).toContain(
+      '/forbidden',
+    );
+    expect(response.cookies.get('bp_refresh')?.value).toBe('n'.repeat(43));
+  });
+
+  it('answers 503 and keeps the cookies when the backend is down', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 502 }));
+
+    const page = await proxy(withRefresh('/members'));
+    const api = await proxy(withRefresh('/api/backend/x'));
+
+    expect(page.status).toBe(503);
+    expect(api.status).toBe(503);
+    expect(page.cookies.get('bp_refresh')).toBeUndefined();
+  });
+
+  it('signs out a visitor whose refresh token the backend refuses', async () => {
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 401 }));
+
+    const response = await proxy(withRefresh('/members'));
+
+    expect(response.status).toBe(307);
+    expect(response.cookies.get('bp_refresh')?.value).toBe('');
+  });
+});
+
+describe('requireSession', () => {
+  const admins = {
+    signInPath: '/signin',
+    role: 'admin',
+    forbiddenPath: '/forbidden',
+  };
+
+  it('returns the session of a member with the role', async () => {
+    verified.cookie = 't';
+    verified.claims = admin;
+    await expect(requireSession(admins)).resolves.toMatchObject({
+      sub: 'u-kim',
+    });
+  });
+
+  it('sends a visitor to sign in and a member without the role away', async () => {
+    await expect(requireSession(admins)).rejects.toThrow('redirect:/signin');
+    verified.cookie = 't';
+    verified.claims = member;
+    await expect(requireSession(admins)).rejects.toThrow('redirect:/forbidden');
   });
 });
 

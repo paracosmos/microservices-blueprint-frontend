@@ -11,7 +11,9 @@ const fontSans = Geist({ subsets: ['latin'], variable: '--font-sans' });
 const fontMono = Geist_Mono({ subsets: ['latin'], variable: '--font-mono' });
 
 /** html and body shared by both apps; each app imports the global CSS itself. */
-export async function RootLayout({ children }: { children: React.ReactNode }) {
+export const RootLayout = async ({
+  children,
+}: Readonly<{ children: React.ReactNode }>) => {
   // Reading the request makes every page dynamic, which the per-request CSP nonce needs.
   const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
   return (
@@ -29,4 +31,4 @@ export async function RootLayout({ children }: { children: React.ReactNode }) {
       </body>
     </html>
   );
-}
+};

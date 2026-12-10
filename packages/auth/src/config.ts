@@ -25,14 +25,17 @@ const required = (env: Env, name: string): string => {
   return value;
 };
 
+const withoutTrailingSlashes = (value: string): string =>
+  value.endsWith('/') ? withoutTrailingSlashes(value.slice(0, -1)) : value;
+
 const positiveNumber = (value: string | undefined, fallback: number) => {
   const parsed = Number(value ?? fallback);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 };
 
-/** Reads the auth settings; the token checks have no defaults so a wrong backend fails at start. */
+/** Reads the auth settings; throws when a required one is unset, as the token checks have no defaults. */
 export const loadAuthConfig = (env: Env = process.env): AuthConfig => {
-  const apiBaseUrl = required(env, 'API_BASE_URL').replace(/\/+$/, '');
+  const apiBaseUrl = withoutTrailingSlashes(required(env, 'API_BASE_URL'));
   return {
     apiBaseUrl,
     jwksUrl: env.AUTH_JWKS_URL ?? `${apiBaseUrl}/.well-known/jwks.json`,
