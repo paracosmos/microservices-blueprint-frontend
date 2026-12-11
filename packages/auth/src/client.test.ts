@@ -11,6 +11,9 @@ describe('safeNextPath', () => {
     expect(safeNextPath('https://evil.test')).toBe('/');
     expect(safeNextPath('//evil.test')).toBe('/');
     expect(safeNextPath('/\\evil.test')).toBe('/');
+    expect(safeNextPath('/\t/evil.test')).toBe('/');
+    expect(safeNextPath('/\n/evil.test')).toBe('/');
+    expect(safeNextPath('/a\\b')).toBe('/');
     expect(safeNextPath(null, '/home')).toBe('/home');
   });
 });

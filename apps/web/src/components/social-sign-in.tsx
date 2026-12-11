@@ -9,6 +9,8 @@ import { buttonVariants } from '@blueprint/ui/components/button';
 const ERRORS: Record<string, string> = {
   oauth: 'Social sign-in did not complete. Try again.',
   unavailable: 'Sign-in is unavailable right now. Try again later.',
+  account_exists:
+    'An account with this email already exists. Sign in the way you first signed up.',
 };
 
 interface SocialSignInProps {

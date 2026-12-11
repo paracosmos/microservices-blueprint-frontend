@@ -37,6 +37,7 @@ const {
   requireSession,
 } = await import('./next');
 const { loadAuthConfig } = await import('./config');
+const { pkceChallenge } = await import('./oauth');
 
 const env = {
   API_BASE_URL: 'http://edge.test',
@@ -393,7 +394,9 @@ describe('social sign-in', () => {
       next: string;
     };
     expect(query.get('state')).toBe(kept.state);
-    expect(query.get('code_challenge')).not.toBe(kept.verifier);
+    expect(query.get('code_challenge')).toBe(
+      await pkceChallenge(kept.verifier),
+    );
     expect(kept.verifier).toMatch(/^[\w-]{43}$/);
     expect(kept.next).toBe('/posts/1');
     expect(response.cookies.get('bp_oauth')?.httpOnly).toBe(true);
@@ -459,6 +462,78 @@ describe('social sign-in', () => {
       expect(response.cookies.get('bp_oauth')?.value).toBe('');
     }
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('sends Google the OpenID scopes and a production flow cookie', async () => {
+    vi.stubEnv('AUTH_GOOGLE_CLIENT_ID', 'g-client');
+    vi.stubEnv('NODE_ENV', 'production');
+    const response = await handleOAuthStart(
+      new NextRequest('https://app.test/api/auth/oauth/google/start'),
+      context('google'),
+    );
+
+    const location = new URL(response.headers.get('location') ?? '');
+    expect(location.origin + location.pathname).toBe(
+      'https://accounts.google.com/o/oauth2/v2/auth',
+    );
+    expect(location.searchParams.get('scope')).toBe('openid email profile');
+    expect(location.searchParams.get('response_type')).toBe('code');
+    const kept = response.cookies.get('__Host-bp_oauth');
+    expect(kept).toMatchObject({ secure: true, path: '/', maxAge: 600 });
+  });
+
+  it('uses AUTH_PUBLIC_ORIGIN for the callback and the way back', async () => {
+    vi.stubEnv('AUTH_PUBLIC_ORIGIN', 'https://www.example.test/');
+    const { flow, location } = await start();
+    expect(location.searchParams.get('redirect_uri')).toBe(
+      'https://www.example.test/api/auth/oauth/github/callback',
+    );
+    const { state } = JSON.parse(flow) as { state: string };
+    vi.stubGlobal('fetch', async () => tokenResponse());
+
+    const response = await callback(`code=c-1&state=${state}`, flow);
+
+    expect(response.headers.get('location')).toBe(
+      'https://www.example.test/posts/1',
+    );
+  });
+
+  it('returns only to a page of this site, even from a tampered flow', async () => {
+    const { flow } = await start();
+    const { state } = JSON.parse(flow) as { state: string };
+    vi.stubGlobal('fetch', async () => tokenResponse());
+    const tampered = JSON.stringify({
+      ...JSON.parse(flow),
+      next: '/\t/evil.test',
+    });
+
+    const response = await callback(`code=c-1&state=${state}`, tampered);
+
+    expect(response.headers.get('location')).toBe('http://app.test/');
+  });
+
+  it('sends a provider refusal back to sign-in without calling the backend', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const { flow } = await start();
+    const { state } = JSON.parse(flow) as { state: string };
+
+    const response = await callback(`error=access_denied&state=${state}`, flow);
+
+    expect(response.headers.get('location')).toBe(
+      'http://app.test/signin?error=oauth',
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('tells the member when another account holds the email', async () => {
+    const { flow } = await start();
+    const { state } = JSON.parse(flow) as { state: string };
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 409 }));
+
+    expect(
+      (await callback(`code=c-1&state=${state}`, flow)).headers.get('location'),
+    ).toBe('http://app.test/signin?error=account_exists');
   });
 
   it('tells a refused code apart from a backend that is down', async () => {

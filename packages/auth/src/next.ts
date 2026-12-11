@@ -173,8 +173,10 @@ export async function handleOAuthStart(
   };
   const url = authorizationUrl(provider, {
     clientId,
-    redirectUri: new URL(oauthCallbackPath(provider), request.nextUrl.origin)
-      .href,
+    redirectUri: new URL(
+      oauthCallbackPath(provider),
+      config.publicOrigin ?? request.nextUrl.origin,
+    ).href,
     state: flow.state,
     codeChallenge: await pkceChallenge(flow.verifier),
   });
@@ -199,8 +201,9 @@ export async function handleOAuthCallback(
   const flow = parseFlow(request.cookies.get(oauthCookieName(config))?.value);
   // The flow is single use, whatever happens next.
   const used = cookie(config, oauthCookieName(config), '', 0);
+  const site = config.publicOrigin ?? request.nextUrl.origin;
   const back = (error: string) => {
-    const url = new URL(SIGN_IN_PATH, request.url);
+    const url = new URL(SIGN_IN_PATH, site);
     url.searchParams.set('error', error);
     return setCookies(NextResponse.redirect(url), [used]);
   };
@@ -217,13 +220,19 @@ export async function handleOAuthCallback(
   }
   try {
     const tokens = await oauthSignIn(config, provider, code, flow.verifier);
-    return setCookies(NextResponse.redirect(new URL(flow.next, request.url)), [
+    // The cookie is ours, but the target is checked again: only a page of this site.
+    const target = new URL(safeNextPath(flow.next), site);
+    const next = target.origin === site ? target : new URL('/', site);
+    return setCookies(NextResponse.redirect(next), [
       used,
       ...sessionCookies(config, tokens),
     ]);
   } catch (error) {
     if (error instanceof BackendError && error.status === 401) {
       return back('oauth');
+    }
+    if (error instanceof BackendError && error.status === 409) {
+      return back('account_exists');
     }
     console.error('social sign-in failed', error);
     return back('unavailable');

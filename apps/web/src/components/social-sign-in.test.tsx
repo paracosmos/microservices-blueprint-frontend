@@ -23,6 +23,10 @@ describe('SocialSignIn', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Social sign-in did not complete',
     );
+    rerender(<SocialSignIn providers={[]} next="/" error="account_exists" />);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'An account with this email already exists',
+    );
     rerender(<SocialSignIn providers={[]} next="/" error="other" />);
     expect(container).toBeEmptyDOMElement();
   });
