@@ -74,8 +74,11 @@ To run the end-to-end tests against a real backend instead, set
 | `AUTH_GOOGLE_CLIENT_ID`   | none (off)                              | user app: Google OAuth client ID, shows Google sign-in          |
 | `AUTH_GITHUB_CLIENT_ID`   | none (off)                              | user app: GitHub OAuth app client ID, shows GitHub sign-in      |
 | `AUTH_PUBLIC_ORIGIN`      | the request's origin                    | user app: origin registered with the OAuth providers            |
+| `WEB_PUSH_PUBLIC_KEY`     | none (off)                              | user app: the backend's VAPID public key, shows notifications   |
 
-All of them are read on the server only; none reaches the browser.
+All of them are read on the server only; none reaches the browser, except
+`WEB_PUSH_PUBLIC_KEY`, which is public by design (RFC 8292) and handed to the
+browser's push subscription.
 
 ## Auth
 
@@ -136,6 +139,18 @@ by email); the page then says so.
 Both backends issue refresh tokens and put `role: "admin"` in the access token
 of admin accounts; an operator grants that role with SQL. The mock backend
 implements the same contract so the flows are tested without a backend.
+
+## Web push
+
+The user app subscribes the browser to the backend's comment notifications
+with the W3C Push API: `/me` has a switch that asks for the notification
+permission only when the member clicks it, registers the service worker
+`/sw.js`, subscribes with `WEB_PUSH_PUBLIC_KEY` (the backend's
+`VAPID_PUBLIC_KEY`) and posts the subscription to
+`/api/v1/users/me/push-subscriptions`. Turning it off deletes it at the backend
+and in the browser; a test button asks the backend for a test push. The
+service worker shows `{"title","body","url"}` and opens `url`, a path on this
+origin, on click. The CSP allows the worker with `worker-src 'self'`.
 
 ## Board
 

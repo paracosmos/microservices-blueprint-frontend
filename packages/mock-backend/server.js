@@ -27,6 +27,7 @@ const users = new Map([
 // Test-only credential shared by the mock accounts.
 const knownSecret = 'correct-horse-battery';
 const refreshTokens = new Map();
+const pushSubscriptions = new Map();
 
 const { publicKey, privateKey } = await generateKeyPair('RS256');
 const jwks = {
@@ -330,6 +331,33 @@ const server = createServer(async (request, response) => {
     if (!sub) return unauthorized(response);
     const [email, user] = [...users].find(([, u]) => u.id === sub);
     return send(response, 200, { id: user.id, email, nickname: user.nickname });
+  }
+
+  // Web push: keeps the subscriptions; sends nothing.
+  if (url.pathname.startsWith('/api/v1/users/me/push-subscriptions')) {
+    const sub = await memberId(request);
+    if (!sub) return unauthorized(response);
+    if (route === 'POST /api/v1/users/me/push-subscriptions') {
+      const body = await readJson(request);
+      if (
+        !body?.endpoint?.startsWith('https://') ||
+        !body?.keys?.p256dh ||
+        !body?.keys?.auth
+      ) {
+        return send(response, 400, { title: 'Bad Request', status: 400 });
+      }
+      pushSubscriptions.set(body.endpoint, sub);
+      return send(response, 201);
+    }
+    if (route === 'DELETE /api/v1/users/me/push-subscriptions') {
+      const endpoint = url.searchParams.get('endpoint');
+      if (pushSubscriptions.get(endpoint) === sub)
+        pushSubscriptions.delete(endpoint);
+      return send(response, 204);
+    }
+    if (route === 'POST /api/v1/users/me/push-subscriptions/test') {
+      return send(response, 202);
+    }
   }
 
   if (url.pathname.startsWith('/api/v1/files/')) {
