@@ -34,6 +34,20 @@ describe('loadAuthConfig', () => {
     },
   );
 
+  it('reads AUTH_PUBLIC_ORIGIN as an origin and refuses anything else', () => {
+    const env = { ...tokenEnv, API_BASE_URL: 'http://edge.test' };
+    expect(loadAuthConfig(env).publicOrigin).toBeUndefined();
+    expect(
+      loadAuthConfig({
+        ...env,
+        AUTH_PUBLIC_ORIGIN: 'https://www.example.test/x',
+      }).publicOrigin,
+    ).toBe('https://www.example.test');
+    expect(() =>
+      loadAuthConfig({ ...env, AUTH_PUBLIC_ORIGIN: 'javascript:alert(1)' }),
+    ).toThrow('AUTH_PUBLIC_ORIGIN');
+  });
+
   it('falls back to the default timeout for an unusable value', () => {
     const env = { ...tokenEnv, API_BASE_URL: 'http://edge.test' };
     expect(

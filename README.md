@@ -71,6 +71,9 @@ To run the end-to-end tests against a real backend instead, set
 | `AUTH_REFRESH_PATH`       | `/api/v1/auth/refresh`                  | backend refresh endpoint                                        |
 | `AUTH_SIGNOUT_PATH`       | `/api/v1/auth/signout`                  | backend endpoint that revokes a refresh token                   |
 | `AUTH_BACKEND_TIMEOUT_MS` | `10000`                                 | limit for one backend call, so a stopped backend fails fast     |
+| `AUTH_GOOGLE_CLIENT_ID`   | none (off)                              | user app: Google OAuth client ID, shows Google sign-in          |
+| `AUTH_GITHUB_CLIENT_ID`   | none (off)                              | user app: GitHub OAuth app client ID, shows GitHub sign-in      |
+| `AUTH_PUBLIC_ORIGIN`      | the request's origin                    | user app: origin registered with the OAuth providers            |
 
 All of them are read on the server only; none reaches the browser.
 
@@ -118,8 +121,17 @@ This follows the BFF pattern of the IETF draft
 and the cookie guidance of the
 [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
 No auth library is used, because the backend already issues the tokens.
-Google and Apple sign-in stay in the backend; the front end only needs to
-pass their result to the same cookie flow.
+Google and GitHub sign-in use the same cookies. The user app starts it at
+`/api/auth/oauth/<provider>/start`: it sends the browser to the provider with
+a `state` and a PKCE challenge (S256, RFC 7636) and keeps both in a short-lived
+httpOnly cookie. The provider redirects to
+`/api/auth/oauth/<provider>/callback`, which checks the `state` and posts the
+code and the PKCE verifier to the backend (`POST /api/v1/auth/oauth/<provider>`);
+the provider's client secret stays in the backend. A provider shows on the
+sign-in page when its client ID is set (`AUTH_GOOGLE_CLIENT_ID`,
+`AUTH_GITHUB_CLIENT_ID`). The backend refuses a provider account without a
+verified email, and an email that another account already holds (no linking
+by email); the page then says so.
 
 Both backends issue refresh tokens and put `role: "admin"` in the access token
 of admin accounts; an operator grants that role with SQL. The mock backend
@@ -154,6 +166,15 @@ Directory `apps/web` or `apps/admin` and its own subdomain. Set
 `API_BASE_URL`, `AUTH_ISSUER` and `AUTH_AUDIENCE` in each project; the server
 does not start without them. `vercel.json` skips a build when the app and
 its packages did not change.
+
+Social sign-in runs in the user app only. Register the production callback
+`https://<web domain>/api/auth/oauth/<provider>/callback` with each provider
+(GitHub takes one callback per OAuth app, so production gets its own app),
+set the same address as the backend's `APP__AUTH__OAUTH__<PROVIDER>__REDIRECT_URI`,
+and set `AUTH_GOOGLE_CLIENT_ID` or `AUTH_GITHUB_CLIENT_ID` in the web project
+to the backend's client ID. The client secret is set in the backend only.
+Preview deployments get other addresses, so social sign-in works on the
+production domain and locally on `http://localhost:3000` (not `127.0.0.1`).
 
 ## License
 

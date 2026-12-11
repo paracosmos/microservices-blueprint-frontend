@@ -44,6 +44,19 @@ export function signIn(config: AuthConfig, credentials: SignIn) {
   return requestTokens(config, config.signInPath, credentials);
 }
 
+/** Exchanges a provider's authorization code, with its PKCE verifier, for a session. */
+export function oauthSignIn(
+  config: AuthConfig,
+  provider: string,
+  code: string,
+  codeVerifier: string,
+) {
+  return requestTokens(config, `/api/v1/auth/oauth/${provider}`, {
+    code,
+    codeVerifier,
+  });
+}
+
 export function refreshTokens(config: AuthConfig, refreshToken: string) {
   return requestTokens(config, config.refreshPath, { refreshToken });
 }

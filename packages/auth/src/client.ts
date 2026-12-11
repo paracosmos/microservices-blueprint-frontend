@@ -38,10 +38,13 @@ export function safeNextPath(
   next: string | null | undefined,
   fallback = '/',
 ): string {
+  // URL parsing drops tabs and newlines and reads `\` as `/`, so `/\t/evil.test` would become `//evil.test`.
   return next &&
     next.startsWith('/') &&
     !next.startsWith('//') &&
-    !next.startsWith('/\\')
+    ![...next].some(
+      (char) => char === '\\' || char <= '\u001f' || char === '\u007f',
+    )
     ? next
     : fallback;
 }

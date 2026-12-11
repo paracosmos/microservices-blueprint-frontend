@@ -18,11 +18,16 @@ export function accessCookieName(config: Pick<AuthConfig, 'secureCookies'>) {
   return config.secureCookies ? '__Host-bp_access' : 'bp_access';
 }
 
+/** Holds a social sign-in between its start and the provider's redirect back. */
+export function oauthCookieName(config: Pick<AuthConfig, 'secureCookies'>) {
+  return config.secureCookies ? '__Host-bp_oauth' : 'bp_oauth';
+}
+
 export function refreshCookieName(config: Pick<AuthConfig, 'secureCookies'>) {
   return config.secureCookies ? '__Host-bp_refresh' : 'bp_refresh';
 }
 
-function cookie(
+export function cookie(
   config: AuthConfig,
   name: string,
   value: string,

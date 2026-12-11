@@ -11,6 +11,8 @@ export interface AuthConfig {
   timeoutMs: number;
   /** Secure, __Host- prefixed cookies; off only outside production. */
   secureCookies: boolean;
+  /** This site's origin as registered with the OAuth providers; unset means the request's own origin. */
+  publicOrigin?: string;
 }
 
 type Env = Record<string, string | undefined>;
@@ -27,6 +29,19 @@ const required = (env: Env, name: string): string => {
 
 const withoutTrailingSlashes = (value: string): string =>
   value.endsWith('/') ? withoutTrailingSlashes(value.slice(0, -1)) : value;
+
+/** The origin of `AUTH_PUBLIC_ORIGIN`; a value that is not an http(s) origin is a setup error. */
+const origin = (value: string | undefined): string | undefined => {
+  const trimmed = value?.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+  const url = URL.parse(trimmed);
+  if (!url || !['http:', 'https:'].includes(url.protocol)) {
+    throw new Error('AUTH_PUBLIC_ORIGIN is not an http(s) origin');
+  }
+  return url.origin;
+};
 
 const positiveNumber = (value: string | undefined, fallback: number) => {
   const parsed = Number(value ?? fallback);
@@ -46,5 +61,6 @@ export const loadAuthConfig = (env: Env = process.env): AuthConfig => {
     signOutPath: env.AUTH_SIGNOUT_PATH ?? '/api/v1/auth/signout',
     timeoutMs: positiveNumber(env.AUTH_BACKEND_TIMEOUT_MS, DEFAULT_TIMEOUT_MS),
     secureCookies: env.NODE_ENV === 'production',
+    publicOrigin: origin(env.AUTH_PUBLIC_ORIGIN),
   };
 };
