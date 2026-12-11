@@ -1,0 +1,29 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import { SocialSignIn } from './social-sign-in';
+
+describe('SocialSignIn', () => {
+  it('links each enabled provider to its start, carrying next', () => {
+    render(<SocialSignIn providers={['google', 'github']} next="/posts/1" />);
+    expect(
+      screen.getByRole('link', { name: 'Continue with GitHub' }),
+    ).toHaveAttribute('href', '/api/auth/oauth/github/start?next=%2Fposts%2F1');
+    expect(
+      screen.getByRole('link', { name: 'Continue with Google' }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows why the last attempt failed, and nothing when there is nothing to show', () => {
+    const { container, rerender } = render(
+      <SocialSignIn providers={[]} next="/" />,
+    );
+    expect(container).toBeEmptyDOMElement();
+    rerender(<SocialSignIn providers={[]} next="/" error="oauth" />);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Social sign-in did not complete',
+    );
+    rerender(<SocialSignIn providers={[]} next="/" error="other" />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});

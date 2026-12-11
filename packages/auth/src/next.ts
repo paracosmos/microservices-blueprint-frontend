@@ -5,11 +5,20 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { NextResponse, type NextRequest } from 'next/server';
 
-import { BackendError, refreshTokens, signIn, signOut } from './backend';
+import {
+  BackendError,
+  oauthSignIn,
+  refreshTokens,
+  signIn,
+  signOut,
+} from './backend';
+import { safeNextPath } from './client';
 import { loadAuthConfig, type AuthConfig } from './config';
 import {
   accessCookieName,
   clearedSessionCookies,
+  cookie,
+  oauthCookieName,
   refreshCookieName,
   sessionCookies,
   type SessionCookie,
@@ -23,6 +32,17 @@ import {
   parseOrigins,
   securityHeaders,
 } from './headers';
+import {
+  authorizationUrl,
+  isOAuthProvider,
+  oauthCallbackPath,
+  oauthClientId,
+  parseFlow,
+  pkceChallenge,
+  randomToken,
+  sameToken,
+  serializeFlow,
+} from './oauth';
 import { verifyAccessToken } from './verify';
 
 function setCookies(response: NextResponse, list: SessionCookie[]) {
@@ -123,6 +143,91 @@ export async function handleSignOut(
     new NextResponse(null, { status: 204 }),
     clearedSessionCookies(config),
   );
+}
+
+type OAuthContext = { params: Promise<{ provider: string }> };
+
+/** How long a social sign-in may take between its start and the provider's redirect back. */
+const OAUTH_FLOW_SECONDS = 600;
+
+const SIGN_IN_PATH = '/signin';
+
+/** GET /api/auth/oauth/[provider]/start: sends the browser to the provider with a state and a PKCE challenge. */
+export async function handleOAuthStart(
+  request: NextRequest,
+  { params }: OAuthContext,
+): Promise<NextResponse> {
+  const { provider } = await params;
+  const clientId = isOAuthProvider(provider)
+    ? oauthClientId(provider)
+    : undefined;
+  if (!isOAuthProvider(provider) || !clientId) {
+    return NextResponse.json({ error: 'not_found' }, { status: 404 });
+  }
+  const config = loadAuthConfig();
+  const flow = {
+    provider,
+    state: randomToken(),
+    verifier: randomToken(),
+    next: safeNextPath(request.nextUrl.searchParams.get('next')),
+  };
+  const url = authorizationUrl(provider, {
+    clientId,
+    redirectUri: new URL(oauthCallbackPath(provider), request.nextUrl.origin)
+      .href,
+    state: flow.state,
+    codeChallenge: await pkceChallenge(flow.verifier),
+  });
+  return setCookies(NextResponse.redirect(url), [
+    cookie(
+      config,
+      oauthCookieName(config),
+      serializeFlow(flow),
+      OAUTH_FLOW_SECONDS,
+    ),
+  ]);
+}
+
+/** GET /api/auth/oauth/[provider]/callback: checks the state, then trades the code for session cookies. */
+export async function handleOAuthCallback(
+  request: NextRequest,
+  { params }: OAuthContext,
+): Promise<NextResponse> {
+  const { provider } = await params;
+  const config = loadAuthConfig();
+  const query = request.nextUrl.searchParams;
+  const flow = parseFlow(request.cookies.get(oauthCookieName(config))?.value);
+  // The flow is single use, whatever happens next.
+  const used = cookie(config, oauthCookieName(config), '', 0);
+  const back = (error: string) => {
+    const url = new URL(SIGN_IN_PATH, request.url);
+    url.searchParams.set('error', error);
+    return setCookies(NextResponse.redirect(url), [used]);
+  };
+  const code = query.get('code');
+  const state = query.get('state');
+  if (
+    !flow ||
+    flow.provider !== provider ||
+    !code ||
+    !state ||
+    !sameToken(state, flow.state)
+  ) {
+    return back('oauth');
+  }
+  try {
+    const tokens = await oauthSignIn(config, provider, code, flow.verifier);
+    return setCookies(NextResponse.redirect(new URL(flow.next, request.url)), [
+      used,
+      ...sessionCookies(config, tokens),
+    ]);
+  } catch (error) {
+    if (error instanceof BackendError && error.status === 401) {
+      return back('oauth');
+    }
+    console.error('social sign-in failed', error);
+    return back('unavailable');
+  }
 }
 
 type ProxyContext = { params: Promise<{ path: string[] }> };

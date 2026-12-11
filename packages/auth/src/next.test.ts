@@ -29,6 +29,8 @@ vi.mock('next/navigation', () => ({
 const {
   createAuthProxy,
   createBackendProxy,
+  handleOAuthCallback,
+  handleOAuthStart,
   handleSignOut,
   isPublicPath,
   refreshSessionOnce,
@@ -336,5 +338,141 @@ describe('handleSignOut', () => {
 
     expect(response.status).toBe(204);
     expect(response.cookies.get('bp_refresh')?.value).toBe('');
+  });
+});
+
+describe('social sign-in', () => {
+  const context = (provider: string) => ({
+    params: Promise.resolve({ provider }),
+  });
+
+  const start = async (next = '/posts/1') => {
+    vi.stubEnv('AUTH_GITHUB_CLIENT_ID', 'gh-client');
+    const response = await handleOAuthStart(
+      new NextRequest(
+        `http://app.test/api/auth/oauth/github/start?next=${encodeURIComponent(next)}`,
+      ),
+      context('github'),
+    );
+    const flow = response.cookies.get('bp_oauth')?.value ?? '';
+    return {
+      response,
+      flow,
+      location: new URL(response.headers.get('location') ?? ''),
+    };
+  };
+
+  const callback = (query: string, flow?: string, provider = 'github') =>
+    handleOAuthCallback(
+      new NextRequest(
+        `http://app.test/api/auth/oauth/${provider}/callback?${query}`,
+        flow
+          ? { headers: { cookie: `bp_oauth=${encodeURIComponent(flow)}` } }
+          : {},
+      ),
+      context(provider),
+    );
+
+  it('sends the browser to the provider with a state and an S256 challenge', async () => {
+    const { response, flow, location } = await start();
+
+    expect(response.status).toBe(307);
+    expect(location.origin + location.pathname).toBe(
+      'https://github.com/login/oauth/authorize',
+    );
+    const query = location.searchParams;
+    expect(query.get('client_id')).toBe('gh-client');
+    expect(query.get('redirect_uri')).toBe(
+      'http://app.test/api/auth/oauth/github/callback',
+    );
+    expect(query.get('scope')).toBe('user:email');
+    expect(query.get('code_challenge_method')).toBe('S256');
+    const kept = JSON.parse(flow) as {
+      state: string;
+      verifier: string;
+      next: string;
+    };
+    expect(query.get('state')).toBe(kept.state);
+    expect(query.get('code_challenge')).not.toBe(kept.verifier);
+    expect(kept.verifier).toMatch(/^[\w-]{43}$/);
+    expect(kept.next).toBe('/posts/1');
+    expect(response.cookies.get('bp_oauth')?.httpOnly).toBe(true);
+  });
+
+  it('keeps a redirect off this site out of the flow', async () => {
+    const { flow } = await start('https://evil.test');
+    expect(JSON.parse(flow)).toMatchObject({ next: '/' });
+  });
+
+  it('answers 404 for an unknown provider or one without a client ID', async () => {
+    const unknown = await handleOAuthStart(
+      new NextRequest('http://app.test/api/auth/oauth/apple/start'),
+      context('apple'),
+    );
+    const off = await handleOAuthStart(
+      new NextRequest('http://app.test/api/auth/oauth/google/start'),
+      context('google'),
+    );
+    expect(unknown.status).toBe(404);
+    expect(off.status).toBe(404);
+  });
+
+  it('trades the code and verifier for session cookies, then returns to next', async () => {
+    const { flow } = await start();
+    const { state, verifier } = JSON.parse(flow) as {
+      state: string;
+      verifier: string;
+    };
+    const fetch = vi.fn(async () => tokenResponse());
+    vi.stubGlobal('fetch', fetch);
+
+    const response = await callback(`code=c-1&state=${state}`, flow);
+
+    expect(fetch).toHaveBeenCalledWith(
+      'http://edge.test/api/v1/auth/oauth/github',
+      expect.objectContaining({
+        body: JSON.stringify({ code: 'c-1', codeVerifier: verifier }),
+      }),
+    );
+    expect(response.headers.get('location')).toBe('http://app.test/posts/1');
+    expect(response.cookies.get('bp_access')?.value).toBe('fresh');
+    expect(response.cookies.get('bp_oauth')?.value).toBe('');
+  });
+
+  it('refuses a wrong or missing state, another provider and a missing flow', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const { flow } = await start();
+    const { state } = JSON.parse(flow) as { state: string };
+
+    for (const response of [
+      await callback('code=c-1&state=forged', flow),
+      await callback('code=c-1', flow),
+      await callback(`state=${state}`, flow),
+      await callback(`code=c-1&state=${state}`, flow, 'google'),
+      await callback(`code=c-1&state=${state}`),
+      await callback(`code=c-1&state=${state}`, 'not json'),
+    ]) {
+      expect(response.headers.get('location')).toBe(
+        'http://app.test/signin?error=oauth',
+      );
+      expect(response.cookies.get('bp_oauth')?.value).toBe('');
+    }
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('tells a refused code apart from a backend that is down', async () => {
+    const { flow } = await start();
+    const { state } = JSON.parse(flow) as { state: string };
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 401 }));
+    expect(
+      (await callback(`code=c-1&state=${state}`, flow)).headers.get('location'),
+    ).toBe('http://app.test/signin?error=oauth');
+
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 502 }));
+    expect(
+      (await callback(`code=c-1&state=${state}`, flow)).headers.get('location'),
+    ).toBe('http://app.test/signin?error=unavailable');
   });
 });
