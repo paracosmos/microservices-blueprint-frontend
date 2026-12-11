@@ -39,7 +39,8 @@ export const PostView = ({ id }: { id: string }) => {
           {post.data.title}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {authorLabel(post.data.authorId)} · {formatDate(post.data.createdAt)}
+          {authorLabel(post.data.authorId, post.data.authorNickname)} ·{' '}
+          {formatDate(post.data.createdAt)}
         </p>
       </header>
       <PostContent markdown={post.data.content} />

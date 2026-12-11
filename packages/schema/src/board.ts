@@ -14,10 +14,17 @@ export const pageSchema = <T extends z.ZodType>(item: T) =>
     totalElements: z.number().int().nonnegative(),
   });
 
+/**
+ * The author's current nickname, from the board's copy of member profiles. Null when the
+ * author withdrew or the copy has not caught up yet; absent from older backends.
+ */
+const authorNickname = z.string().nullish();
+
 /** A post; createdAt is milliseconds since the epoch. */
 export const postSchema = z.object({
   id: z.string(),
   authorId: z.string(),
+  authorNickname,
   title: z.string(),
   content: z.string(),
   createdAt: z.number(),
@@ -29,6 +36,7 @@ export type PostPage = z.infer<typeof postPageSchema>;
 export const commentSchema = z.object({
   id: z.string(),
   authorId: z.string(),
+  authorNickname,
   body: z.string(),
   createdAt: z.number(),
 });

@@ -112,6 +112,10 @@ const paged = (all, url) => {
   };
 };
 
+// The board's copy of member nicknames, as the backends keep it.
+const nicknameOf = (sub) =>
+  [...users.values()].find((user) => user.id === sub)?.nickname ?? null;
+
 const text = (value, max) => {
   const trimmed = typeof value === 'string' ? value.trim() : '';
   return trimmed.length >= 1 && trimmed.length <= max ? trimmed : null;
@@ -125,6 +129,7 @@ const createPost = async ({ request, response, sub }) => {
   const created = {
     id: randomUUID(),
     authorId: sub,
+    authorNickname: nicknameOf(sub),
     title,
     content,
     createdAt: Date.now(),
@@ -139,6 +144,7 @@ const addComment = async ({ request, response, sub, id }) => {
   const created = {
     id: randomUUID(),
     authorId: sub,
+    authorNickname: nicknameOf(sub),
     body,
     createdAt: Date.now(),
   };
