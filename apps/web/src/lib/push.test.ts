@@ -5,7 +5,6 @@ import {
   disablePush,
   enablePush,
   pushStatus,
-  sendTestPush,
 } from './push';
 
 const SUBSCRIPTIONS = '/api/backend/api/v1/users/me/push-subscriptions';
@@ -75,14 +74,15 @@ describe('enablePush', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('fails when the backend refuses the subscription', async () => {
-    const { fetchMock } = fakeBrowser('granted');
+  it('fails and drops the browser subscription when the backend refuses it', async () => {
+    const { fetchMock, subscription } = fakeBrowser('granted');
     fetchMock.mockResolvedValue(new Response(null, { status: 400 }));
     await expect(enablePush('AQID')).rejects.toThrow('returned 400');
+    expect(subscription.unsubscribe).toHaveBeenCalled();
   });
 });
 
-describe('disablePush and sendTestPush', () => {
+describe('disablePush', () => {
   it('removes the subscription at the backend, then in the browser', async () => {
     const { subscription, fetchMock } = fakeBrowser('granted');
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
@@ -93,23 +93,20 @@ describe('disablePush and sendTestPush', () => {
     );
     expect(subscription.unsubscribe).toHaveBeenCalled();
   });
-
-  it('asks the backend for a test push', async () => {
-    const { fetchMock } = fakeBrowser('granted');
-    fetchMock.mockResolvedValue(new Response(null, { status: 202 }));
-    await sendTestPush();
-    expect(fetchMock).toHaveBeenCalledWith(`${SUBSCRIPTIONS}/test`, {
-      method: 'POST',
-    });
-  });
 });
 
 describe('pushStatus', () => {
-  it('is on when the browser holds a subscription, blocked when denied', async () => {
+  it('saves the browser subscription again and is on only when the backend takes it', async () => {
     vi.stubGlobal('PushManager', class {});
-    fakeBrowser('granted');
+    const { fetchMock } = fakeBrowser('granted');
     vi.stubGlobal('Notification', { permission: 'granted' });
     await expect(pushStatus()).resolves.toBe('on');
+    expect(fetchMock).toHaveBeenCalledWith(
+      SUBSCRIPTIONS,
+      expect.objectContaining({ method: 'POST' }),
+    );
+    fetchMock.mockResolvedValue(new Response(null, { status: 503 }));
+    await expect(pushStatus()).resolves.toBe('off');
     vi.stubGlobal('Notification', { permission: 'denied' });
     await expect(pushStatus()).resolves.toBe('blocked');
   });

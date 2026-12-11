@@ -32,10 +32,23 @@ export async function currentSubscription(): Promise<PushSubscription | null> {
   return (await registration?.pushManager.getSubscription()) ?? null;
 }
 
+/** Hands the browser's subscription to the backend; subscribing again is idempotent. */
+async function saveSubscription(subscription: PushSubscription) {
+  await expectOk(
+    await fetch(SUBSCRIPTIONS, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(subscription.toJSON()),
+    }),
+    `POST ${SUBSCRIPTIONS}`,
+  );
+}
+
 /**
  * Asks for permission (call it from a user action), subscribes this browser
  * and hands the subscription to the backend. Answers the permission when it is
- * not granted.
+ * not granted. When the backend refuses, the browser subscription is removed
+ * too, so the two never disagree.
  */
 export async function enablePush(
   vapidPublicKey: string,
@@ -51,14 +64,12 @@ export async function enablePush(
     userVisibleOnly: true,
     applicationServerKey: applicationServerKey(vapidPublicKey),
   });
-  await expectOk(
-    await fetch(SUBSCRIPTIONS, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(subscription.toJSON()),
-    }),
-    `POST ${SUBSCRIPTIONS}`,
-  );
+  try {
+    await saveSubscription(subscription);
+  } catch (error) {
+    await subscription.unsubscribe();
+    throw error;
+  }
   return permission;
 }
 
@@ -76,17 +87,14 @@ export async function disablePush(): Promise<void> {
   await subscription.unsubscribe();
 }
 
-/** Asks the backend to push a test notice to this member's browsers. */
-export async function sendTestPush(): Promise<void> {
-  await expectOk(
-    await fetch(`${SUBSCRIPTIONS}/test`, { method: 'POST' }),
-    `POST ${SUBSCRIPTIONS}/test`,
-  );
-}
-
 export type PushStatus = 'unsupported' | 'blocked' | 'off' | 'on';
 
-/** Whether this browser can get pushes and already does. */
+/**
+ * Whether this browser can get pushes and already does. A subscription the
+ * browser holds is handed to the backend again, so a save that failed earlier,
+ * or another member signed in on this browser, is set right; it counts as on
+ * only when the backend takes it.
+ */
 export async function pushStatus(): Promise<PushStatus> {
   if (!isPushSupported()) {
     return 'unsupported';
@@ -94,5 +102,14 @@ export async function pushStatus(): Promise<PushStatus> {
   if (Notification.permission === 'denied') {
     return 'blocked';
   }
-  return (await currentSubscription()) ? 'on' : 'off';
+  const subscription = await currentSubscription();
+  if (!subscription) {
+    return 'off';
+  }
+  try {
+    await saveSubscription(subscription);
+    return 'on';
+  } catch {
+    return 'off';
+  }
 }

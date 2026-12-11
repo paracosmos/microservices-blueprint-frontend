@@ -148,7 +148,8 @@ permission only when the member clicks it, registers the service worker
 `/sw.js`, subscribes with `WEB_PUSH_PUBLIC_KEY` (the backend's
 `VAPID_PUBLIC_KEY`) and posts the subscription to
 `/api/v1/users/me/push-subscriptions`. Turning it off deletes it at the backend
-and in the browser; a test button asks the backend for a test push. The
+and in the browser. Opening `/me` hands a subscription the browser already
+holds to the backend again, so the two stay in step. The
 service worker shows `{"title","body","url"}` and opens `url`, a path on this
 origin, on click. The CSP allows the worker with `worker-src 'self'`.
 

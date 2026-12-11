@@ -355,9 +355,6 @@ const server = createServer(async (request, response) => {
         pushSubscriptions.delete(endpoint);
       return send(response, 204);
     }
-    if (route === 'POST /api/v1/users/me/push-subscriptions/test') {
-      return send(response, 202);
-    }
   }
 
   if (url.pathname.startsWith('/api/v1/files/')) {

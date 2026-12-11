@@ -10,7 +10,6 @@ vi.mock('@/lib/push', () => ({
   pushStatus: vi.fn(),
   enablePush: vi.fn(),
   disablePush: vi.fn(),
-  sendTestPush: vi.fn(),
 }));
 
 function renderWith(status: push.PushStatus) {
@@ -50,28 +49,28 @@ describe('PushNotifications', () => {
       await screen.findByRole('button', { name: 'Turn on notifications' }),
     );
     expect(
-      await screen.findByRole('button', { name: 'Send a test' }),
+      await screen.findByText('Notifications are on for this browser.'),
     ).toBeInTheDocument();
     expect(push.enablePush).toHaveBeenCalledWith('k');
+    expect(screen.queryByRole('button', { name: /test/i })).toBeNull();
   });
 
-  it('sends a test and turns off when subscribed', async () => {
+  it('turns off when subscribed', async () => {
     renderWith('on');
-    fireEvent.click(await screen.findByRole('button', { name: 'Send a test' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Turn off' }));
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'Test notification sent.',
+      'Notifications are off for this browser.',
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Turn off' }));
     expect(
-      await screen.findByRole('button', { name: 'Turn on notifications' }),
+      screen.getByRole('button', { name: 'Turn on notifications' }),
     ).toBeInTheDocument();
     expect(push.disablePush).toHaveBeenCalled();
   });
 
   it('keeps the state and says so when a call fails', async () => {
-    vi.mocked(push.sendTestPush).mockRejectedValue(new Error('down'));
+    vi.mocked(push.disablePush).mockRejectedValue(new Error('down'));
     renderWith('on');
-    fireEvent.click(await screen.findByRole('button', { name: 'Send a test' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Turn off' }));
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Something went wrong',
     );
