@@ -87,14 +87,6 @@ export async function disablePush(): Promise<void> {
   await subscription.unsubscribe();
 }
 
-/** Asks the backend to push a test notice to this member's browsers. */
-export async function sendTestPush(): Promise<void> {
-  await expectOk(
-    await fetch(`${SUBSCRIPTIONS}/test`, { method: 'POST' }),
-    `POST ${SUBSCRIPTIONS}/test`,
-  );
-}
-
 export type PushStatus = 'unsupported' | 'blocked' | 'off' | 'on';
 
 /**

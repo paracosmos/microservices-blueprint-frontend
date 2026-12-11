@@ -5,7 +5,6 @@ import {
   disablePush,
   enablePush,
   pushStatus,
-  sendTestPush,
 } from './push';
 
 const SUBSCRIPTIONS = '/api/backend/api/v1/users/me/push-subscriptions';
@@ -83,7 +82,7 @@ describe('enablePush', () => {
   });
 });
 
-describe('disablePush and sendTestPush', () => {
+describe('disablePush', () => {
   it('removes the subscription at the backend, then in the browser', async () => {
     const { subscription, fetchMock } = fakeBrowser('granted');
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
@@ -93,15 +92,6 @@ describe('disablePush and sendTestPush', () => {
       { method: 'DELETE' },
     );
     expect(subscription.unsubscribe).toHaveBeenCalled();
-  });
-
-  it('asks the backend for a test push', async () => {
-    const { fetchMock } = fakeBrowser('granted');
-    fetchMock.mockResolvedValue(new Response(null, { status: 202 }));
-    await sendTestPush();
-    expect(fetchMock).toHaveBeenCalledWith(`${SUBSCRIPTIONS}/test`, {
-      method: 'POST',
-    });
   });
 });
 

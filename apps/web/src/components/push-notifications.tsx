@@ -16,17 +16,15 @@ import {
   enablePush,
   type PushStatus,
   pushStatus,
-  sendTestPush,
 } from '@/lib/push';
 
 const STATUS_KEY = ['push', 'status'] as const;
 
-type Action = 'on' | 'off' | 'test';
+type Action = 'on' | 'off';
 
 const DONE: Record<Action, string | null> = {
   on: null,
   off: 'Notifications are off for this browser.',
-  test: 'Test notification sent.',
 };
 
 /** Turns comment notifications for this browser on and off. */
@@ -48,12 +46,8 @@ export function PushNotifications({
         if (permission === 'denied') return 'blocked';
         return permission === 'granted' ? 'on' : 'off';
       }
-      if (what === 'off') {
-        await disablePush();
-        return 'off';
-      }
-      await sendTestPush();
-      return 'on';
+      await disablePush();
+      return 'off';
     },
     onSuccess: (next) => queryClient.setQueryData(STATUS_KEY, next),
   });
@@ -95,22 +89,19 @@ export function PushNotifications({
           </Button>
         ) : null}
         {status.data === 'on' ? (
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              onClick={() => action.mutate('test')}
-              disabled={busy}
-            >
-              Send a test
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => action.mutate('off')}
-              disabled={busy}
-            >
-              Turn off
-            </Button>
-          </div>
+          <p className="text-sm text-muted-foreground">
+            Notifications are on for this browser.
+          </p>
+        ) : null}
+        {status.data === 'on' ? (
+          <Button
+            variant="outline"
+            className="self-start"
+            onClick={() => action.mutate('off')}
+            disabled={busy}
+          >
+            Turn off
+          </Button>
         ) : null}
         {message ? (
           <p role="status" className="text-sm text-muted-foreground">
