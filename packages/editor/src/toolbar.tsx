@@ -89,7 +89,8 @@ const BlockTool = ({
       {...props}
       isPressed={isPressed}
       onClick={() => {
-        editor.tf.toggleBlock(nodeType);
+        // A quote holds other blocks, so it wraps them instead of replacing their type.
+        editor.tf.toggleBlock(nodeType, { wrap: nodeType === KEYS.blockquote });
         editor.tf.focus();
       }}
     />
