@@ -21,6 +21,8 @@ export const tokenResponseSchema = z.object({
   expiresIn: z.number().int().positive(),
   refreshToken: z.string().min(1),
   refreshExpiresIn: z.number().int().positive(),
+  /** The provider a link token linked at this sign-in. */
+  linkedProvider: z.string().optional(),
 });
 export type TokenResponse = z.infer<typeof tokenResponseSchema>;
 

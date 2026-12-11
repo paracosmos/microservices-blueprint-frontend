@@ -32,8 +32,8 @@ interface SignInFormProps {
 
 /** Email and password sign-in card, after the shadcn/ui login-01 block. */
 function SignInForm({
-  title = 'Sign in to your account',
-  description = 'Enter your email below to sign in.',
+  title = 'Sign in',
+  description = 'Use the email and password of your account.',
   defaultEmail = '',
   error,
   pending = false,
@@ -60,7 +60,6 @@ function SignInForm({
                 id="email"
                 type="email"
                 autoComplete="email"
-                placeholder="m@example.com"
                 aria-invalid={!!errors.email}
                 {...form.register('email')}
               />

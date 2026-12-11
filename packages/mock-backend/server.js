@@ -333,6 +333,13 @@ const server = createServer(async (request, response) => {
     return send(response, 200, { id: user.id, email, nickname: user.nickname });
   }
 
+  // Sign-in methods: password accounts only, no providers linked.
+  if (route === 'GET /api/v1/auth/identities') {
+    const sub = await memberId(request);
+    if (!sub) return unauthorized(response);
+    return send(response, 200, { password: true, providers: [] });
+  }
+
   // Web push: keeps the subscriptions; sends nothing.
   if (url.pathname.startsWith('/api/v1/users/me/push-subscriptions')) {
     const sub = await memberId(request);

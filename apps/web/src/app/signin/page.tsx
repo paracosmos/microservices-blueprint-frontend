@@ -22,6 +22,7 @@ export default async function Page({
           providers={enabledOAuthProviders()}
           next={safeNextPath(first(query.next), '/me')}
           error={first(query.error)}
+          link={first(query.link)}
         />
       </div>
     </SignInPage>
