@@ -31,6 +31,7 @@ const {
   createBackendProxy,
   handleOAuthCallback,
   handleOAuthStart,
+  handleSignIn,
   handleSignOut,
   isPublicPath,
   refreshSessionOnce,
@@ -534,6 +535,161 @@ describe('social sign-in', () => {
     expect(
       (await callback(`code=c-1&state=${state}`, flow)).headers.get('location'),
     ).toBe('http://app.test/signin?error=account_exists');
+  });
+
+  it('keeps the link token of an unverified account and asks for its password', async () => {
+    const { flow } = await start();
+    const { state } = JSON.parse(flow) as { state: string };
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Response(
+          JSON.stringify({
+            status: 409,
+            provider: 'github',
+            linkToken: 'lt-1',
+          }),
+          {
+            status: 409,
+            headers: { 'content-type': 'application/problem+json' },
+          },
+        ),
+    );
+
+    const response = await callback(`code=c-1&state=${state}`, flow);
+
+    expect(response.headers.get('location')).toBe(
+      'http://app.test/signin?link=github&next=%2Fposts%2F1',
+    );
+    const kept = response.cookies.get('bp_link');
+    expect(JSON.parse(kept?.value ?? '')).toEqual({
+      provider: 'github',
+      token: 'lt-1',
+    });
+    expect(kept).toMatchObject({ httpOnly: true, maxAge: 600 });
+    expect(response.cookies.get('bp_access')).toBeUndefined();
+  });
+
+  const signIn = (cookie?: string) =>
+    handleSignIn(
+      new NextRequest('http://app.test/api/auth/signin', {
+        method: 'POST',
+        headers: {
+          origin: 'http://app.test',
+          'content-type': 'application/json',
+          ...(cookie ? { cookie } : {}),
+        },
+        body: JSON.stringify({ email: 'kim@example.com', password: 'pw' }),
+      }),
+    );
+
+  it('sends the pending link token with the password and spends the cookie', async () => {
+    const fetch = vi.fn(async () =>
+      Response.json({
+        accessToken: 'fresh',
+        tokenType: 'Bearer',
+        expiresIn: 900,
+        refreshToken: 'n'.repeat(43),
+        refreshExpiresIn: 1_209_600,
+        linkedProvider: 'github',
+      }),
+    );
+    vi.stubGlobal('fetch', fetch);
+    const pending = encodeURIComponent(
+      JSON.stringify({ provider: 'github', token: 'lt-1' }),
+    );
+
+    const response = await signIn(`bp_link=${pending}`);
+
+    expect(fetch).toHaveBeenCalledWith(
+      'http://edge.test/api/v1/auth/signin',
+      expect.objectContaining({
+        body: JSON.stringify({
+          email: 'kim@example.com',
+          password: 'pw',
+          linkToken: 'lt-1',
+        }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ linkedProvider: 'github' });
+    expect(response.cookies.get('bp_link')?.value).toBe('');
+    expect(response.cookies.get('bp_access')?.value).toBe('fresh');
+  });
+
+  it('keeps the pending link after a wrong password', async () => {
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 401 }));
+    const pending = encodeURIComponent(
+      JSON.stringify({ provider: 'github', token: 'lt-1' }),
+    );
+    const response = await signIn(`bp_link=${pending}`);
+    expect(response.status).toBe(401);
+    expect(response.cookies.get('bp_link')).toBeUndefined();
+  });
+
+  const linkStart = async () => {
+    vi.stubEnv('AUTH_GITHUB_CLIENT_ID', 'gh-client');
+    const response = await handleOAuthStart(
+      new NextRequest('http://app.test/api/auth/oauth/github/start?mode=link'),
+      context('github'),
+    );
+    const flow = response.cookies.get('bp_oauth')?.value ?? '';
+    return { flow, state: (JSON.parse(flow) as { state: string }).state };
+  };
+
+  const linkCallback = (query: string, flow: string, access?: string) =>
+    handleOAuthCallback(
+      new NextRequest(
+        `http://app.test/api/auth/oauth/github/callback?${query}`,
+        {
+          headers: {
+            cookie: [
+              `bp_oauth=${encodeURIComponent(flow)}`,
+              ...(access ? [`bp_access=${access}`] : []),
+            ].join('; '),
+          },
+        },
+      ),
+      context('github'),
+    );
+
+  it('links a provider for the signed-in member and returns to the account page', async () => {
+    const { flow, state } = await linkStart();
+    expect(JSON.parse(flow)).toMatchObject({ mode: 'link', next: '/me' });
+    verified.claims = member;
+    const fetch = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetch);
+
+    const response = await linkCallback(`code=c-1&state=${state}`, flow, 'at');
+
+    expect(fetch).toHaveBeenCalledWith(
+      'http://edge.test/api/v1/auth/oauth/github/link',
+      expect.objectContaining({
+        headers: expect.objectContaining({ authorization: 'Bearer at' }),
+      }),
+    );
+    expect(response.headers.get('location')).toBe(
+      'http://app.test/me?linked=github',
+    );
+    expect(response.cookies.get('bp_access')).toBeUndefined();
+  });
+
+  it('reports a provider account of another member, and needs a session', async () => {
+    const { flow, state } = await linkStart();
+    verified.claims = member;
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 409 }));
+    expect(
+      (await linkCallback(`code=c-1&state=${state}`, flow, 'at')).headers.get(
+        'location',
+      ),
+    ).toBe('http://app.test/me?link_error=taken');
+
+    verified.claims = null;
+    expect(
+      (await linkCallback(`code=c-1&state=${state}`, flow)).headers.get(
+        'location',
+      ),
+    ).toBe('http://app.test/signin?next=%2Fme');
   });
 
   it('tells a refused code apart from a backend that is down', async () => {

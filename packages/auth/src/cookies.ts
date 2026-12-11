@@ -23,6 +23,11 @@ export function oauthCookieName(config: Pick<AuthConfig, 'secureCookies'>) {
   return config.secureCookies ? '__Host-bp_oauth' : 'bp_oauth';
 }
 
+/** Holds a provider identity that waits for a password sign-in to link it. */
+export function linkCookieName(config: Pick<AuthConfig, 'secureCookies'>) {
+  return config.secureCookies ? '__Host-bp_link' : 'bp_link';
+}
+
 export function refreshCookieName(config: Pick<AuthConfig, 'secureCookies'>) {
   return config.secureCookies ? '__Host-bp_refresh' : 'bp_refresh';
 }

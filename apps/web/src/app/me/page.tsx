@@ -1,12 +1,26 @@
+import {
+  enabledOAuthProviders,
+  OAUTH_PROVIDERS,
+  oauthLinkPath,
+} from '@blueprint/auth';
 import { getSession } from '@blueprint/auth/next';
 import { redirect } from 'next/navigation';
 
 import { AccountCard } from '@blueprint/app/account-card';
 import { SignOutButton } from '@blueprint/app/sign-out-button';
+import { ConnectedAccounts } from '@/components/connected-accounts';
 import { PushNotifications } from '@/components/push-notifications';
 import { SiteHeader } from '@/components/site-header';
 
-export default async function MePage() {
+const first = (value: string | string[] | undefined) =>
+  Array.isArray(value) ? value[0] : value;
+
+export default async function MePage({
+  searchParams,
+}: Readonly<{
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}>) {
+  const query = await searchParams;
   const session = await getSession();
   if (!session) {
     redirect('/signin?next=/me');
@@ -25,6 +39,15 @@ export default async function MePage() {
           <AccountCard
             title="Your account"
             description={`Member id ${session.sub}`}
+          />
+          <ConnectedAccounts
+            providers={enabledOAuthProviders().map((id) => ({
+              id,
+              label: OAUTH_PROVIDERS[id].label,
+              linkPath: oauthLinkPath(id),
+            }))}
+            linked={first(query.linked)}
+            linkError={first(query.link_error)}
           />
           {vapidPublicKey ? (
             <PushNotifications vapidPublicKey={vapidPublicKey} />

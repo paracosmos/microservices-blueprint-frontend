@@ -41,6 +41,10 @@ export const oauthCallbackPath = (provider: OAuthProvider) =>
 export const oauthStartPath = (provider: OAuthProvider, next: string) =>
   `/api/auth/oauth/${provider}/start?next=${encodeURIComponent(next)}`;
 
+/** Starts linking a provider to the signed-in member, coming back to `next`. */
+export const oauthLinkPath = (provider: OAuthProvider, next = '/me') =>
+  `/api/auth/oauth/${provider}/start?mode=link&next=${encodeURIComponent(next)}`;
+
 const base64Url = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes))
     .replaceAll('+', '-')
@@ -83,6 +87,9 @@ export const authorizationUrl = (
   return url;
 };
 
+/** Sign in (or sign up) with the provider, or link it to the signed-in member. */
+export type OAuthMode = 'signin' | 'link';
+
 /** What the start of a sign-in leaves in a cookie for its callback. */
 export interface OAuthFlow {
   provider: OAuthProvider;
@@ -90,6 +97,7 @@ export interface OAuthFlow {
   verifier: string;
   /** Same-site path to return to afterwards. */
   next: string;
+  mode: OAuthMode;
 }
 
 export const serializeFlow = (flow: OAuthFlow) => JSON.stringify(flow);
@@ -102,7 +110,32 @@ export const parseFlow = (value: string | undefined): OAuthFlow | null => {
       typeof flow.state === 'string' &&
       typeof flow.verifier === 'string' &&
       typeof flow.next === 'string'
-      ? (flow as OAuthFlow)
+      ? {
+          ...(flow as OAuthFlow),
+          mode: flow.mode === 'link' ? 'link' : 'signin',
+        }
+      : null;
+  } catch {
+    return null;
+  }
+};
+
+/** A provider identity waiting for a password sign-in, kept in a cookie. */
+export interface PendingLink {
+  provider: OAuthProvider;
+  token: string;
+}
+
+export const parsePendingLink = (
+  value: string | undefined,
+): PendingLink | null => {
+  try {
+    const link = JSON.parse(value ?? '') as Partial<PendingLink>;
+    return typeof link.provider === 'string' &&
+      isOAuthProvider(link.provider) &&
+      typeof link.token === 'string' &&
+      link.token.length > 0
+      ? { provider: link.provider, token: link.token }
       : null;
   } catch {
     return null;

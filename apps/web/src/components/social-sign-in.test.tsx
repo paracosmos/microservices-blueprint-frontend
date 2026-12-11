@@ -30,4 +30,15 @@ describe('SocialSignIn', () => {
     rerender(<SocialSignIn providers={[]} next="/" error="other" />);
     expect(container).toBeEmptyDOMElement();
   });
+
+  it('asks for the password of the account a provider is waiting to join', () => {
+    const { container, rerender } = render(
+      <SocialSignIn providers={[]} next="/" link="google" />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Sign in with its password above to connect Google',
+    );
+    rerender(<SocialSignIn providers={[]} next="/" link="apple" />);
+    expect(container).toBeEmptyDOMElement();
+  });
 });

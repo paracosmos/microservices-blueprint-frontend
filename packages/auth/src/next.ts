@@ -7,6 +7,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 import {
   BackendError,
+  linkTokenOf,
+  oauthLink,
   oauthSignIn,
   refreshTokens,
   signIn,
@@ -18,6 +20,7 @@ import {
   accessCookieName,
   clearedSessionCookies,
   cookie,
+  linkCookieName,
   oauthCookieName,
   refreshCookieName,
   sessionCookies,
@@ -38,6 +41,7 @@ import {
   oauthCallbackPath,
   oauthClientId,
   parseFlow,
+  parsePendingLink,
   pkceChallenge,
   randomToken,
   sameToken,
@@ -106,11 +110,22 @@ export async function handleSignIn(
     return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
   }
   const config = loadAuthConfig();
+  // A provider sign-in that found this account left its identity here to link.
+  const pending = parsePendingLink(
+    request.cookies.get(linkCookieName(config))?.value,
+  );
   try {
-    const tokens = await signIn(config, credentials.data);
+    const tokens = await signIn(config, credentials.data, pending?.token);
+    const linked = tokens.linkedProvider;
+    // Spent whether it linked or not: it belongs to one sign-in attempt that succeeded.
+    const spent = pending
+      ? [cookie(config, linkCookieName(config), '', 0)]
+      : [];
     return setCookies(
-      new NextResponse(null, { status: 204 }),
-      sessionCookies(config, tokens),
+      linked
+        ? NextResponse.json({ linkedProvider: linked })
+        : new NextResponse(null, { status: 204 }),
+      [...sessionCookies(config, tokens), ...spent],
     );
   } catch (error) {
     if (error instanceof BackendError && error.status === 401) {
@@ -152,6 +167,9 @@ const OAUTH_FLOW_SECONDS = 600;
 
 const SIGN_IN_PATH = '/signin';
 
+/** Where linking starts and ends. */
+const ME_PATH = '/me';
+
 /** GET /api/auth/oauth/[provider]/start: sends the browser to the provider with a state and a PKCE challenge. */
 export async function handleOAuthStart(
   request: NextRequest,
@@ -165,12 +183,15 @@ export async function handleOAuthStart(
     return NextResponse.json({ error: 'not_found' }, { status: 404 });
   }
   const config = loadAuthConfig();
+  const query = request.nextUrl.searchParams;
+  const mode = query.get('mode') === 'link' ? 'link' : 'signin';
   const flow = {
     provider,
     state: randomToken(),
     verifier: randomToken(),
-    next: safeNextPath(request.nextUrl.searchParams.get('next')),
-  };
+    next: safeNextPath(query.get('next'), mode === 'link' ? ME_PATH : '/'),
+    mode,
+  } as const;
   const url = authorizationUrl(provider, {
     clientId,
     redirectUri: new URL(
@@ -217,11 +238,18 @@ export async function handleOAuthCallback(
   ) {
     return back('oauth');
   }
+  // The cookie is ours, but the target is checked again: only a page of this site.
+  const target = new URL(safeNextPath(flow.next), site);
+  const next = target.origin === site ? target : new URL('/', site);
+  if (flow.mode === 'link') {
+    return linkCallback(request, config, flow.provider, code, flow.verifier, {
+      site,
+      next,
+      used,
+    });
+  }
   try {
     const tokens = await oauthSignIn(config, provider, code, flow.verifier);
-    // The cookie is ours, but the target is checked again: only a page of this site.
-    const target = new URL(safeNextPath(flow.next), site);
-    const next = target.origin === site ? target : new URL('/', site);
     return setCookies(NextResponse.redirect(next), [
       used,
       ...sessionCookies(config, tokens),
@@ -230,6 +258,22 @@ export async function handleOAuthCallback(
     if (error instanceof BackendError && error.status === 401) {
       return back('oauth');
     }
+    const linkToken = linkTokenOf(error);
+    if (linkToken) {
+      // An account whose email was never verified holds it: its owner signs in once to link.
+      const url = new URL(SIGN_IN_PATH, site);
+      url.searchParams.set('link', provider);
+      url.searchParams.set('next', `${next.pathname}${next.search}`);
+      return setCookies(NextResponse.redirect(url), [
+        used,
+        cookie(
+          config,
+          linkCookieName(config),
+          JSON.stringify({ provider, token: linkToken }),
+          OAUTH_FLOW_SECONDS,
+        ),
+      ]);
+    }
     if (error instanceof BackendError && error.status === 409) {
       return back('account_exists');
     }
@@ -237,6 +281,47 @@ export async function handleOAuthCallback(
     return back('unavailable');
   }
 }
+
+interface LinkReturn {
+  site: string;
+  next: URL;
+  used: SessionCookie;
+}
+
+/** Callback of a link started from the account page: links the provider to the signed-in member. */
+const linkCallback = async (
+  request: NextRequest,
+  config: AuthConfig,
+  provider: string,
+  code: string,
+  verifier: string,
+  { site, next, used }: LinkReturn,
+): Promise<NextResponse> => {
+  const result = (key: 'linked' | 'link_error', value: string) => {
+    const url = new URL(next);
+    url.searchParams.set(key, value);
+    return setCookies(NextResponse.redirect(url), [used]);
+  };
+  const accessToken = request.cookies.get(accessCookieName(config))?.value;
+  if (!accessToken || !(await verifyAccessToken(accessToken, config))) {
+    const url = new URL(SIGN_IN_PATH, site);
+    url.searchParams.set('next', ME_PATH);
+    return setCookies(NextResponse.redirect(url), [used]);
+  }
+  try {
+    await oauthLink(config, provider, code, verifier, accessToken);
+    return result('linked', provider);
+  } catch (error) {
+    if (error instanceof BackendError && error.status === 409) {
+      return result('link_error', 'taken');
+    }
+    if (error instanceof BackendError && error.status === 401) {
+      return result('link_error', 'oauth');
+    }
+    console.error('linking a provider failed', error);
+    return result('link_error', 'unavailable');
+  }
+};
 
 type ProxyContext = { params: Promise<{ path: string[] }> };
 

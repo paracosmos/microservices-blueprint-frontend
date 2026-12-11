@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import {
   enabledOAuthProviders,
+  oauthLinkPath,
   parseFlow,
+  parsePendingLink,
   pkceChallenge,
   randomToken,
   sameToken,
@@ -33,12 +35,37 @@ describe('oauth helpers', () => {
 
   it('reads back only a complete flow for a known provider', () => {
     const flow = { provider: 'github', state: 's', verifier: 'v', next: '/' };
-    expect(parseFlow(JSON.stringify(flow))).toEqual(flow);
+    // A flow without a mode, as earlier versions wrote it, is a sign-in.
+    expect(parseFlow(JSON.stringify(flow))).toEqual({
+      ...flow,
+      mode: 'signin',
+    });
+    expect(parseFlow(JSON.stringify({ ...flow, mode: 'link' }))).toEqual({
+      ...flow,
+      mode: 'link',
+    });
     expect(
       parseFlow(JSON.stringify({ ...flow, provider: 'apple' })),
     ).toBeNull();
     expect(parseFlow(JSON.stringify({ ...flow, state: 1 }))).toBeNull();
     expect(parseFlow(undefined)).toBeNull();
+  });
+
+  it('reads back a pending link only with a known provider and a token', () => {
+    expect(
+      parsePendingLink(JSON.stringify({ provider: 'google', token: 't' })),
+    ).toEqual({ provider: 'google', token: 't' });
+    for (const bad of [
+      JSON.stringify({ provider: 'apple', token: 't' }),
+      JSON.stringify({ provider: 'google', token: '' }),
+      'not json',
+      undefined,
+    ]) {
+      expect(parsePendingLink(bad)).toBeNull();
+    }
+    expect(oauthLinkPath('github')).toBe(
+      '/api/auth/oauth/github/start?mode=link&next=%2Fme',
+    );
   });
 
   it('compares tokens by content', () => {
