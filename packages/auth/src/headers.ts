@@ -43,6 +43,8 @@ export const contentSecurityPolicy = (
     `img-src 'self' blob: data:${storage}`,
     `connect-src 'self'${storage}`,
     "font-src 'self'",
+    // Service worker (Web Push); 'strict-dynamic' in script-src ignores 'self'.
+    "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

@@ -109,3 +109,12 @@ test('the BFF refuses API calls without a session', async ({ request }) => {
   const response = await request.get('/api/backend/api/v1/users/me');
   expect(response.status()).toBe(401);
 });
+
+test('the service worker script is served without a session and never cached', async ({
+  request,
+}) => {
+  const response = await request.get('/sw.js', { maxRedirects: 0 });
+  expect(response.status()).toBe(200);
+  expect(response.headers()['cache-control']).toContain('no-cache');
+  expect(await response.text()).toContain("addEventListener('push'");
+});

@@ -7,7 +7,12 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "env": ["API_BASE_URL", "AUTH_*", "STORAGE_ORIGINS"],
+      "env": [
+        "API_BASE_URL",
+        "AUTH_*",
+        "STORAGE_ORIGINS",
+        "WEB_PUSH_PUBLIC_KEY"
+      ],
       "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
     "lint": {
@@ -26,6 +31,7 @@
         "API_BASE_URL",
         "AUTH_*",
         "STORAGE_ORIGINS",
+        "WEB_PUSH_PUBLIC_KEY",
         "CI",
         "E2E_*",
         "MOCK_*"
@@ -34,7 +40,12 @@
     "dev": {
       "cache": false,
       "persistent": true,
-      "env": ["API_BASE_URL", "AUTH_*", "STORAGE_ORIGINS"]
+      "env": [
+        "API_BASE_URL",
+        "AUTH_*",
+        "STORAGE_ORIGINS",
+        "WEB_PUSH_PUBLIC_KEY"
+      ]
     }
   }
 }
