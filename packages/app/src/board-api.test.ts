@@ -70,6 +70,8 @@ describe('board api', () => {
   it('builds links and labels', () => {
     expect(postHref('/posts', 'a/b')).toBe('/posts/a%2Fb');
     expect(authorLabel('0123456789')).toBe('member 01234567');
+    expect(authorLabel('0123456789', null)).toBe('member 01234567');
+    expect(authorLabel('0123456789', 'kim')).toBe('kim');
   });
 });
 

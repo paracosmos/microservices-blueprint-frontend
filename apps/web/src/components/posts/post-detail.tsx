@@ -104,7 +104,8 @@ export const PostDetail = ({
           {post.data.title}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {authorLabel(post.data.authorId)} · {formatDate(post.data.createdAt)}
+          {authorLabel(post.data.authorId, post.data.authorNickname)} ·{' '}
+          {formatDate(post.data.createdAt)}
         </p>
       </header>
       <PostContent markdown={post.data.content} />
@@ -185,7 +186,8 @@ const Comments = ({
           >
             <p className="whitespace-pre-wrap">{comment.body}</p>
             <p className="text-xs text-muted-foreground">
-              {authorLabel(comment.authorId)} · {formatDate(comment.createdAt)}
+              {authorLabel(comment.authorId, comment.authorNickname)} ·{' '}
+              {formatDate(comment.createdAt)}
             </p>
           </li>
         ))}

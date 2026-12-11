@@ -69,7 +69,8 @@ export const PostList = ({ basePath }: PostListProps) => {
                 <span className="font-medium">{post.title}</span>
               )}
               <span className="text-xs text-muted-foreground">
-                {authorLabel(post.authorId)} · {formatDate(post.createdAt)}
+                {authorLabel(post.authorId, post.authorNickname)} ·{' '}
+                {formatDate(post.createdAt)}
               </span>
             </li>
           ))}

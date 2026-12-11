@@ -108,9 +108,9 @@ export const postHref = (basePath: string, id: string) =>
 export const isNotFound = (error: unknown) =>
   error instanceof BoardError && error.status === NOT_FOUND;
 
-/** Short, stable label for an author id; the board API returns ids, not names. */
-export const authorLabel = (authorId: string) =>
-  `member ${authorId.slice(0, AUTHOR_LABEL_LENGTH)}`;
+/** The author's nickname, else a short, stable label from the author id. */
+export const authorLabel = (authorId: string, nickname?: string | null) =>
+  nickname ?? `member ${authorId.slice(0, AUTHOR_LABEL_LENGTH)}`;
 
 const dateFormat = new Intl.DateTimeFormat('en', {
   dateStyle: 'medium',
