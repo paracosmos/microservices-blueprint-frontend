@@ -20,6 +20,28 @@ test('writing a post asks a visitor to sign in first', async ({ page }) => {
   await expect(page).toHaveURL(/\/signin\?next=%2Fposts%2Fnew$/);
 });
 
+test('the quote button wraps the line and unwraps it again', async ({
+  page,
+}) => {
+  await page.goto('/signin?next=%2Fposts%2Fnew');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/posts\/new$/);
+
+  const content = page.getByRole('textbox', { name: 'Content' });
+  const quote = page.getByRole('button', { name: 'Quote' });
+  await content.click();
+  await content.pressSequentially('Quoted');
+  await quote.click();
+  await expect(content.locator('blockquote')).toHaveText('Quoted');
+  await content.pressSequentially(' line');
+  await expect(content.locator('blockquote')).toHaveText('Quoted line');
+  await quote.click();
+  await expect(content.locator('blockquote')).toHaveCount(0);
+  await expect(content).toHaveText('Quoted line');
+});
+
 test('a member posts, comments and deletes', async ({ page }) => {
   const title = `E2E post ${Date.now()}`;
 
