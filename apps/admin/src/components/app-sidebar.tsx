@@ -1,6 +1,7 @@
 import { LayoutDashboardIcon, NewspaperIcon, UsersIcon } from 'lucide-react';
 import Link from 'next/link';
 
+import { LogoMark } from '@blueprint/ui/components/logo';
 import {
   Sidebar,
   SidebarContent,
@@ -23,8 +24,11 @@ const items = [
 export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="px-4 py-3 font-heading font-semibold">
-        Blueprint Admin
+      <SidebarHeader className="flex-row items-center gap-2 p-3 font-heading font-semibold">
+        <LogoMark />
+        <span className="truncate group-data-[collapsible=icon]:hidden">
+          Blueprint Admin
+        </span>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>

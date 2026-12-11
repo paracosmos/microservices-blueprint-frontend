@@ -1,4 +1,4 @@
-# microservices-blueprint-frontend
+# <img src="docs/assets/logo.svg" width="32" height="32" alt="" align="top" /> microservices-blueprint-frontend
 
 Next.js front ends for the microservices blueprint, written for learners: a
 member app and an admin app that share one UI kit and one auth layer. They
