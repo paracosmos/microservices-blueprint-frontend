@@ -75,10 +75,11 @@ describe('enablePush', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('fails when the backend refuses the subscription', async () => {
-    const { fetchMock } = fakeBrowser('granted');
+  it('fails and drops the browser subscription when the backend refuses it', async () => {
+    const { fetchMock, subscription } = fakeBrowser('granted');
     fetchMock.mockResolvedValue(new Response(null, { status: 400 }));
     await expect(enablePush('AQID')).rejects.toThrow('returned 400');
+    expect(subscription.unsubscribe).toHaveBeenCalled();
   });
 });
 
@@ -105,11 +106,17 @@ describe('disablePush and sendTestPush', () => {
 });
 
 describe('pushStatus', () => {
-  it('is on when the browser holds a subscription, blocked when denied', async () => {
+  it('saves the browser subscription again and is on only when the backend takes it', async () => {
     vi.stubGlobal('PushManager', class {});
-    fakeBrowser('granted');
+    const { fetchMock } = fakeBrowser('granted');
     vi.stubGlobal('Notification', { permission: 'granted' });
     await expect(pushStatus()).resolves.toBe('on');
+    expect(fetchMock).toHaveBeenCalledWith(
+      SUBSCRIPTIONS,
+      expect.objectContaining({ method: 'POST' }),
+    );
+    fetchMock.mockResolvedValue(new Response(null, { status: 503 }));
+    await expect(pushStatus()).resolves.toBe('off');
     vi.stubGlobal('Notification', { permission: 'denied' });
     await expect(pushStatus()).resolves.toBe('blocked');
   });
