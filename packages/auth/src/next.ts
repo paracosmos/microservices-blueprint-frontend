@@ -210,8 +210,7 @@ export async function handleOAuthCallback(
   const code = query.get('code');
   const state = query.get('state');
   if (
-    !flow ||
-    flow.provider !== provider ||
+    flow?.provider !== provider ||
     !code ||
     !state ||
     !sameToken(state, flow.state)

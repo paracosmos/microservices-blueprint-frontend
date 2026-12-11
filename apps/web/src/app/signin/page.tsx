@@ -10,9 +10,9 @@ const first = (value: string | string[] | undefined) =>
 
 export default async function Page({
   searchParams,
-}: {
+}: Readonly<{
   searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+}>) {
   const query = await searchParams;
   return (
     <SignInPage>
