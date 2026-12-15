@@ -8,8 +8,8 @@ const hasAdmin = !process.env.E2E_API_BASE_URL || !!process.env.E2E_ADMIN_EMAIL;
 async function signIn(page: Page, email: string) {
   await page.goto('/');
   await expect(page).toHaveURL(/\/signin\?next=%2F$/);
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(password);
+  await page.getByLabel('이메일').fill(email);
+  await page.getByLabel('비밀번호').fill(password);
   await page.getByRole('button', { name: '로그인' }).click();
 }
 
@@ -31,7 +31,7 @@ test('an admin reaches the dashboard', async ({ page }) => {
   await expect(page.getByText(/게시글 \d+개/)).toBeVisible();
   const title = `Admin post ${Date.now()}`;
   await page.getByRole('link', { name: '새 글' }).click();
-  await page.getByLabel('Title').fill(title);
+  await page.getByLabel('제목', { exact: true }).fill(title);
   await page.getByRole('textbox', { name: '내용' }).fill('Posted by an admin.');
   await page.getByRole('button', { name: '등록' }).click();
   await expect(page.getByRole('heading', { name: title })).toBeVisible();

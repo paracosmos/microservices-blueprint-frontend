@@ -6,8 +6,8 @@ const password = process.env.E2E_PASSWORD ?? 'correct-horse-battery';
 async function signIn(page: Page) {
   await page.goto('/me');
   await expect(page).toHaveURL(/\/signin\?next=%2Fme$/);
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(password);
+  await page.getByLabel('이메일').fill(email);
+  await page.getByLabel('비밀번호').fill(password);
   await page.getByRole('button', { name: '로그인' }).click();
   await expect(page).toHaveURL(/\/me$/);
 }
@@ -36,8 +36,8 @@ test('session cookies are httpOnly and invisible to scripts', async ({
 
 test('wrong credentials show an error', async ({ page }) => {
   await page.goto('/signin');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill('wrong-password');
+  await page.getByLabel('이메일').fill(email);
+  await page.getByLabel('비밀번호').fill('wrong-password');
   await page.getByRole('button', { name: '로그인' }).click();
   await expect(
     page.getByText('이메일 또는 비밀번호가 올바르지 않습니다.'),

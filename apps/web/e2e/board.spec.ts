@@ -24,8 +24,8 @@ test('the quote button wraps the line and unwraps it again', async ({
   page,
 }) => {
   await page.goto('/signin?next=%2Fposts%2Fnew');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(password);
+  await page.getByLabel('이메일').fill(email);
+  await page.getByLabel('비밀번호').fill(password);
   await page.getByRole('button', { name: '로그인' }).click();
   await expect(page).toHaveURL(/\/posts\/new$/);
 
@@ -47,12 +47,12 @@ test('a member posts, comments and deletes', async ({ page }) => {
 
   await page.goto('/posts');
   await page.getByRole('link', { name: '새 글' }).click();
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(password);
+  await page.getByLabel('이메일').fill(email);
+  await page.getByLabel('비밀번호').fill(password);
   await page.getByRole('button', { name: '로그인' }).click();
   await expect(page).toHaveURL(/\/posts\/new$/);
 
-  await page.getByLabel('Title').fill(title);
+  await page.getByLabel('제목', { exact: true }).fill(title);
   const content = page.getByRole('textbox', { name: '내용' });
   await content.click();
   await content.pressSequentially('Written by the ');
@@ -75,7 +75,7 @@ test('a member posts, comments and deletes', async ({ page }) => {
     page.getByTestId('post-content').locator('img'),
   ).toHaveJSProperty('naturalWidth', 1);
 
-  await page.getByLabel('Add a comment').fill('First comment');
+  await page.getByLabel('댓글 쓰기').fill('First comment');
   await page.getByRole('button', { name: '등록' }).click();
   await expect(page.getByTestId('comments')).toContainText('First comment');
 

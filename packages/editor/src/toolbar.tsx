@@ -116,8 +116,8 @@ export const EditorToolbar = ({
   <TooltipProvider>
     <fieldset className="flex flex-wrap items-center gap-1 border-b p-1">
       <legend className="sr-only">서식</legend>
-      <BlockTool nodeType={KEYS.h2} label="제목" icon={Heading2Icon} />
-      <BlockTool nodeType={KEYS.h3} label="소제목" icon={Heading3Icon} />
+      <BlockTool nodeType={KEYS.h2} label="큰 제목" icon={Heading2Icon} />
+      <BlockTool nodeType={KEYS.h3} label="작은 제목" icon={Heading3Icon} />
       <BlockTool nodeType={KEYS.blockquote} label="인용" icon={QuoteIcon} />
       <MarkTool nodeType={KEYS.bold} label="굵게" icon={BoldIcon} />
       <MarkTool nodeType={KEYS.italic} label="기울임" icon={ItalicIcon} />
