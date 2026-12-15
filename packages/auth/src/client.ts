@@ -36,7 +36,7 @@ export async function postSignIn(values: SignIn): Promise<SignInResult> {
   return { mfaRequired: body.mfaRequired === true };
 }
 
-/** Finishes a sign-in that waits for a one-time code from an authenticator app. */
+/** Finishes a sign-in that waits for a one-time code from an authenticator app, or a recovery code. */
 export async function postMfaCode(code: string): Promise<void> {
   await postJson('/api/auth/mfa', { code });
 }
@@ -48,7 +48,7 @@ export async function postSignOut(): Promise<void> {
 const MFA_ERRORS: Record<string, string> = {
   invalid_code:
     '코드가 틀렸거나 이미 사용되었습니다. 다음 코드를 입력해 주세요.',
-  invalid_request: '인증 앱에 표시된 6자리 코드를 입력해 주세요.',
+  invalid_request: '인증 앱에 표시된 6자리 코드나 복구 코드를 입력해 주세요.',
   too_many_attempts:
     '잘못된 코드를 너무 많이 입력했습니다. 잠시 후 다시 시도해 주세요.',
   mfa_expired: '로그인 시간이 만료되었습니다. 다시 로그인해 주세요.',

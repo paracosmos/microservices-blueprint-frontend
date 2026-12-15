@@ -24,7 +24,17 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 );
 
 const methods = (totpEnabled: boolean, totpAvailable = true) =>
-  Response.json({ password: true, providers: [], totpAvailable, totpEnabled });
+  Response.json({
+    password: true,
+    providers: [],
+    totpAvailable,
+    totpEnabled,
+    recoveryCodesLeft: totpEnabled ? 10 : 0,
+  });
+
+const FIRST_CODE = '0000-1111-2222-3333-4444-5555';
+const SECOND_CODE = 'ABCD-EFGH-JKMN-PQRS-TVWX-YZ01';
+const CODES = [FIRST_CODE, SECOND_CODE];
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -37,7 +47,7 @@ describe('TwoStep', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('sets up with a QR code and turns on with the first code', async () => {
+  it('sets up with a QR code, turns on with the first code and shows the recovery codes once', async () => {
     let enabled = false;
     const fetch = vi.fn(async (url: string, init?: RequestInit) => {
       if (url.endsWith('/totp/setup')) {
@@ -50,7 +60,7 @@ describe('TwoStep', () => {
       if (url.endsWith('/totp/activate')) {
         expect(init?.body).toBe(JSON.stringify({ code: '123456' }));
         enabled = true;
-        return new Response(null, { status: 204 });
+        return Response.json({ recoveryCodes: CODES });
       }
       return methods(enabled);
     });
@@ -67,9 +77,12 @@ describe('TwoStep', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: '사용' }));
 
-    expect(
-      await screen.findByRole('button', { name: '해제' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(FIRST_CODE)).toBeInTheDocument();
+    expect(screen.getByText(SECOND_CODE)).toBeInTheDocument();
+    expect(screen.getByText('남은 복구 코드: 10개')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '보관했습니다' }));
+    expect(screen.queryByText(FIRST_CODE)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '해제' })).toBeInTheDocument();
   });
 
   it('reports a wrong first code', async () => {
@@ -116,6 +129,54 @@ describe('TwoStep', () => {
         method: 'DELETE',
         headers: { 'X-MFA-Code': '654321' },
       }),
+    );
+  });
+
+  it('turns off with a recovery code in place of the app code', async () => {
+    const fetch = vi.fn(async (_: string, init?: RequestInit) =>
+      init?.method === 'DELETE'
+        ? new Response(null, { status: 204 })
+        : methods(true),
+    );
+    vi.stubGlobal('fetch', fetch);
+    render(<TwoStep />, { wrapper });
+    fireEvent.click(await screen.findByRole('button', { name: '해제' }));
+    const dialog = await screen.findByRole('alertdialog');
+    fireEvent.change(within(dialog).getByLabelText('인증 코드'), {
+      target: { value: 'abcd-efgh-jkmn-pqrs-tvwx-yz01' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: '해제' }));
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith('/api/backend/api/v1/auth/mfa/totp', {
+        method: 'DELETE',
+        headers: { 'X-MFA-Code': 'ABCD-EFGH-JKMN-PQRS-TVWX-YZ01' },
+      }),
+    );
+  });
+
+  it('makes new recovery codes with a fresh code and shows them', async () => {
+    const fetch = vi.fn(async (url: string) =>
+      url.endsWith('/mfa/recovery-codes')
+        ? Response.json({ recoveryCodes: CODES })
+        : methods(true),
+    );
+    vi.stubGlobal('fetch', fetch);
+    render(<TwoStep />, { wrapper });
+    fireEvent.click(
+      await screen.findByRole('button', { name: '복구 코드 새로 만들기' }),
+    );
+    const dialog = await screen.findByRole('alertdialog');
+    fireEvent.change(within(dialog).getByLabelText('인증 코드'), {
+      target: { value: '654321' },
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: '새로 만들기' }),
+    );
+
+    expect(await screen.findByText(SECOND_CODE)).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/backend/api/v1/auth/mfa/recovery-codes',
+      { method: 'POST', headers: { 'X-MFA-Code': '654321' } },
     );
   });
 });

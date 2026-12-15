@@ -2,6 +2,11 @@
 
 import { useState } from 'react';
 
+import {
+  cleanCodeInput,
+  isOneTimeCode,
+  ONE_TIME_CODE_MAX_LENGTH,
+} from '@blueprint/schema';
 import { Button } from '@blueprint/ui/components/button';
 import {
   Card,
@@ -29,17 +34,17 @@ interface OneTimeCodeFormProps {
   onCancel?: () => void;
 }
 
-/** The second step of a sign-in: the 6-digit code from an authenticator app. */
+/** The second step of a sign-in: the 6-digit code from an authenticator app, or a recovery code. */
 function OneTimeCodeForm({
   title = '2단계 인증',
-  description = '인증 앱에 표시된 6자리 코드를 입력해 주세요.',
+  description = '인증 앱에 표시된 6자리 코드를 입력해 주세요. 휴대폰을 쓸 수 없다면 복구 코드를 입력하세요.',
   error,
   pending = false,
   onSubmit,
   onCancel,
 }: OneTimeCodeFormProps) {
   const [code, setCode] = useState('');
-  const complete = /^\d{6}$/.test(code);
+  const complete = isOneTimeCode(code);
 
   return (
     <Card className="w-full max-w-sm">
@@ -53,7 +58,7 @@ function OneTimeCodeForm({
           onSubmit={(event) => {
             event.preventDefault();
             if (complete) {
-              onSubmit(code);
+              onSubmit(code.trim());
             }
           }}
         >
@@ -62,14 +67,15 @@ function OneTimeCodeForm({
               <FieldLabel htmlFor="one-time-code">인증 코드</FieldLabel>
               <Input
                 id="one-time-code"
-                inputMode="numeric"
                 autoComplete="one-time-code"
-                maxLength={6}
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={ONE_TIME_CODE_MAX_LENGTH}
                 autoFocus
                 aria-invalid={!!error}
                 value={code}
                 onChange={(event) =>
-                  setCode(event.target.value.replace(/\D/g, '').slice(0, 6))
+                  setCode(cleanCodeInput(event.target.value))
                 }
               />
             </Field>

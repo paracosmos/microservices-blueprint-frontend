@@ -19,17 +19,22 @@ import {
   ConfirmWithCode,
   TWO_STEP_ANCHOR,
 } from '@/components/confirm-with-code';
+import { RecoveryCodes } from '@/components/recovery-codes';
 import { fetchSignInMethods, METHODS_KEY } from '@/lib/identities';
 import {
   activateTotp,
   codeErrorMessage,
   disableTotp,
+  regenerateRecoveryCodes,
   startTotpSetup,
 } from '@/lib/mfa';
 
 const onlyDigits = (value: string) => value.replace(/\D/g, '').slice(0, 6);
 
-/** Two-step sign-in with an authenticator app (TOTP, RFC 6238): set it up with a QR code, or turn it off. */
+/**
+ * Two-step sign-in with an authenticator app (TOTP, RFC 6238): set it up with a QR code, keep the
+ * recovery codes it hands out once, make new ones, or turn it off.
+ */
 export function TwoStep() {
   const queryClient = useQueryClient();
   const methods = useQuery({
@@ -38,6 +43,8 @@ export function TwoStep() {
   });
   const [code, setCode] = useState('');
   const [turningOff, setTurningOff] = useState(false);
+  const [renewing, setRenewing] = useState(false);
+  const [shownCodes, setShownCodes] = useState<string[] | null>(null);
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: METHODS_KEY });
 
@@ -52,9 +59,18 @@ export function TwoStep() {
   });
   const activate = useMutation({
     mutationFn: activateTotp,
-    onSuccess: () => {
+    onSuccess: (codes) => {
       setup.reset();
       setCode('');
+      setShownCodes(codes);
+      return refresh();
+    },
+  });
+  const renew = useMutation({
+    mutationFn: regenerateRecoveryCodes,
+    onSuccess: (codes) => {
+      setRenewing(false);
+      setShownCodes(codes);
       return refresh();
     },
   });
@@ -62,6 +78,7 @@ export function TwoStep() {
     mutationFn: disableTotp,
     onSuccess: () => {
       setTurningOff(false);
+      setShownCodes(null);
       return refresh();
     },
   });
@@ -70,6 +87,7 @@ export function TwoStep() {
     return null;
   }
   const enabled = methods.data.totpEnabled === true;
+  const codesLeft = methods.data.recoveryCodesLeft ?? 0;
 
   return (
     <Card id={TWO_STEP_ANCHOR}>
@@ -77,22 +95,46 @@ export function TwoStep() {
         <CardTitle>2단계 인증</CardTitle>
         <CardDescription>
           {enabled
-            ? '사용 중입니다. 로그인, 계정 연결 해제, 2단계 인증 해제 때 인증 앱의 코드를 입력합니다.'
+            ? '사용 중입니다. 로그인, 계정 연결 해제, 2단계 인증 해제 때 인증 앱의 코드나 복구 코드를 입력합니다.'
             : '사용하지 않습니다. 켜면 로그인할 때마다 인증 앱(Google OTP 등)의 코드를 추가로 입력합니다.'}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
+        {enabled && shownCodes ? (
+          <RecoveryCodes
+            codes={shownCodes}
+            onDone={() => setShownCodes(null)}
+          />
+        ) : null}
         {enabled ? (
-          <Button
-            variant="outline"
-            className="self-start"
-            onClick={() => {
-              disable.reset();
-              setTurningOff(true);
-            }}
-          >
-            해제
-          </Button>
+          <>
+            <p className="text-sm">
+              남은 복구 코드: {codesLeft}개
+              {codesLeft <= 3
+                ? ' (얼마 남지 않았습니다. 새로 만들어 두세요.)'
+                : null}
+            </p>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  renew.reset();
+                  setRenewing(true);
+                }}
+              >
+                복구 코드 새로 만들기
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  disable.reset();
+                  setTurningOff(true);
+                }}
+              >
+                해제
+              </Button>
+            </div>
+          </>
         ) : setup.data ? (
           <form
             noValidate
@@ -183,6 +225,18 @@ export function TwoStep() {
           pending={disable.isPending}
           error={disable.isError ? codeErrorMessage(disable.error) : null}
           onConfirm={(value) => value && disable.mutate(value)}
+        />
+        <ConfirmWithCode
+          open={renewing}
+          onOpenChange={setRenewing}
+          title="복구 코드를 새로 만들까요?"
+          description="새 코드를 만들면 지금까지의 복구 코드는 모두 쓸 수 없게 됩니다."
+          confirmLabel="새로 만들기"
+          destructive={false}
+          needsCode
+          pending={renew.isPending}
+          error={renew.isError ? codeErrorMessage(renew.error) : null}
+          onConfirm={(value) => value && renew.mutate(value)}
         />
       </CardContent>
     </Card>

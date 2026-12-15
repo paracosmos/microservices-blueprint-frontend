@@ -12,6 +12,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@blueprint/ui/components/alert-dialog';
+import {
+  cleanCodeInput,
+  isOneTimeCode,
+  ONE_TIME_CODE_MAX_LENGTH,
+} from '@blueprint/schema';
 import { Input } from '@blueprint/ui/components/input';
 import { Label } from '@blueprint/ui/components/label';
 
@@ -24,6 +29,8 @@ interface ConfirmWithCodeProps {
   title: string;
   description: string;
   confirmLabel: string;
+  /** The confirm button warns of a loss; off for changes that only replace something. */
+  destructive?: boolean;
   /** The member has two-step sign-in on: the change needs a fresh code (step-up). */
   needsCode: boolean;
   /** Without two-step sign-in, point to where it is set up. */
@@ -43,6 +50,7 @@ export function ConfirmWithCode({
   title,
   description,
   confirmLabel,
+  destructive = true,
   needsCode,
   offerSetup = false,
   pending = false,
@@ -50,7 +58,7 @@ export function ConfirmWithCode({
   onConfirm,
 }: ConfirmWithCodeProps) {
   const [code, setCode] = useState('');
-  const ready = !needsCode || /^\d{6}$/.test(code);
+  const ready = !needsCode || isOneTimeCode(code);
 
   return (
     <AlertDialog
@@ -67,7 +75,9 @@ export function ConfirmWithCode({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>
             {description}
-            {needsCode ? ' 인증 앱에 표시된 6자리 코드를 입력해 주세요.' : null}
+            {needsCode
+              ? ' 인증 앱에 표시된 6자리 코드나 복구 코드를 입력해 주세요.'
+              : null}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {needsCode ? (
@@ -75,14 +85,13 @@ export function ConfirmWithCode({
             <Label htmlFor="step-up-code">인증 코드</Label>
             <Input
               id="step-up-code"
-              inputMode="numeric"
               autoComplete="one-time-code"
-              maxLength={6}
+              autoCapitalize="characters"
+              spellCheck={false}
+              maxLength={ONE_TIME_CODE_MAX_LENGTH}
               value={code}
               aria-invalid={!!error}
-              onChange={(event) =>
-                setCode(event.target.value.replace(/\D/g, '').slice(0, 6))
-              }
+              onChange={(event) => setCode(cleanCodeInput(event.target.value))}
             />
           </div>
         ) : null}
@@ -107,9 +116,9 @@ export function ConfirmWithCode({
         <AlertDialogFooter>
           <AlertDialogCancel>취소</AlertDialogCancel>
           <AlertDialogAction
-            variant="destructive"
+            variant={destructive ? 'destructive' : 'default'}
             disabled={pending || !ready}
-            onClick={() => onConfirm(needsCode ? code : undefined)}
+            onClick={() => onConfirm(needsCode ? code.trim() : undefined)}
           >
             {confirmLabel}
           </AlertDialogAction>
