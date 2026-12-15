@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -47,6 +53,8 @@ describe('ConnectedAccounts', () => {
     vi.stubGlobal('fetch', fetch);
     render(<ConnectedAccounts providers={providers} />, { wrapper });
     fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+    const dialog = await screen.findByRole('alertdialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Disconnect' }));
     await waitFor(() =>
       expect(screen.getByRole('status')).toHaveTextContent(
         'only way to sign in',
@@ -68,5 +76,54 @@ describe('ConnectedAccounts', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'already connected to another member',
     );
+  });
+
+  it('asks for a one-time code before disconnecting when two-step sign-in is on', async () => {
+    const fetch = vi.fn(async (_: string, init?: RequestInit) =>
+      init?.method === 'DELETE'
+        ? new Response(null, { status: 204 })
+        : Response.json({
+            password: true,
+            providers: ['github'],
+            totpAvailable: true,
+            totpEnabled: true,
+          }),
+    );
+    vi.stubGlobal('fetch', fetch);
+    render(<ConnectedAccounts providers={providers} />, { wrapper });
+    fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+    const dialog = await screen.findByRole('alertdialog');
+    const confirm = within(dialog).getByRole('button', { name: 'Disconnect' });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(within(dialog).getByLabelText('Code'), {
+      target: { value: '123456' },
+    });
+    fireEvent.click(confirm);
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        '/api/backend/api/v1/auth/identities/github',
+        { method: 'DELETE', headers: { 'X-MFA-Code': '123456' } },
+      ),
+    );
+  });
+
+  it('only confirms, and points to the setup, when two-step sign-in is off', async () => {
+    vi.stubGlobal('fetch', async () =>
+      Response.json({
+        password: true,
+        providers: ['github'],
+        totpAvailable: true,
+        totpEnabled: false,
+      }),
+    );
+    render(<ConnectedAccounts providers={providers} />, { wrapper });
+    fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).queryByLabelText('Code')).toBeNull();
+    expect(
+      within(dialog).getByRole('link', {
+        name: 'Set up two-step verification',
+      }),
+    ).toHaveAttribute('href', '#two-step');
   });
 });

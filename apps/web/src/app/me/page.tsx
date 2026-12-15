@@ -11,6 +11,7 @@ import { SignOutButton } from '@blueprint/app/sign-out-button';
 import { ConnectedAccounts } from '@/components/connected-accounts';
 import { PushNotifications } from '@/components/push-notifications';
 import { SiteHeader } from '@/components/site-header';
+import { TwoStep } from '@/components/two-step';
 
 const first = (value: string | string[] | undefined) =>
   Array.isArray(value) ? value[0] : value;
@@ -49,6 +50,7 @@ export default async function MePage({
             linked={first(query.linked)}
             linkError={first(query.link_error)}
           />
+          <TwoStep />
           {vapidPublicKey ? (
             <PushNotifications vapidPublicKey={vapidPublicKey} />
           ) : null}

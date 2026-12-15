@@ -28,6 +28,11 @@ export function linkCookieName(config: Pick<AuthConfig, 'secureCookies'>) {
   return config.secureCookies ? '__Host-bp_link' : 'bp_link';
 }
 
+/** Holds the token of a sign-in that waits for its one-time code. */
+export function mfaCookieName(config: Pick<AuthConfig, 'secureCookies'>) {
+  return config.secureCookies ? '__Host-bp_mfa' : 'bp_mfa';
+}
+
 export function refreshCookieName(config: Pick<AuthConfig, 'secureCookies'>) {
   return config.secureCookies ? '__Host-bp_refresh' : 'bp_refresh';
 }

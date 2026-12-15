@@ -136,6 +136,22 @@ sign-in page when its client ID is set (`AUTH_GOOGLE_CLIENT_ID`,
 verified email, and an email that another account already holds (no linking
 by email); the page then says so.
 
+Two-step sign-in (TOTP, [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238))
+works in both apps when the backend enables it (`APP__AUTH__MFA__ENABLED`).
+When a member with TOTP on signs in, the backend answers 403 with an
+`mfaToken` instead of tokens; the BFF keeps it in a short-lived httpOnly
+cookie (`bp_mfa`, as long as the backend allows, 5 minutes), the sign-in page
+asks for the 6-digit code and `POST /api/auth/mfa` trades both for the session
+cookies. A provider sign-in returns to `/signin?mfa=1` for the same step. On
+`/me` the user app sets TOTP up with a QR code drawn in the browser
+(`qrcode`, so the secret never leaves this origin) and turns it off.
+Disconnecting a provider and turning TOTP off ask a member with TOTP on for a
+fresh code, sent in the `X-MFA-Code` header that the backend proxy forwards
+(step-up, per the
+[OWASP Multifactor Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html));
+without TOTP they only confirm and see a link to set it up. Recovery codes are
+not implemented yet.
+
 Both backends issue refresh tokens and put `role: "admin"` in the access token
 of admin accounts; an operator grants that role with SQL. The mock backend
 implements the same contract so the flows are tested without a backend.

@@ -97,6 +97,35 @@ export const linkTokenOf = (error: unknown): string | undefined => {
   return typeof token === 'string' && token.length > 0 ? token : undefined;
 };
 
+/** A sign-in that waits for a one-time code: the token to send with it, and its lifetime in seconds. */
+export interface MfaPending {
+  mfaToken: string;
+  expiresIn: number;
+}
+
+/** The pending second step of a 403 answer to a sign-in, if it carries one. */
+export const mfaPendingOf = (error: unknown): MfaPending | undefined => {
+  if (!(error instanceof BackendError) || error.status !== 403) {
+    return undefined;
+  }
+  const body = error.body as
+    { mfaToken?: unknown; expiresIn?: unknown } | undefined;
+  const token = body?.mfaToken;
+  const expiresIn = body?.expiresIn;
+  return typeof token === 'string' && token.length > 0
+    ? {
+        mfaToken: token,
+        expiresIn:
+          typeof expiresIn === 'number' && expiresIn > 0 ? expiresIn : 300,
+      }
+    : undefined;
+};
+
+/** Trades the token of a pending sign-in and a one-time code for a session. */
+export function verifyMfa(config: AuthConfig, mfaToken: string, code: string) {
+  return requestTokens(config, '/api/v1/auth/mfa/verify', { mfaToken, code });
+}
+
 /** Exchanges a provider's authorization code, with its PKCE verifier, for a session. */
 export function oauthSignIn(
   config: AuthConfig,
