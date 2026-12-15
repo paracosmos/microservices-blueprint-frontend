@@ -7,6 +7,8 @@ export const FORWARDED_REQUEST_HEADERS = [
   'if-none-match',
   'if-modified-since',
   'if-unmodified-since',
+  // The one-time code a sensitive change carries (unlinking a provider, turning TOTP off).
+  'x-mfa-code',
 ];
 
 const DROPPED_RESPONSE_HEADERS = [

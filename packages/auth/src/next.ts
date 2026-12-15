@@ -8,11 +8,14 @@ import { NextResponse, type NextRequest } from 'next/server';
 import {
   BackendError,
   linkTokenOf,
+  mfaPendingOf,
   oauthLink,
   oauthSignIn,
   refreshTokens,
   signIn,
   signOut,
+  verifyMfa,
+  type MfaPending,
 } from './backend';
 import { safeNextPath } from './client';
 import { loadAuthConfig, type AuthConfig } from './config';
@@ -21,6 +24,7 @@ import {
   clearedSessionCookies,
   cookie,
   linkCookieName,
+  mfaCookieName,
   oauthCookieName,
   refreshCookieName,
   sessionCookies,
@@ -134,7 +138,81 @@ export async function handleSignIn(
         { status: 401 },
       );
     }
+    const mfa = mfaPendingOf(error);
+    if (mfa) {
+      // The backend keeps the link token with the pending sign-in and applies it after the code.
+      const spent = pending
+        ? [cookie(config, linkCookieName(config), '', 0)]
+        : [];
+      return setCookies(NextResponse.json({ mfaRequired: true }), [
+        mfaCookie(config, mfa),
+        ...spent,
+      ]);
+    }
     console.error('sign-in failed', error);
+    return NextResponse.json({ error: 'backend_unavailable' }, { status: 502 });
+  }
+}
+
+const mfaCookie = (config: AuthConfig, { mfaToken, expiresIn }: MfaPending) =>
+  cookie(config, mfaCookieName(config), mfaToken, expiresIn);
+
+/** Both backends answer a wrong or reused code with 401 and this detail; other 401s end the pending sign-in. */
+const WRONG_CODE_DETAIL = 'the one-time code is wrong or was already used';
+
+const isWrongCode = (error: unknown) =>
+  error instanceof BackendError &&
+  error.status === 401 &&
+  (error.body as { detail?: unknown } | undefined)?.detail ===
+    WRONG_CODE_DETAIL;
+
+/** A six-digit code from an authenticator app (RFC 6238). */
+const ONE_TIME_CODE = /^\d{6}$/;
+
+/** POST /api/auth/mfa: trades the pending sign-in in its cookie and a one-time code for session cookies. */
+export async function handleMfaVerify(
+  request: NextRequest,
+): Promise<NextResponse> {
+  if (!isSameOrigin(request)) {
+    return forbiddenOrigin();
+  }
+  const body = (await request.json().catch(() => null)) as {
+    code?: unknown;
+  } | null;
+  const code = typeof body?.code === 'string' ? body.code.trim() : '';
+  if (!ONE_TIME_CODE.test(code)) {
+    return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
+  }
+  const config = loadAuthConfig();
+  const mfaToken = request.cookies.get(mfaCookieName(config))?.value;
+  const spent = cookie(config, mfaCookieName(config), '', 0);
+  if (!mfaToken) {
+    return NextResponse.json({ error: 'mfa_expired' }, { status: 401 });
+  }
+  try {
+    const tokens = await verifyMfa(config, mfaToken, code);
+    const linked = tokens.linkedProvider;
+    return setCookies(
+      linked
+        ? NextResponse.json({ linkedProvider: linked })
+        : new NextResponse(null, { status: 204 }),
+      [...sessionCookies(config, tokens), spent],
+    );
+  } catch (error) {
+    if (isWrongCode(error)) {
+      // The pending sign-in stays for another try.
+      return NextResponse.json({ error: 'invalid_code' }, { status: 401 });
+    }
+    if (error instanceof BackendError && error.status === 429) {
+      return NextResponse.json({ error: 'too_many_attempts' }, { status: 429 });
+    }
+    if (error instanceof BackendError && error.status === 401) {
+      return setCookies(
+        NextResponse.json({ error: 'mfa_expired' }, { status: 401 }),
+        [spent],
+      );
+    }
+    console.error('one-time code check failed', error);
     return NextResponse.json({ error: 'backend_unavailable' }, { status: 502 });
   }
 }
@@ -257,6 +335,17 @@ export async function handleOAuthCallback(
   } catch (error) {
     if (error instanceof BackendError && error.status === 401) {
       return back('oauth');
+    }
+    const mfa = mfaPendingOf(error);
+    if (mfa) {
+      // The member has TOTP on: the sign-in page asks for the code, then follows `next`.
+      const url = new URL(SIGN_IN_PATH, site);
+      url.searchParams.set('mfa', '1');
+      url.searchParams.set('next', `${next.pathname}${next.search}`);
+      return setCookies(NextResponse.redirect(url), [
+        used,
+        mfaCookie(config, mfa),
+      ]);
     }
     const linkToken = linkTokenOf(error);
     if (linkToken) {

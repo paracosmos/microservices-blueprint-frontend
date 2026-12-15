@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import { Button, buttonVariants } from '@blueprint/ui/components/button';
 import {
@@ -11,13 +12,14 @@ import {
   CardTitle,
 } from '@blueprint/ui/components/card';
 
+import { ConfirmWithCode } from '@/components/confirm-with-code';
 import {
   fetchSignInMethods,
   IdentityError,
+  METHODS_KEY,
   unlinkProvider,
 } from '@/lib/identities';
-
-const METHODS_KEY = ['auth', 'identities'] as const;
+import { codeErrorMessage } from '@/lib/mfa';
 
 const LINK_ERRORS: Record<string, string> = {
   taken:
@@ -54,16 +56,21 @@ export function ConnectedAccounts({
     queryKey: METHODS_KEY,
     queryFn: fetchSignInMethods,
   });
+  const [confirming, setConfirming] = useState<ProviderOption | null>(null);
   const unlink = useMutation({
     mutationFn: unlinkProvider,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: METHODS_KEY }),
+    onSuccess: () => {
+      setConfirming(null);
+      return queryClient.invalidateQueries({ queryKey: METHODS_KEY });
+    },
   });
+  const lastWay =
+    unlink.error instanceof IdentityError && unlink.error.status === 409;
+  const totpEnabled = methods.data?.totpEnabled === true;
 
   const linkedLabel = providers.find(({ id }) => id === linked)?.label;
-  const notice = unlink.isError
-    ? unlink.error instanceof IdentityError && unlink.error.status === 409
-      ? 'This is your only way to sign in, so it cannot be disconnected.'
-      : 'Something went wrong. Try again.'
+  const notice = lastWay
+    ? 'This is your only way to sign in, so it cannot be disconnected.'
     : linkError
       ? (LINK_ERRORS[linkError] ?? LINK_ERRORS.unavailable)
       : linkedLabel
@@ -105,7 +112,10 @@ export function ConnectedAccounts({
                       variant="outline"
                       size="sm"
                       disabled={unlink.isPending}
-                      onClick={() => unlink.mutate(id)}
+                      onClick={() => {
+                        unlink.reset();
+                        setConfirming({ id, label, linkPath });
+                      }}
                     >
                       Disconnect
                     </Button>
@@ -129,6 +139,26 @@ export function ConnectedAccounts({
             {notice}
           </p>
         ) : null}
+        <ConfirmWithCode
+          open={confirming !== null && !lastWay}
+          onOpenChange={(open) => {
+            if (!open) {
+              setConfirming(null);
+            }
+          }}
+          title={`Disconnect ${confirming?.label ?? ''}?`}
+          description="You will no longer be able to sign in with this account."
+          confirmLabel="Disconnect"
+          needsCode={totpEnabled}
+          offerSetup={methods.data?.totpAvailable === true}
+          pending={unlink.isPending}
+          error={
+            unlink.isError && !lastWay ? codeErrorMessage(unlink.error) : null
+          }
+          onConfirm={(code) =>
+            confirming && unlink.mutate({ provider: confirming.id, code })
+          }
+        />
       </CardContent>
     </Card>
   );

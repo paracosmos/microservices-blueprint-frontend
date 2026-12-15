@@ -30,6 +30,7 @@ const {
   createAuthProxy,
   createBackendProxy,
   handleOAuthCallback,
+  handleMfaVerify,
   handleOAuthStart,
   handleSignIn,
   handleSignOut,
@@ -705,5 +706,159 @@ describe('social sign-in', () => {
     expect(
       (await callback(`code=c-1&state=${state}`, flow)).headers.get('location'),
     ).toBe('http://app.test/signin?error=unavailable');
+  });
+});
+
+describe('two-step sign-in', () => {
+  const tokens = {
+    accessToken: 'fresh',
+    tokenType: 'Bearer',
+    expiresIn: 900,
+    refreshToken: 'n'.repeat(43),
+    refreshExpiresIn: 1_209_600,
+  };
+
+  const problem = (status: number, body: Record<string, unknown>) =>
+    new Response(JSON.stringify({ status, ...body }), {
+      status,
+      headers: { 'content-type': 'application/problem+json' },
+    });
+
+  const mfaRequired = () => problem(403, { mfaToken: 'mfa-1', expiresIn: 300 });
+
+  const post = (path: string, body: unknown, cookie?: string) =>
+    new NextRequest(`http://app.test${path}`, {
+      method: 'POST',
+      headers: {
+        origin: 'http://app.test',
+        'content-type': 'application/json',
+        ...(cookie ? { cookie } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+
+  it('keeps the pending sign-in in a cookie instead of a session', async () => {
+    vi.stubGlobal('fetch', async () => mfaRequired());
+    const pending = encodeURIComponent(
+      JSON.stringify({ provider: 'github', token: 'lt-1' }),
+    );
+    const response = await handleSignIn(
+      post(
+        '/api/auth/signin',
+        { email: 'kim@example.com', password: 'pw' },
+        `bp_link=${pending}`,
+      ),
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ mfaRequired: true });
+    expect(response.cookies.get('bp_mfa')).toMatchObject({
+      value: 'mfa-1',
+      httpOnly: true,
+      maxAge: 300,
+    });
+    expect(response.cookies.get('bp_link')?.value).toBe('');
+    expect(response.cookies.get('bp_access')).toBeUndefined();
+  });
+
+  it('sends a provider sign-in to the code step', async () => {
+    vi.stubEnv('AUTH_GITHUB_CLIENT_ID', 'gh-client');
+    const context = { params: Promise.resolve({ provider: 'github' }) };
+    const started = await handleOAuthStart(
+      new NextRequest(
+        'http://app.test/api/auth/oauth/github/start?next=%2Fposts',
+      ),
+      context,
+    );
+    const flow = started.cookies.get('bp_oauth')?.value ?? '';
+    const { state } = JSON.parse(flow) as { state: string };
+    vi.stubGlobal('fetch', async () => mfaRequired());
+
+    const response = await handleOAuthCallback(
+      new NextRequest(
+        `http://app.test/api/auth/oauth/github/callback?code=c-1&state=${state}`,
+        { headers: { cookie: `bp_oauth=${encodeURIComponent(flow)}` } },
+      ),
+      context,
+    );
+
+    expect(response.headers.get('location')).toBe(
+      'http://app.test/signin?mfa=1&next=%2Fposts',
+    );
+    expect(response.cookies.get('bp_mfa')?.value).toBe('mfa-1');
+    expect(response.cookies.get('bp_access')).toBeUndefined();
+  });
+
+  it('trades the cookie and a code for a session', async () => {
+    const fetch = vi.fn(async () => Response.json(tokens));
+    vi.stubGlobal('fetch', fetch);
+
+    const response = await handleMfaVerify(
+      post('/api/auth/mfa', { code: '123456' }, 'bp_mfa=mfa-1'),
+    );
+
+    expect(fetch).toHaveBeenCalledWith(
+      'http://edge.test/api/v1/auth/mfa/verify',
+      expect.objectContaining({
+        body: JSON.stringify({ mfaToken: 'mfa-1', code: '123456' }),
+      }),
+    );
+    expect(response.status).toBe(204);
+    expect(response.cookies.get('bp_access')?.value).toBe('fresh');
+    expect(response.cookies.get('bp_mfa')?.value).toBe('');
+  });
+
+  it('keeps the pending sign-in after a wrong code and ends it when expired', async () => {
+    vi.stubGlobal('fetch', async () =>
+      problem(401, {
+        detail: 'the one-time code is wrong or was already used',
+      }),
+    );
+    const wrong = await handleMfaVerify(
+      post('/api/auth/mfa', { code: '000000' }, 'bp_mfa=mfa-1'),
+    );
+    expect(wrong.status).toBe(401);
+    expect(await wrong.json()).toEqual({ error: 'invalid_code' });
+    expect(wrong.cookies.get('bp_mfa')).toBeUndefined();
+
+    vi.stubGlobal('fetch', async () => problem(401, {}));
+    const expired = await handleMfaVerify(
+      post('/api/auth/mfa', { code: '000000' }, 'bp_mfa=mfa-1'),
+    );
+    expect(await expired.json()).toEqual({ error: 'mfa_expired' });
+    expect(expired.cookies.get('bp_mfa')?.value).toBe('');
+
+    vi.stubGlobal('fetch', async () => problem(429, {}));
+    const locked = await handleMfaVerify(
+      post('/api/auth/mfa', { code: '000000' }, 'bp_mfa=mfa-1'),
+    );
+    expect(locked.status).toBe(429);
+  });
+
+  it('refuses a malformed code, a missing cookie and another origin without calling the backend', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    expect(
+      (
+        await handleMfaVerify(
+          post('/api/auth/mfa', { code: '12a' }, 'bp_mfa=m'),
+        )
+      ).status,
+    ).toBe(400);
+    expect(
+      (await handleMfaVerify(post('/api/auth/mfa', { code: '123456' }))).status,
+    ).toBe(401);
+    expect(
+      (
+        await handleMfaVerify(
+          new NextRequest('http://app.test/api/auth/mfa', {
+            method: 'POST',
+            headers: { origin: 'http://evil.test' },
+            body: '{}',
+          }),
+        )
+      ).status,
+    ).toBe(403);
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

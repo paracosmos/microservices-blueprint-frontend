@@ -1,6 +1,9 @@
 'use client';
 
 import {
+  isMfaExpired,
+  mfaErrorMessage,
+  postMfaCode,
   postSignIn,
   safeNextPath,
   signInErrorMessage,
@@ -8,7 +11,9 @@ import {
 import type { SignIn as SignInValues } from '@blueprint/schema';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
 
+import { OneTimeCodeForm } from '@blueprint/ui/blocks/one-time-code-form';
 import {
   SignInForm,
   type SignInFormProps,
@@ -23,22 +28,57 @@ interface SignInProps extends Pick<
   onSignedIn?: (values: SignInValues) => void;
 }
 
-/** Sign-in form wired to the BFF; on success it follows `?next=`. */
+/**
+ * Sign-in form wired to the BFF; on success it follows `?next=`. A member with two-step sign-in
+ * on is asked for a one-time code next; `?mfa=1` (after a provider sign-in) starts at that step.
+ */
 export function SignIn({
   fallbackPath = '/',
   onSignedIn,
   ...formProps
 }: SignInProps) {
   const router = useRouter();
-  const next = safeNextPath(useSearchParams().get('next'), fallbackPath);
+  const query = useSearchParams();
+  const next = safeNextPath(query.get('next'), fallbackPath);
+  const [needsCode, setNeedsCode] = useState(query.get('mfa') === '1');
+  const finish = () => {
+    router.replace(next);
+    router.refresh();
+  };
   const signIn = useMutation({
     mutationFn: postSignIn,
-    onSuccess: (_, values) => {
+    onSuccess: ({ mfaRequired }, values) => {
       onSignedIn?.(values);
-      router.replace(next);
-      router.refresh();
+      if (mfaRequired) {
+        setNeedsCode(true);
+      } else {
+        finish();
+      }
     },
   });
+  const verify = useMutation({
+    mutationFn: postMfaCode,
+    onSuccess: finish,
+  });
+
+  if (needsCode) {
+    return (
+      <OneTimeCodeForm
+        pending={verify.isPending}
+        error={verify.isError ? mfaErrorMessage(verify.error) : null}
+        onSubmit={(code) => verify.mutate(code)}
+        onCancel={
+          verify.isError && isMfaExpired(verify.error)
+            ? () => {
+                verify.reset();
+                signIn.reset();
+                setNeedsCode(false);
+              }
+            : undefined
+        }
+      />
+    );
+  }
 
   return (
     <SignInForm
