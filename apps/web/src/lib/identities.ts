@@ -12,6 +12,8 @@ export interface SignInMethods {
   totpAvailable?: boolean;
   /** This member has it on, so sensitive changes need a one-time code. */
   totpEnabled?: boolean;
+  /** Unused recovery codes, when two-step sign-in is on. */
+  recoveryCodesLeft?: number;
 }
 
 export class IdentityError extends Error {

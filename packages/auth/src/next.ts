@@ -1,6 +1,10 @@
 import 'server-only';
 
-import { signInSchema, type SessionClaims } from '@blueprint/schema';
+import {
+  isOneTimeCode,
+  signInSchema,
+  type SessionClaims,
+} from '@blueprint/schema';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { NextResponse, type NextRequest } from 'next/server';
@@ -166,10 +170,7 @@ const isWrongCode = (error: unknown) =>
   (error.body as { detail?: unknown } | undefined)?.detail ===
     WRONG_CODE_DETAIL;
 
-/** A six-digit code from an authenticator app (RFC 6238). */
-const ONE_TIME_CODE = /^\d{6}$/;
-
-/** POST /api/auth/mfa: trades the pending sign-in in its cookie and a one-time code for session cookies. */
+/** POST /api/auth/mfa: trades the pending sign-in in its cookie and an app or recovery code for session cookies. */
 export async function handleMfaVerify(
   request: NextRequest,
 ): Promise<NextResponse> {
@@ -180,7 +181,7 @@ export async function handleMfaVerify(
     code?: unknown;
   } | null;
   const code = typeof body?.code === 'string' ? body.code.trim() : '';
-  if (!ONE_TIME_CODE.test(code)) {
+  if (!isOneTimeCode(code)) {
     return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
   }
   const config = loadAuthConfig();

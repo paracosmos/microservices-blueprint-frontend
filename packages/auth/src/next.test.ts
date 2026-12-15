@@ -808,6 +808,30 @@ describe('two-step sign-in', () => {
     expect(response.cookies.get('bp_mfa')?.value).toBe('');
   });
 
+  it('passes a recovery code on as typed', async () => {
+    const fetch = vi.fn(async () => Response.json(tokens));
+    vi.stubGlobal('fetch', fetch);
+
+    const response = await handleMfaVerify(
+      post(
+        '/api/auth/mfa',
+        { code: '0000-1111-2222-3333-4444-5555' },
+        'bp_mfa=mfa-1',
+      ),
+    );
+
+    expect(fetch).toHaveBeenCalledWith(
+      'http://edge.test/api/v1/auth/mfa/verify',
+      expect.objectContaining({
+        body: JSON.stringify({
+          mfaToken: 'mfa-1',
+          code: '0000-1111-2222-3333-4444-5555',
+        }),
+      }),
+    );
+    expect(response.status).toBe(204);
+  });
+
   it('keeps the pending sign-in after a wrong code and ends it when expired', async () => {
     vi.stubGlobal('fetch', async () =>
       problem(401, {

@@ -141,16 +141,19 @@ works in both apps when the backend enables it (`APP__AUTH__MFA__ENABLED`).
 When a member with TOTP on signs in, the backend answers 403 with an
 `mfaToken` instead of tokens; the BFF keeps it in a short-lived httpOnly
 cookie (`bp_mfa`, as long as the backend allows, 5 minutes), the sign-in page
-asks for the 6-digit code and `POST /api/auth/mfa` trades both for the session
+asks for the 6-digit code (or a recovery code) and `POST /api/auth/mfa` trades both for the session
 cookies. A provider sign-in returns to `/signin?mfa=1` for the same step. On
 `/me` the user app sets TOTP up with a QR code drawn in the browser
-(`qrcode`, so the secret never leaves this origin) and turns it off.
+(`qrcode`, so the secret never leaves this origin), shows the 10 single-use
+recovery codes the backend returns once when TOTP turns on, shows how many are
+left, makes new ones and turns TOTP off.
 Disconnecting a provider and turning TOTP off ask a member with TOTP on for a
 fresh code, sent in the `X-MFA-Code` header that the backend proxy forwards
 (step-up, per the
 [OWASP Multifactor Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html));
-without TOTP they only confirm and see a link to set it up. Recovery codes are
-not implemented yet.
+without TOTP they only confirm and see a link to set it up. Every code field
+takes either the 6-digit code or a recovery code (24 Crockford Base32 symbols,
+hyphens, spaces and case ignored); the backend spends a recovery code once.
 
 Both backends issue refresh tokens and put `role: "admin"` in the access token
 of admin accounts; an operator grants that role with SQL. The mock backend

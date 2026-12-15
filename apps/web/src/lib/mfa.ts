@@ -1,6 +1,7 @@
 import { IdentityError, MFA_CODE_HEADER } from './identities';
 
-const TOTP = '/api/backend/api/v1/auth/mfa/totp';
+const MFA = '/api/backend/api/v1/auth/mfa';
+const TOTP = `${MFA}/totp`;
 
 /** A new TOTP secret that waits for its first code. */
 export interface TotpSetup {
@@ -23,14 +24,34 @@ const send = async (path: string, init: RequestInit): Promise<Response> => {
 export const startTotpSetup = async (): Promise<TotpSetup> =>
   (await (await send(`${TOTP}/setup`, { method: 'POST' })).json()) as TotpSetup;
 
-/** Turns TOTP on with the first code from the app. */
-export const activateTotp = async (code: string): Promise<void> => {
-  await send(`${TOTP}/activate`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ code }),
-  });
-};
+/** Single-use codes that stand in for the app; the backend shows them only once. */
+interface RecoveryCodes {
+  recoveryCodes: string[];
+}
+
+const recoveryCodesOf = async (response: Response): Promise<string[]> =>
+  ((await response.json()) as RecoveryCodes).recoveryCodes;
+
+/** Turns TOTP on with the first code from the app, and returns the recovery codes. */
+export const activateTotp = async (code: string): Promise<string[]> =>
+  recoveryCodesOf(
+    await send(`${TOTP}/activate`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ code }),
+    }),
+  );
+
+/** Replaces the recovery codes with new ones; the backend asks for a fresh code first. */
+export const regenerateRecoveryCodes = async (
+  code: string,
+): Promise<string[]> =>
+  recoveryCodesOf(
+    await send(`${MFA}/recovery-codes`, {
+      method: 'POST',
+      headers: { [MFA_CODE_HEADER]: code },
+    }),
+  );
 
 /** Turns TOTP off; the backend asks for a fresh code first. */
 export const disableTotp = async (code: string): Promise<void> => {
