@@ -47,16 +47,17 @@ export async function postSignOut(): Promise<void> {
 
 const MFA_ERRORS: Record<string, string> = {
   invalid_code:
-    'That code is wrong or was already used. Wait for the next one.',
-  invalid_request: 'Enter the 6-digit code from your authenticator app.',
-  too_many_attempts: 'Too many wrong codes. Try again later.',
-  mfa_expired: 'This sign-in expired. Sign in again.',
+    '코드가 틀렸거나 이미 사용되었습니다. 다음 코드를 입력해 주세요.',
+  invalid_request: '인증 앱에 표시된 6자리 코드를 입력해 주세요.',
+  too_many_attempts:
+    '잘못된 코드를 너무 많이 입력했습니다. 잠시 후 다시 시도해 주세요.',
+  mfa_expired: '로그인 시간이 만료되었습니다. 다시 로그인해 주세요.',
 };
 
 export function mfaErrorMessage(error: unknown): string {
   return (
     (error instanceof SignInError ? MFA_ERRORS[error.code] : undefined) ??
-    'Sign-in is unavailable right now. Try again later.'
+    '지금은 로그인할 수 없습니다. 잠시 후 다시 시도해 주세요.'
   );
 }
 
@@ -66,9 +67,9 @@ export const isMfaExpired = (error: unknown) =>
 
 export function signInErrorMessage(error: unknown): string {
   if (error instanceof SignInError && error.code === 'invalid_credentials') {
-    return 'Wrong email or password.';
+    return '이메일 또는 비밀번호가 올바르지 않습니다.';
   }
-  return 'Sign-in is unavailable right now. Try again later.';
+  return '지금은 로그인할 수 없습니다. 잠시 후 다시 시도해 주세요.';
 }
 
 /** Keeps a post-sign-in redirect on this site. */

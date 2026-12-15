@@ -26,8 +26,8 @@ export const PostView = ({ id }: { id: string }) => {
     return (
       <p role="alert" className="text-sm text-destructive">
         {isNotFound(post.error)
-          ? 'This post does not exist.'
-          : 'Could not load the post.'}
+          ? '존재하지 않는 게시글입니다.'
+          : '게시글을 불러오지 못했습니다.'}
       </p>
     );
   }

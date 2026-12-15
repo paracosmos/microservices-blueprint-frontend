@@ -57,18 +57,18 @@ describe('TwoStep', () => {
     vi.stubGlobal('fetch', fetch);
     render(<TwoStep />, { wrapper });
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Set up' }));
+    fireEvent.click(await screen.findByRole('button', { name: '설정' }));
     expect(
-      await screen.findByAltText('QR code for your authenticator app'),
+      await screen.findByAltText('인증 앱 등록용 QR 코드'),
     ).toHaveAttribute('src', 'data:image/png;base64,AAAA');
     expect(screen.getByText('JBSWY3DPEHPK3PXP')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Code'), {
+    fireEvent.change(screen.getByLabelText('인증 코드'), {
       target: { value: '12a3456' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Turn on' }));
+    fireEvent.click(screen.getByRole('button', { name: '사용' }));
 
     expect(
-      await screen.findByRole('button', { name: 'Turn off' }),
+      await screen.findByRole('button', { name: '해제' }),
     ).toBeInTheDocument();
   });
 
@@ -87,13 +87,13 @@ describe('TwoStep', () => {
       return methods(false);
     });
     render(<TwoStep />, { wrapper });
-    fireEvent.click(await screen.findByRole('button', { name: 'Set up' }));
-    fireEvent.change(await screen.findByLabelText('Code'), {
+    fireEvent.click(await screen.findByRole('button', { name: '설정' }));
+    fireEvent.change(await screen.findByLabelText('인증 코드'), {
       target: { value: '000000' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Turn on' }));
+    fireEvent.click(screen.getByRole('button', { name: '사용' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'wrong or was already used',
+      '틀렸거나 이미 사용되었습니다',
     );
   });
 
@@ -105,12 +105,12 @@ describe('TwoStep', () => {
     );
     vi.stubGlobal('fetch', fetch);
     render(<TwoStep />, { wrapper });
-    fireEvent.click(await screen.findByRole('button', { name: 'Turn off' }));
+    fireEvent.click(await screen.findByRole('button', { name: '해제' }));
     const dialog = await screen.findByRole('alertdialog');
-    fireEvent.change(within(dialog).getByLabelText('Code'), {
+    fireEvent.change(within(dialog).getByLabelText('인증 코드'), {
       target: { value: '654321' },
     });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Turn off' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: '해제' }));
     await waitFor(() =>
       expect(fetch).toHaveBeenCalledWith('/api/backend/api/v1/auth/mfa/totp', {
         method: 'DELETE',

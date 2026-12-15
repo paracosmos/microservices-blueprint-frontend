@@ -60,7 +60,7 @@ export const PostEditor = ({
           aria-multiline
           role="textbox"
           onBlur={onBlur}
-          placeholder="Write your post. Markdown shortcuts work too."
+          placeholder="내용을 입력하세요. 마크다운 단축 입력도 됩니다."
           className="min-h-48 px-3 py-2 text-base outline-none md:text-sm"
         />
       </div>

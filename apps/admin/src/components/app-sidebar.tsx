@@ -15,9 +15,9 @@ import {
 } from '@blueprint/ui/components/sidebar';
 
 const items = [
-  { title: 'Dashboard', href: '/', icon: LayoutDashboardIcon },
-  { title: 'Members', href: '/members', icon: UsersIcon },
-  { title: 'Posts', href: '/posts', icon: NewspaperIcon },
+  { title: '대시보드', href: '/', icon: LayoutDashboardIcon },
+  { title: '회원', href: '/members', icon: UsersIcon },
+  { title: '게시글', href: '/posts', icon: NewspaperIcon },
 ];
 
 /** After the shadcn/ui sidebar-07 block, trimmed to plain links. */
@@ -32,7 +32,7 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Manage</SidebarGroupLabel>
+          <SidebarGroupLabel>관리</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {items.map((item) => (

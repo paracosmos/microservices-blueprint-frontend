@@ -69,8 +69,8 @@ describe('board api', () => {
 
   it('builds links and labels', () => {
     expect(postHref('/posts', 'a/b')).toBe('/posts/a%2Fb');
-    expect(authorLabel('0123456789')).toBe('member 01234567');
-    expect(authorLabel('0123456789', null)).toBe('member 01234567');
+    expect(authorLabel('0123456789')).toBe('회원 01234567');
+    expect(authorLabel('0123456789', null)).toBe('회원 01234567');
     expect(authorLabel('0123456789', 'kim')).toBe('kim');
   });
 });
@@ -136,9 +136,9 @@ describe('uploadImage', () => {
 
     await expect(
       uploadImage(new File(['x'], 'a.pdf', { type: 'application/pdf' })),
-    ).rejects.toThrow('PNG, JPEG, GIF or WebP');
+    ).rejects.toThrow('PNG, JPEG, GIF, WebP');
     await expect(uploadImage(png(10 * 1024 * 1024 + 1))).rejects.toThrow(
-      'under 10 MB',
+      '10MB 이하',
     );
     expect(fetchMock).not.toHaveBeenCalled();
   });

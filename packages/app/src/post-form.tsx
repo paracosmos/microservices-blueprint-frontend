@@ -44,7 +44,7 @@ export const PostForm = ({ basePath }: { basePath: string }) => {
     >
       <FieldGroup>
         <Field data-invalid={!!errors.title}>
-          <FieldLabel htmlFor="title">Title</FieldLabel>
+          <FieldLabel htmlFor="title">제목</FieldLabel>
           <Input
             id="title"
             aria-invalid={!!errors.title}
@@ -54,7 +54,7 @@ export const PostForm = ({ basePath }: { basePath: string }) => {
           <FieldError id="title-error" errors={[errors.title]} />
         </Field>
         <Field data-invalid={!!errors.content}>
-          <FieldTitle id="content-label">Content</FieldTitle>
+          <FieldTitle id="content-label">내용</FieldTitle>
           <Controller
             control={form.control}
             name="content"
@@ -73,11 +73,13 @@ export const PostForm = ({ basePath }: { basePath: string }) => {
           <FieldError id="content-error" errors={[errors.content]} />
         </Field>
         {create.isError ? (
-          <FieldError>Could not publish the post. Try again.</FieldError>
+          <FieldError>
+            게시글을 등록하지 못했습니다. 다시 시도해 주세요.
+          </FieldError>
         ) : null}
         <Field>
           <Button type="submit" disabled={create.isPending}>
-            {create.isPending ? 'Publishing...' : 'Publish'}
+            {create.isPending ? '등록 중...' : '등록'}
           </Button>
         </Field>
       </FieldGroup>

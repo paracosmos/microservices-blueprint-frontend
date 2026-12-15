@@ -9,13 +9,13 @@ describe('SignInForm', () => {
     const onSubmit = vi.fn();
     render(<SignInForm onSubmit={onSubmit} />);
 
-    await userEvent.type(screen.getByLabelText('Email'), 'not-an-email');
-    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    await userEvent.type(screen.getByLabelText('이메일'), 'not-an-email');
+    await userEvent.click(screen.getByRole('button', { name: '로그인' }));
 
     expect(
-      await screen.findByText('Enter a valid email address.'),
+      await screen.findByText('올바른 이메일 주소를 입력해 주세요.'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Enter your password.')).toBeInTheDocument();
+    expect(screen.getByText('비밀번호를 입력해 주세요.')).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -23,9 +23,9 @@ describe('SignInForm', () => {
     const onSubmit = vi.fn();
     render(<SignInForm onSubmit={onSubmit} />);
 
-    await userEvent.type(screen.getByLabelText('Email'), 'kim@example.com');
-    await userEvent.type(screen.getByLabelText('Password'), 'password123');
-    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    await userEvent.type(screen.getByLabelText('이메일'), 'kim@example.com');
+    await userEvent.type(screen.getByLabelText('비밀번호'), 'password123');
+    await userEvent.click(screen.getByRole('button', { name: '로그인' }));
 
     expect(onSubmit).toHaveBeenCalledWith(
       { email: 'kim@example.com', password: 'password123' },
@@ -34,9 +34,14 @@ describe('SignInForm', () => {
   });
 
   it('shows the server error it is given', () => {
-    render(<SignInForm onSubmit={vi.fn()} error="Wrong email or password." />);
+    render(
+      <SignInForm
+        onSubmit={vi.fn()}
+        error="이메일 또는 비밀번호가 올바르지 않습니다."
+      />,
+    );
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Wrong email or password.',
+      '이메일 또는 비밀번호가 올바르지 않습니다.',
     );
   });
 });

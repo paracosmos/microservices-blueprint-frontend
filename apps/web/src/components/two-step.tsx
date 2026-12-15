@@ -74,11 +74,11 @@ export function TwoStep() {
   return (
     <Card id={TWO_STEP_ANCHOR}>
       <CardHeader>
-        <CardTitle>Two-step verification</CardTitle>
+        <CardTitle>2단계 인증</CardTitle>
         <CardDescription>
           {enabled
-            ? 'On. Signing in, disconnecting an account and turning this off ask for a code from your authenticator app.'
-            : 'Off. Add a code from an authenticator app (Google Authenticator and others) to every sign-in.'}
+            ? '사용 중입니다. 로그인, 계정 연결 해제, 2단계 인증 해제 때 인증 앱의 코드를 입력합니다.'
+            : '사용하지 않습니다. 켜면 로그인할 때마다 인증 앱(Google OTP 등)의 코드를 추가로 입력합니다.'}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
@@ -91,7 +91,7 @@ export function TwoStep() {
               setTurningOff(true);
             }}
           >
-            Turn off
+            해제
           </Button>
         ) : setup.data ? (
           <form
@@ -103,26 +103,26 @@ export function TwoStep() {
             }}
           >
             <p className="text-sm">
-              Scan this code with your authenticator app, then enter the 6-digit
-              code it shows.
+              인증 앱으로 QR 코드를 스캔한 뒤 앱에 표시된 6자리 코드를 입력해
+              주세요.
             </p>
             {qr.data ? (
               // A data: URL made in the browser; next/image adds nothing here.
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={qr.data}
-                alt="QR code for your authenticator app"
+                alt="인증 앱 등록용 QR 코드"
                 width={192}
                 height={192}
                 className="rounded-md bg-white"
               />
             ) : null}
             <p className="text-xs text-muted-foreground">
-              Cannot scan? Enter this key instead:{' '}
+              스캔할 수 없다면 이 키를 직접 입력하세요:{' '}
               <code className="font-mono break-all">{setup.data.secret}</code>
             </p>
             <div className="flex flex-col gap-2">
-              <Label htmlFor="totp-code">Code</Label>
+              <Label htmlFor="totp-code">인증 코드</Label>
               <Input
                 id="totp-code"
                 inputMode="numeric"
@@ -143,7 +143,7 @@ export function TwoStep() {
                 type="submit"
                 disabled={activate.isPending || code.length !== 6}
               >
-                Turn on
+                사용
               </Button>
               <Button
                 type="button"
@@ -154,7 +154,7 @@ export function TwoStep() {
                   setCode('');
                 }}
               >
-                Cancel
+                취소
               </Button>
             </div>
           </form>
@@ -165,20 +165,20 @@ export function TwoStep() {
             disabled={setup.isPending}
             onClick={() => setup.mutate()}
           >
-            Set up
+            설정
           </Button>
         )}
         {setup.isError ? (
           <p role="alert" className="text-sm text-destructive">
-            Could not start the setup. Try again.
+            설정을 시작하지 못했습니다. 다시 시도해 주세요.
           </p>
         ) : null}
         <ConfirmWithCode
           open={turningOff}
           onOpenChange={setTurningOff}
-          title="Turn off two-step verification?"
-          description="Sign-in will need only your password or connected account."
-          confirmLabel="Turn off"
+          title="2단계 인증을 해제할까요?"
+          description="해제하면 비밀번호나 연결된 계정만으로 로그인됩니다."
+          confirmLabel="해제"
           needsCode
           pending={disable.isPending}
           error={disable.isError ? codeErrorMessage(disable.error) : null}

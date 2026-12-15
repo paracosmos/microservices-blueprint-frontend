@@ -23,9 +23,9 @@ import { codeErrorMessage } from '@/lib/mfa';
 
 const LINK_ERRORS: Record<string, string> = {
   taken:
-    'That account is already connected to another member, or another account of the same provider is connected here.',
-  oauth: 'Connecting did not complete. Try again.',
-  unavailable: 'Connecting is unavailable right now. Try again later.',
+    '이 계정은 다른 회원에게 이미 연결되어 있거나, 같은 서비스의 다른 계정이 이미 연결되어 있습니다.',
+  oauth: '연결을 완료하지 못했습니다. 다시 시도해 주세요.',
+  unavailable: '지금은 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.',
 };
 
 /** A provider this site offers, prepared on the server. */
@@ -70,27 +70,27 @@ export function ConnectedAccounts({
 
   const linkedLabel = providers.find(({ id }) => id === linked)?.label;
   const notice = lastWay
-    ? 'This is your only way to sign in, so it cannot be disconnected.'
+    ? '유일한 로그인 수단이라 연결을 해제할 수 없습니다.'
     : linkError
       ? (LINK_ERRORS[linkError] ?? LINK_ERRORS.unavailable)
       : linkedLabel
-        ? `${linkedLabel} is connected. You can sign in with it now.`
+        ? `${linkedLabel} 계정이 연결되었습니다. 이제 이 계정으로 로그인할 수 있습니다.`
         : null;
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Sign-in methods</CardTitle>
+        <CardTitle>로그인 수단</CardTitle>
         <CardDescription>
           {methods.data?.password
-            ? 'You can sign in with your password and with any connected account.'
-            : 'You sign in with the accounts connected here.'}
+            ? '비밀번호와 연결된 계정으로 로그인할 수 있습니다.'
+            : '아래 연결된 계정으로 로그인합니다.'}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {methods.isError ? (
           <p className="text-sm text-destructive">
-            Could not load the sign-in methods.
+            로그인 수단을 불러오지 못했습니다.
           </p>
         ) : null}
         {methods.data
@@ -104,7 +104,7 @@ export function ConnectedAccounts({
                   <span className="text-sm">
                     {label}
                     <span className="text-muted-foreground">
-                      {connected ? ' · connected' : ' · not connected'}
+                      {connected ? ' · 연결됨' : ' · 연결 안 됨'}
                     </span>
                   </span>
                   {connected ? (
@@ -117,7 +117,7 @@ export function ConnectedAccounts({
                         setConfirming({ id, label, linkPath });
                       }}
                     >
-                      Disconnect
+                      연결 해제
                     </Button>
                   ) : (
                     <a
@@ -127,7 +127,7 @@ export function ConnectedAccounts({
                         size: 'sm',
                       })}
                     >
-                      Connect
+                      연결
                     </a>
                   )}
                 </div>
@@ -146,9 +146,9 @@ export function ConnectedAccounts({
               setConfirming(null);
             }
           }}
-          title={`Disconnect ${confirming?.label ?? ''}?`}
-          description="You will no longer be able to sign in with this account."
-          confirmLabel="Disconnect"
+          title={`${confirming?.label ?? ''} 연결을 해제할까요?`}
+          description="이 계정으로는 더 이상 로그인할 수 없습니다."
+          confirmLabel="연결 해제"
           needsCode={totpEnabled}
           offerSetup={methods.data?.totpAvailable === true}
           pending={unlink.isPending}

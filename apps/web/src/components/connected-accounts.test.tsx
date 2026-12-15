@@ -35,13 +35,15 @@ describe('ConnectedAccounts', () => {
       wrapper,
     });
     expect(
-      await screen.findByRole('button', { name: 'Disconnect' }),
+      await screen.findByRole('button', { name: '연결 해제' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Connect' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: '연결' })).toHaveAttribute(
       'href',
       '/link/google',
     );
-    expect(screen.getByRole('status')).toHaveTextContent('GitHub is connected');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'GitHub 계정이 연결되었습니다',
+    );
   });
 
   it('explains why the last way to sign in stays', async () => {
@@ -52,12 +54,12 @@ describe('ConnectedAccounts', () => {
     );
     vi.stubGlobal('fetch', fetch);
     render(<ConnectedAccounts providers={providers} />, { wrapper });
-    fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+    fireEvent.click(await screen.findByRole('button', { name: '연결 해제' }));
     const dialog = await screen.findByRole('alertdialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Disconnect' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: '연결 해제' }));
     await waitFor(() =>
       expect(screen.getByRole('status')).toHaveTextContent(
-        'only way to sign in',
+        '유일한 로그인 수단',
       ),
     );
     expect(fetch).toHaveBeenCalledWith(
@@ -74,7 +76,7 @@ describe('ConnectedAccounts', () => {
       wrapper,
     });
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'already connected to another member',
+      '다른 회원에게 이미 연결되어',
     );
   });
 
@@ -91,11 +93,11 @@ describe('ConnectedAccounts', () => {
     );
     vi.stubGlobal('fetch', fetch);
     render(<ConnectedAccounts providers={providers} />, { wrapper });
-    fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+    fireEvent.click(await screen.findByRole('button', { name: '연결 해제' }));
     const dialog = await screen.findByRole('alertdialog');
-    const confirm = within(dialog).getByRole('button', { name: 'Disconnect' });
+    const confirm = within(dialog).getByRole('button', { name: '연결 해제' });
     expect(confirm).toBeDisabled();
-    fireEvent.change(within(dialog).getByLabelText('Code'), {
+    fireEvent.change(within(dialog).getByLabelText('인증 코드'), {
       target: { value: '123456' },
     });
     fireEvent.click(confirm);
@@ -117,12 +119,12 @@ describe('ConnectedAccounts', () => {
       }),
     );
     render(<ConnectedAccounts providers={providers} />, { wrapper });
-    fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+    fireEvent.click(await screen.findByRole('button', { name: '연결 해제' }));
     const dialog = await screen.findByRole('alertdialog');
-    expect(within(dialog).queryByLabelText('Code')).toBeNull();
+    expect(within(dialog).queryByLabelText('인증 코드')).toBeNull();
     expect(
       within(dialog).getByRole('link', {
-        name: 'Set up two-step verification',
+        name: '2단계 인증 설정하기',
       }),
     ).toHaveAttribute('href', '#two-step');
   });

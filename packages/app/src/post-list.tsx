@@ -36,9 +36,9 @@ export const PostList = ({ basePath }: PostListProps) => {
   if (posts.isError) {
     return (
       <div role="alert" className="flex items-center gap-2 text-sm">
-        <span className="text-destructive">Could not load the posts.</span>
+        <span className="text-destructive">게시글을 불러오지 못했습니다.</span>
         <Button variant="outline" size="sm" onClick={() => posts.refetch()}>
-          Retry
+          다시 시도
         </Button>
       </div>
     );
@@ -53,7 +53,7 @@ export const PostList = ({ basePath }: PostListProps) => {
   return (
     <div className="flex flex-col gap-4">
       {items.length === 0 ? (
-        <p className="text-muted-foreground">No posts yet.</p>
+        <p className="text-muted-foreground">아직 게시글이 없습니다.</p>
       ) : (
         <ul className="divide-y rounded-lg border" data-testid="post-list">
           {items.map((post) => (
@@ -77,15 +77,15 @@ export const PostList = ({ basePath }: PostListProps) => {
         </ul>
       )}
       <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <span>{totalElements} posts</span>
-        <nav aria-label="Pagination" className="flex gap-2">
+        <span>게시글 {totalElements}개</span>
+        <nav aria-label="페이지 이동" className="flex gap-2">
           <Button
             variant="outline"
             size="sm"
             disabled={page === 0}
             onClick={() => setPage((p) => p - 1)}
           >
-            Previous
+            이전
           </Button>
           <Button
             variant="outline"
@@ -93,7 +93,7 @@ export const PostList = ({ basePath }: PostListProps) => {
             disabled={page >= lastPage}
             onClick={() => setPage((p) => p + 1)}
           >
-            Next
+            다음
           </Button>
         </nav>
       </div>

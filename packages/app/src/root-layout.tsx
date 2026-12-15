@@ -18,7 +18,7 @@ export const RootLayout = async ({
   const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
   return (
     <html
-      lang="en"
+      lang="ko"
       suppressHydrationWarning
       className={cn(
         'font-sans antialiased',
