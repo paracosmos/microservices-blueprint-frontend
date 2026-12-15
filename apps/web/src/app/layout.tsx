@@ -7,7 +7,7 @@ import { PreferencesStoreProvider } from '@/providers/preferences-store-provider
 
 export const metadata: Metadata = {
   title: 'Blueprint',
-  description: 'Member app of the microservices blueprint.',
+  description: 'microservices blueprint 회원용 앱',
 };
 
 export default function Layout({

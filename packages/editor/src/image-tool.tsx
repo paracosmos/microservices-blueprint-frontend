@@ -19,7 +19,7 @@ export class UploadError extends Error {
 }
 
 const ACCEPT = 'image/png,image/jpeg,image/gif,image/webp';
-const FALLBACK_ERROR = 'Could not upload the image. Try again.';
+const FALLBACK_ERROR = '이미지를 올리지 못했습니다. 다시 시도해 주세요.';
 const EXTENSION = /\.[^.]+$/;
 
 /** Picks an image, uploads it and inserts it where the cursor was when the upload began. */
@@ -74,7 +74,7 @@ export const ImageTool = ({ uploadImage }: { uploadImage: UploadImage }) => {
         type="button"
         size="icon-sm"
         variant="ghost"
-        aria-label="Insert image"
+        aria-label="이미지 넣기"
         aria-disabled={isUploading}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => {
@@ -96,7 +96,7 @@ export const ImageTool = ({ uploadImage }: { uploadImage: UploadImage }) => {
         }}
       />
       <span role="status" className="sr-only">
-        {isUploading ? 'Uploading image' : ''}
+        {isUploading ? '이미지 올리는 중' : ''}
       </span>
       {error ? (
         <p role="alert" className="basis-full px-1 text-sm text-destructive">

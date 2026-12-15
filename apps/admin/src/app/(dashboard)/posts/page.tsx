@@ -12,15 +12,15 @@ export default async function PostsPage() {
     <>
       <div className="flex items-center justify-between gap-4">
         <h1 className="font-heading text-2xl font-semibold tracking-tight">
-          Posts
+          게시글
         </h1>
         <Link href={NEW_POST_PATH} className={buttonVariants()}>
-          New post
+          새 글
         </Link>
       </div>
       <p className="text-muted-foreground">
-        Every post on the board. Moderation arrives with the backend admin API;
-        today only an author can delete a post.
+        게시판의 모든 게시글입니다. 관리 기능은 백엔드 관리자 API와 함께 제공될
+        예정이며, 지금은 작성자만 글을 삭제할 수 있습니다.
       </p>
       <PostList basePath={POSTS_PATH} />
     </>

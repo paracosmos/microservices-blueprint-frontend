@@ -46,9 +46,9 @@ describe('PostList', () => {
       'href',
       '/posts/p1',
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.click(screen.getByRole('button', { name: '다음' }));
     expect(await screen.findByRole('link', { name: 'Post 21' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '다음' })).toBeDisabled();
   });
 
   it('shows plain titles without a base path', async () => {

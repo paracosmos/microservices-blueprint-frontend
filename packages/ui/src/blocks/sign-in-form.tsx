@@ -32,8 +32,8 @@ interface SignInFormProps {
 
 /** Email and password sign-in card, after the shadcn/ui login-01 block. */
 function SignInForm({
-  title = 'Sign in',
-  description = 'Use the email and password of your account.',
+  title = '로그인',
+  description = '계정의 이메일과 비밀번호를 입력해 주세요.',
   defaultEmail = '',
   error,
   pending = false,
@@ -55,7 +55,7 @@ function SignInForm({
         <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
           <FieldGroup>
             <Field data-invalid={!!errors.email}>
-              <FieldLabel htmlFor="email">Email</FieldLabel>
+              <FieldLabel htmlFor="email">이메일</FieldLabel>
               <Input
                 id="email"
                 type="email"
@@ -66,7 +66,7 @@ function SignInForm({
               <FieldError errors={[errors.email]} />
             </Field>
             <Field data-invalid={!!errors.password}>
-              <FieldLabel htmlFor="password">Password</FieldLabel>
+              <FieldLabel htmlFor="password">비밀번호</FieldLabel>
               <Input
                 id="password"
                 type="password"
@@ -79,7 +79,7 @@ function SignInForm({
             {error ? <FieldError>{error}</FieldError> : null}
             <Field>
               <Button type="submit" disabled={pending}>
-                {pending ? 'Signing in...' : 'Sign in'}
+                {pending ? '로그인 중...' : '로그인'}
               </Button>
             </Field>
           </FieldGroup>

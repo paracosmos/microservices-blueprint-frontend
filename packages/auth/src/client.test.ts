@@ -44,7 +44,9 @@ describe('postSignIn and postMfaCode', () => {
     );
     const error = await postMfaCode('123456').catch((e: unknown) => e);
     expect(isMfaExpired(error)).toBe(true);
-    expect(mfaErrorMessage(error)).toBe('This sign-in expired. Sign in again.');
-    expect(mfaErrorMessage(new Error('x'))).toContain('unavailable');
+    expect(mfaErrorMessage(error)).toBe(
+      '로그인 시간이 만료되었습니다. 다시 로그인해 주세요.',
+    );
+    expect(mfaErrorMessage(new Error('x'))).toContain('로그인할 수 없습니다');
   });
 });

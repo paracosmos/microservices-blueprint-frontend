@@ -10,7 +10,7 @@ async function signIn(page: Page, email: string) {
   await expect(page).toHaveURL(/\/signin\?next=%2F$/);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: '로그인' }).click();
 }
 
 test('an admin reaches the dashboard', async ({ page }) => {
@@ -22,28 +22,26 @@ test('an admin reaches the dashboard', async ({ page }) => {
     }
   });
   await signIn(page, adminEmail);
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '대시보드' })).toBeVisible();
   await expect(page.getByTestId('role')).toHaveText('admin');
   await expect(page.getByTestId('nickname')).not.toBeEmpty();
 
-  await page.getByRole('link', { name: 'Posts' }).click();
-  await expect(page.getByRole('heading', { name: 'Posts' })).toBeVisible();
-  await expect(page.getByText(/\d+ posts/)).toBeVisible();
+  await page.getByRole('link', { name: '게시글' }).click();
+  await expect(page.getByRole('heading', { name: '게시글' })).toBeVisible();
+  await expect(page.getByText(/게시글 \d+개/)).toBeVisible();
   const title = `Admin post ${Date.now()}`;
-  await page.getByRole('link', { name: 'New post' }).click();
+  await page.getByRole('link', { name: '새 글' }).click();
   await page.getByLabel('Title').fill(title);
-  await page
-    .getByRole('textbox', { name: 'Content' })
-    .fill('Posted by an admin.');
-  await page.getByRole('button', { name: 'Publish' }).click();
+  await page.getByRole('textbox', { name: '내용' }).fill('Posted by an admin.');
+  await page.getByRole('button', { name: '등록' }).click();
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
   await expect(page.getByTestId('post-content')).toHaveText(
     'Posted by an admin.',
   );
-  await page.getByRole('link', { name: 'Dashboard' }).click();
+  await page.getByRole('link', { name: '대시보드' }).click();
 
-  await page.getByRole('button', { name: 'Toggle theme' }).click();
-  await page.getByRole('menuitem', { name: 'Dark' }).click();
+  await page.getByRole('button', { name: '테마 변경' }).click();
+  await page.getByRole('menuitem', { name: '다크' }).click();
   await expect(page.locator('html')).toHaveClass(/dark/);
   expect(violations).toEqual([]);
 });
@@ -51,7 +49,7 @@ test('an admin reaches the dashboard', async ({ page }) => {
 test('a member without the admin role is refused', async ({ page }) => {
   await signIn(page, memberEmail);
   await expect(
-    page.getByRole('heading', { name: 'No admin access' }),
+    page.getByRole('heading', { name: '관리자 권한 없음' }),
   ).toBeVisible();
   const response = await page.request.get('/api/backend/api/v1/users/me');
   expect(response.status()).toBe(403);
@@ -60,6 +58,6 @@ test('a member without the admin role is refused', async ({ page }) => {
 test('signing out from the dashboard ends the session', async ({ page }) => {
   test.skip(!hasAdmin, 'the backend has no admin account to test with');
   await signIn(page, adminEmail);
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: '로그아웃' }).click();
   await expect(page).toHaveURL(/\/signin$/);
 });

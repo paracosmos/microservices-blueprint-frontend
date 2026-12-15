@@ -37,10 +37,7 @@ export default async function MePage({
       </SiteHeader>
       <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-10">
         <div className="flex w-full max-w-md flex-col gap-6">
-          <AccountCard
-            title="Your account"
-            description={`Member id ${session.sub}`}
-          />
+          <AccountCard title="내 계정" description={`회원 ID ${session.sub}`} />
           <ConnectedAccounts
             providers={enabledOAuthProviders().map((id) => ({
               id,

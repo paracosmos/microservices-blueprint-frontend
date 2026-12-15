@@ -8,10 +8,10 @@ import {
 import { buttonVariants } from '@blueprint/ui/components/button';
 
 const ERRORS: Record<string, string> = {
-  oauth: 'Social sign-in did not complete. Try again.',
-  unavailable: 'Sign-in is unavailable right now. Try again later.',
+  oauth: '소셜 로그인을 완료하지 못했습니다. 다시 시도해 주세요.',
+  unavailable: '지금은 로그인할 수 없습니다. 잠시 후 다시 시도해 주세요.',
   account_exists:
-    'An account with this email already exists and cannot be linked. Sign in to it, or use another account.',
+    '이 이메일로 가입된 계정이 있어 연결할 수 없습니다. 그 계정으로 로그인하거나 다른 계정을 사용해 주세요.',
 };
 
 interface SocialSignInProps {
@@ -41,8 +41,8 @@ export function SocialSignIn({
     <div className="flex w-full max-w-sm flex-col gap-2">
       {linking ? (
         <p role="status" className="text-sm">
-          You already have an account with this email. Sign in with its password
-          above to connect {linking}; after that, {linking} signs you in too.
+          이 이메일로 가입된 계정이 있습니다. 위에서 비밀번호로 로그인하면{' '}
+          {linking} 계정이 연결되고, 이후 {linking}로도 로그인할 수 있습니다.
         </p>
       ) : null}
       {message ? (
@@ -56,7 +56,7 @@ export function SocialSignIn({
           href={oauthStartPath(provider, next)}
           className={buttonVariants({ variant: 'outline' })}
         >
-          Continue with {OAUTH_PROVIDERS[provider].label}
+          {OAUTH_PROVIDERS[provider].label}로 계속하기
         </a>
       ))}
     </div>

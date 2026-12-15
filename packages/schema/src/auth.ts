@@ -5,12 +5,12 @@ export const PASSWORD_MAX_LENGTH = 128;
 
 /** Body of POST /api/v1/auth/signin on both backends. */
 export const signInSchema = z.object({
-  email: z.email('Enter a valid email address.'),
+  email: z.email('올바른 이메일 주소를 입력해 주세요.'),
   // The length policy applies at sign-up; sign-in only needs a value.
   password: z
     .string()
-    .min(1, 'Enter your password.')
-    .max(PASSWORD_MAX_LENGTH, 'Password is too long.'),
+    .min(1, '비밀번호를 입력해 주세요.')
+    .max(PASSWORD_MAX_LENGTH, '비밀번호가 너무 깁니다.'),
 });
 export type SignIn = z.infer<typeof signInSchema>;
 

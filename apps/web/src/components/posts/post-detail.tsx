@@ -91,8 +91,8 @@ export const PostDetail = ({
     return (
       <p role="alert" className="text-sm text-destructive">
         {isNotFound(post.error)
-          ? 'This post does not exist.'
-          : 'Could not load the post.'}
+          ? '존재하지 않는 게시글입니다.'
+          : '게시글을 불러오지 못했습니다.'}
       </p>
     );
   }
@@ -117,30 +117,30 @@ export const PostDetail = ({
                 <Button variant="destructive" disabled={remove.isPending} />
               }
             >
-              Delete post
+              게시글 삭제
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Delete this post?</AlertDialogTitle>
+                <AlertDialogTitle>이 게시글을 삭제할까요?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  It will no longer appear on the board.
+                  게시판에서 더 이상 보이지 않습니다.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel>취소</AlertDialogCancel>
                 <AlertDialogAction
                   variant="destructive"
                   disabled={remove.isPending}
                   onClick={() => remove.mutate()}
                 >
-                  Delete
+                  삭제
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
           {remove.isError ? (
             <p role="alert" className="text-sm text-destructive">
-              Could not delete the post.
+              게시글을 삭제하지 못했습니다.
             </p>
           ) : null}
         </div>
@@ -169,14 +169,14 @@ const Comments = ({
 
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="font-heading text-xl font-semibold">Comments</h2>
+      <h2 className="font-heading text-xl font-semibold">댓글</h2>
       {comments.isError ? (
         <p role="alert" className="text-sm text-destructive">
-          Could not load the comments.
+          댓글을 불러오지 못했습니다.
         </p>
       ) : null}
       {comments.isSuccess && items.length === 0 ? (
-        <p className="text-muted-foreground">No comments yet.</p>
+        <p className="text-muted-foreground">아직 댓글이 없습니다.</p>
       ) : null}
       <ul className="flex flex-col gap-3" data-testid="comments">
         {items.map((comment) => (
@@ -198,7 +198,7 @@ const Comments = ({
           disabled={comments.isFetchingNextPage}
           onClick={() => comments.fetchNextPage()}
         >
-          More comments
+          댓글 더 보기
         </Button>
       ) : null}
       {viewerId ? (
@@ -208,7 +208,7 @@ const Comments = ({
           href={signInHref}
           className={buttonVariants({ variant: 'outline' })}
         >
-          Sign in to comment
+          로그인하고 댓글 쓰기
         </Link>
       )}
     </section>
@@ -239,7 +239,7 @@ const CommentForm = ({ id }: { id: string }) => {
     >
       <FieldGroup>
         <Field data-invalid={!!errors.body}>
-          <FieldLabel htmlFor="comment">Add a comment</FieldLabel>
+          <FieldLabel htmlFor="comment">댓글 쓰기</FieldLabel>
           <Textarea
             id="comment"
             rows={3}
@@ -250,11 +250,13 @@ const CommentForm = ({ id }: { id: string }) => {
           <FieldError id="comment-error" errors={[errors.body]} />
         </Field>
         {add.isError ? (
-          <FieldError>Could not post the comment. Try again.</FieldError>
+          <FieldError>
+            댓글을 등록하지 못했습니다. 다시 시도해 주세요.
+          </FieldError>
         ) : null}
         <Field>
           <Button type="submit" disabled={add.isPending}>
-            Comment
+            등록
           </Button>
         </Field>
       </FieldGroup>

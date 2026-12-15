@@ -17,7 +17,7 @@ export function SiteHeader({ children }: { children?: React.ReactNode }) {
             href={POSTS_PATH}
             className="text-sm text-muted-foreground hover:text-foreground"
           >
-            Board
+            게시판
           </Link>
         </nav>
         <div className="flex items-center gap-2">

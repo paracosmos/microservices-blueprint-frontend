@@ -31,8 +31,8 @@ interface OneTimeCodeFormProps {
 
 /** The second step of a sign-in: the 6-digit code from an authenticator app. */
 function OneTimeCodeForm({
-  title = 'Two-step verification',
-  description = 'Enter the 6-digit code from your authenticator app.',
+  title = '2단계 인증',
+  description = '인증 앱에 표시된 6자리 코드를 입력해 주세요.',
   error,
   pending = false,
   onSubmit,
@@ -59,7 +59,7 @@ function OneTimeCodeForm({
         >
           <FieldGroup>
             <Field data-invalid={!!error}>
-              <FieldLabel htmlFor="one-time-code">Code</FieldLabel>
+              <FieldLabel htmlFor="one-time-code">인증 코드</FieldLabel>
               <Input
                 id="one-time-code"
                 inputMode="numeric"
@@ -76,11 +76,11 @@ function OneTimeCodeForm({
             {error ? <FieldError>{error}</FieldError> : null}
             <Field>
               <Button type="submit" disabled={pending || !complete}>
-                {pending ? 'Checking...' : 'Verify'}
+                {pending ? '확인 중...' : '확인'}
               </Button>
               {onCancel ? (
                 <Button type="button" variant="ghost" onClick={onCancel}>
-                  Sign in again
+                  다시 로그인
                 </Button>
               ) : null}
             </Field>

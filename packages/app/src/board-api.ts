@@ -110,12 +110,12 @@ export const isNotFound = (error: unknown) =>
 
 /** The author's nickname, else a short, stable label from the author id. */
 export const authorLabel = (authorId: string, nickname?: string | null) =>
-  nickname ?? `member ${authorId.slice(0, AUTHOR_LABEL_LENGTH)}`;
+  nickname ?? `회원 ${authorId.slice(0, AUTHOR_LABEL_LENGTH)}`;
 
-const dateFormat = new Intl.DateTimeFormat('en', {
+const dateFormat = new Intl.DateTimeFormat('ko-KR', {
   dateStyle: 'medium',
   timeStyle: 'short',
-  timeZone: 'UTC',
+  timeZone: 'Asia/Seoul',
 });
 
 /** Dates show in UTC so the server and browser render the same text. */
@@ -123,10 +123,10 @@ export const formatDate = (ms: number) => `${dateFormat.format(ms)} UTC`;
 
 const checkImage = (file: File) => {
   if (!IMAGE_TYPES.includes(file.type)) {
-    throw new UploadError('Choose a PNG, JPEG, GIF or WebP image.');
+    throw new UploadError('PNG, JPEG, GIF, WebP 이미지를 선택해 주세요.');
   }
   if (file.size > FILE_MAX_BYTES) {
-    throw new UploadError('Choose an image under 10 MB.');
+    throw new UploadError('10MB 이하 이미지를 선택해 주세요.');
   }
 };
 

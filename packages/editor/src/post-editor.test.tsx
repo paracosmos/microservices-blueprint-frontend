@@ -18,8 +18,8 @@ describe('PostEditor', () => {
     expect(box).toHaveAttribute('aria-invalid', 'true');
     expect(box).toHaveAttribute('aria-describedby', 'content-error');
     expect(screen.getByText('Hello').closest('strong')).not.toBeNull();
-    expect(screen.getByRole('group', { name: 'Formatting' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Bold' })).toHaveAttribute(
+    expect(screen.getByRole('group', { name: '서식' })).toBeVisible();
+    expect(screen.getByRole('button', { name: '굵게' })).toHaveAttribute(
       'aria-pressed',
     );
   });

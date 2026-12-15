@@ -67,14 +67,12 @@ export function ConfirmWithCode({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>
             {description}
-            {needsCode
-              ? ' Enter the 6-digit code from your authenticator app.'
-              : null}
+            {needsCode ? ' 인증 앱에 표시된 6자리 코드를 입력해 주세요.' : null}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {needsCode ? (
           <div className="flex flex-col gap-2">
-            <Label htmlFor="step-up-code">Code</Label>
+            <Label htmlFor="step-up-code">인증 코드</Label>
             <Input
               id="step-up-code"
               inputMode="numeric"
@@ -90,13 +88,14 @@ export function ConfirmWithCode({
         ) : null}
         {!needsCode && offerSetup ? (
           <p className="text-sm text-muted-foreground">
-            Protect changes like this with a code from your phone.{' '}
+            2단계 인증을 켜면 이런 변경에 휴대폰 인증 코드를 요구해 계정을
+            보호합니다.{' '}
             <a
               href={`#${TWO_STEP_ANCHOR}`}
               className="underline underline-offset-3"
               onClick={() => onOpenChange(false)}
             >
-              Set up two-step verification
+              2단계 인증 설정하기
             </a>
           </p>
         ) : null}
@@ -106,7 +105,7 @@ export function ConfirmWithCode({
           </p>
         ) : null}
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>취소</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             disabled={pending || !ready}

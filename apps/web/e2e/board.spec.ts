@@ -12,7 +12,7 @@ const password = process.env.E2E_PASSWORD ?? 'correct-horse-battery';
 test('a visitor reads the board without signing in', async ({ page }) => {
   await page.goto('/posts');
   await expect(page).toHaveURL(/\/posts$/);
-  await expect(page.getByRole('heading', { name: 'Board' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '게시판' })).toBeVisible();
 });
 
 test('writing a post asks a visitor to sign in first', async ({ page }) => {
@@ -26,11 +26,11 @@ test('the quote button wraps the line and unwraps it again', async ({
   await page.goto('/signin?next=%2Fposts%2Fnew');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: '로그인' }).click();
   await expect(page).toHaveURL(/\/posts\/new$/);
 
-  const content = page.getByRole('textbox', { name: 'Content' });
-  const quote = page.getByRole('button', { name: 'Quote' });
+  const content = page.getByRole('textbox', { name: '내용' });
+  const quote = page.getByRole('button', { name: '인용' });
   await content.click();
   await content.pressSequentially('Quoted');
   await quote.click();
@@ -46,19 +46,19 @@ test('a member posts, comments and deletes', async ({ page }) => {
   const title = `E2E post ${Date.now()}`;
 
   await page.goto('/posts');
-  await page.getByRole('link', { name: 'New post' }).click();
+  await page.getByRole('link', { name: '새 글' }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: '로그인' }).click();
   await expect(page).toHaveURL(/\/posts\/new$/);
 
   await page.getByLabel('Title').fill(title);
-  const content = page.getByRole('textbox', { name: 'Content' });
+  const content = page.getByRole('textbox', { name: '내용' });
   await content.click();
   await content.pressSequentially('Written by the ');
-  await page.getByRole('button', { name: 'Bold' }).click();
+  await page.getByRole('button', { name: '굵게' }).click();
   await content.pressSequentially('end-to-end');
-  await page.getByRole('button', { name: 'Bold' }).click();
+  await page.getByRole('button', { name: '굵게' }).click();
   await content.pressSequentially(' test.');
   await page.getByTestId('image-input').setInputFiles({
     name: 'pixel.png',
@@ -66,7 +66,7 @@ test('a member posts, comments and deletes', async ({ page }) => {
     buffer: PIXEL_PNG,
   });
   await expect(content.locator('img')).toBeVisible();
-  await page.getByRole('button', { name: 'Publish' }).click();
+  await page.getByRole('button', { name: '등록' }).click();
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
   await expect(page.getByTestId('post-content').locator('strong')).toHaveText(
     'end-to-end',
@@ -76,11 +76,11 @@ test('a member posts, comments and deletes', async ({ page }) => {
   ).toHaveJSProperty('naturalWidth', 1);
 
   await page.getByLabel('Add a comment').fill('First comment');
-  await page.getByRole('button', { name: 'Comment' }).click();
+  await page.getByRole('button', { name: '등록' }).click();
   await expect(page.getByTestId('comments')).toContainText('First comment');
 
-  await page.getByRole('button', { name: 'Delete post' }).click();
-  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('button', { name: '게시글 삭제' }).click();
+  await page.getByRole('button', { name: '삭제', exact: true }).click();
   await expect(page).toHaveURL(/\/posts$/);
   await expect(page.getByRole('link', { name: title })).toHaveCount(0);
 });

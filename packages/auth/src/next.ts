@@ -611,9 +611,12 @@ const guard = async (
     // Keeps the cookies: a backend outage must not sign everyone out.
     return isApi
       ? NextResponse.json({ error: 'backend_unavailable' }, { status: 503 })
-      : new NextResponse('Service unavailable. Try again shortly.', {
-          status: 503,
-        });
+      : new NextResponse(
+          '서비스를 잠시 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.',
+          {
+            status: 503,
+          },
+        );
   }
   if (!claims) {
     if (isApi) {

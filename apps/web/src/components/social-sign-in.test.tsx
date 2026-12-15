@@ -7,10 +7,10 @@ describe('SocialSignIn', () => {
   it('links each enabled provider to its start, carrying next', () => {
     render(<SocialSignIn providers={['google', 'github']} next="/posts/1" />);
     expect(
-      screen.getByRole('link', { name: 'Continue with GitHub' }),
+      screen.getByRole('link', { name: 'GitHub로 계속하기' }),
     ).toHaveAttribute('href', '/api/auth/oauth/github/start?next=%2Fposts%2F1');
     expect(
-      screen.getByRole('link', { name: 'Continue with Google' }),
+      screen.getByRole('link', { name: 'Google로 계속하기' }),
     ).toBeInTheDocument();
   });
 
@@ -21,11 +21,11 @@ describe('SocialSignIn', () => {
     expect(container).toBeEmptyDOMElement();
     rerender(<SocialSignIn providers={[]} next="/" error="oauth" />);
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Social sign-in did not complete',
+      '소셜 로그인을 완료하지 못했습니다',
     );
     rerender(<SocialSignIn providers={[]} next="/" error="account_exists" />);
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'An account with this email already exists',
+      '이 이메일로 가입된 계정이 있어',
     );
     rerender(<SocialSignIn providers={[]} next="/" error="other" />);
     expect(container).toBeEmptyDOMElement();
@@ -36,7 +36,7 @@ describe('SocialSignIn', () => {
       <SocialSignIn providers={[]} next="/" link="google" />,
     );
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Sign in with its password above to connect Google',
+      '비밀번호로 로그인하면 Google 계정이 연결되고',
     );
     rerender(<SocialSignIn providers={[]} next="/" link="apple" />);
     expect(container).toBeEmptyDOMElement();

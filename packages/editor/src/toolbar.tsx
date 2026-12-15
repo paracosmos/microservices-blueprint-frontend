@@ -115,24 +115,20 @@ export const EditorToolbar = ({
 }) => (
   <TooltipProvider>
     <fieldset className="flex flex-wrap items-center gap-1 border-b p-1">
-      <legend className="sr-only">Formatting</legend>
-      <BlockTool nodeType={KEYS.h2} label="Heading" icon={Heading2Icon} />
-      <BlockTool nodeType={KEYS.h3} label="Subheading" icon={Heading3Icon} />
-      <BlockTool nodeType={KEYS.blockquote} label="Quote" icon={QuoteIcon} />
-      <MarkTool nodeType={KEYS.bold} label="Bold" icon={BoldIcon} />
-      <MarkTool nodeType={KEYS.italic} label="Italic" icon={ItalicIcon} />
+      <legend className="sr-only">서식</legend>
+      <BlockTool nodeType={KEYS.h2} label="제목" icon={Heading2Icon} />
+      <BlockTool nodeType={KEYS.h3} label="소제목" icon={Heading3Icon} />
+      <BlockTool nodeType={KEYS.blockquote} label="인용" icon={QuoteIcon} />
+      <MarkTool nodeType={KEYS.bold} label="굵게" icon={BoldIcon} />
+      <MarkTool nodeType={KEYS.italic} label="기울임" icon={ItalicIcon} />
       <MarkTool
         nodeType={KEYS.strikethrough}
-        label="Strikethrough"
+        label="취소선"
         icon={StrikethroughIcon}
       />
-      <MarkTool nodeType={KEYS.code} label="Code" icon={CodeIcon} />
-      <ListTool nodeType={KEYS.ul} label="Bulleted list" icon={ListIcon} />
-      <ListTool
-        nodeType={KEYS.ol}
-        label="Numbered list"
-        icon={ListOrderedIcon}
-      />
+      <MarkTool nodeType={KEYS.code} label="코드" icon={CodeIcon} />
+      <ListTool nodeType={KEYS.ul} label="글머리 목록" icon={ListIcon} />
+      <ListTool nodeType={KEYS.ol} label="번호 목록" icon={ListOrderedIcon} />
       {uploadImage ? <ImageTool uploadImage={uploadImage} /> : null}
     </fieldset>
   </TooltipProvider>

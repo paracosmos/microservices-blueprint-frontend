@@ -35,16 +35,16 @@ describe('ImageTool', () => {
   });
 
   it('shows why an upload failed', async () => {
-    const refused = new UploadError('Choose an image under 10 MB.');
+    const refused = new UploadError('10MB 이하 이미지를 선택해 주세요.');
     renderEditor(vi.fn().mockRejectedValue(refused));
     await userEvent.upload(screen.getByTestId('image-input'), png());
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Choose an image under 10 MB.',
+      '10MB 이하 이미지를 선택해 주세요.',
     );
   });
 
   it('hides the button when uploads are off', () => {
     render(<PostEditor defaultValue="" onChange={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: 'Insert image' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '이미지 넣기' })).toBeNull();
   });
 });

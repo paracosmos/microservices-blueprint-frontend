@@ -41,13 +41,13 @@ export const disableTotp = async (code: string): Promise<void> => {
 export const codeErrorMessage = (error: unknown): string => {
   const status = error instanceof IdentityError ? error.status : 0;
   if (status === 403 || status === 401) {
-    return 'That code is wrong or was already used. Wait for the next one.';
+    return '코드가 틀렸거나 이미 사용되었습니다. 다음 코드를 입력해 주세요.';
   }
   if (status === 429) {
-    return 'Too many wrong codes. Try again later.';
+    return '잘못된 코드를 너무 많이 입력했습니다. 잠시 후 다시 시도해 주세요.';
   }
   if (status === 409) {
-    return 'The setup expired or changed. Start again.';
+    return '설정 시간이 만료되었거나 상태가 바뀌었습니다. 처음부터 다시 해 주세요.';
   }
-  return 'Something went wrong. Try again.';
+  return '문제가 발생했습니다. 다시 시도해 주세요.';
 };

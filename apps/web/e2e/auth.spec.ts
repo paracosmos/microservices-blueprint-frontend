@@ -8,7 +8,7 @@ async function signIn(page: Page) {
   await expect(page).toHaveURL(/\/signin\?next=%2Fme$/);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: '로그인' }).click();
   await expect(page).toHaveURL(/\/me$/);
 }
 
@@ -16,7 +16,7 @@ test('a protected page sends a visitor to sign in and back', async ({
   page,
 }) => {
   await signIn(page);
-  await expect(page.getByTestId('nickname')).toContainText('Signed in as');
+  await expect(page.getByTestId('nickname')).toContainText(/님으로 로그인됨/);
 });
 
 test('session cookies are httpOnly and invisible to scripts', async ({
@@ -38,8 +38,10 @@ test('wrong credentials show an error', async ({ page }) => {
   await page.goto('/signin');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('wrong-password');
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByText('Wrong email or password.')).toBeVisible();
+  await page.getByRole('button', { name: '로그인' }).click();
+  await expect(
+    page.getByText('이메일 또는 비밀번호가 올바르지 않습니다.'),
+  ).toBeVisible();
 });
 
 test('an expired access token is refreshed on the server', async ({
@@ -54,7 +56,7 @@ test('an expired access token is refreshed on the server', async ({
 
   await page.goto('/me');
   await expect(page).toHaveURL(/\/me$/);
-  await expect(page.getByTestId('nickname')).toContainText('Signed in as');
+  await expect(page.getByTestId('nickname')).toContainText(/님으로 로그인됨/);
   expect(
     (await context.cookies()).some((cookie) => cookie.name === access!.name),
   ).toBe(true);
@@ -62,7 +64,7 @@ test('an expired access token is refreshed on the server', async ({
 
 test('sign out ends the session', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: '로그아웃' }).click();
   await expect(page).toHaveURL(/\/signin$/);
   await page.goto('/me');
   await expect(page).toHaveURL(/\/signin\?next=/);
@@ -77,7 +79,7 @@ test('sign out revokes the refresh token on the backend', async ({
     cookie.name.endsWith('bp_refresh'),
   );
   expect(refresh).toBeDefined();
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: '로그아웃' }).click();
   await expect(page).toHaveURL(/\/signin$/);
 
   await context.addCookies([refresh!]);
@@ -98,9 +100,9 @@ test('pages carry a nonce CSP and run without violations', async ({ page }) => {
   );
   expect(response?.headers()['x-frame-options']).toBe('DENY');
   await signIn(page);
-  await expect(page.getByTestId('nickname')).toContainText('Signed in as');
-  await page.getByRole('button', { name: 'Toggle theme' }).click();
-  await page.getByRole('menuitem', { name: 'Dark' }).click();
+  await expect(page.getByTestId('nickname')).toContainText(/님으로 로그인됨/);
+  await page.getByRole('button', { name: '테마 변경' }).click();
+  await page.getByRole('menuitem', { name: '다크' }).click();
   await expect(page.locator('html')).toHaveClass(/dark/);
   expect(violations).toEqual([]);
 });

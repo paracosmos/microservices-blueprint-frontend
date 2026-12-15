@@ -24,7 +24,7 @@ type Action = 'on' | 'off';
 
 const DONE: Record<Action, string | null> = {
   on: null,
-  off: 'Notifications are off for this browser.',
+  off: '이 브라우저의 알림이 꺼져 있습니다.',
 };
 
 /** Turns comment notifications for this browser on and off. */
@@ -53,7 +53,7 @@ export function PushNotifications({
   });
 
   const message = action.isError
-    ? 'Something went wrong. Try again.'
+    ? '문제가 발생했습니다. 다시 시도해 주세요.'
     : action.isSuccess
       ? DONE[action.variables]
       : null;
@@ -62,21 +62,21 @@ export function PushNotifications({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Notifications</CardTitle>
+        <CardTitle>알림</CardTitle>
         <CardDescription>
-          Get a browser notification when someone comments on your post.
+          내 글에 댓글이 달리면 브라우저 알림을 받습니다.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {status.data === 'unsupported' ? (
           <p className="text-sm text-muted-foreground">
-            This browser cannot receive push notifications.
+            이 브라우저는 푸시 알림을 받을 수 없습니다.
           </p>
         ) : null}
         {status.data === 'blocked' ? (
           <p className="text-sm text-muted-foreground">
-            Notifications are blocked. Allow them for this site in the browser
-            settings, then reload the page.
+            알림이 차단되어 있습니다. 브라우저 설정에서 이 사이트의 알림을
+            허용한 뒤 페이지를 새로고침해 주세요.
           </p>
         ) : null}
         {status.data === 'off' || status.isError ? (
@@ -85,12 +85,12 @@ export function PushNotifications({
             disabled={busy}
             className="self-start"
           >
-            Turn on notifications
+            알림 켜기
           </Button>
         ) : null}
         {status.data === 'on' ? (
           <p className="text-sm text-muted-foreground">
-            Notifications are on for this browser.
+            이 브라우저의 알림이 켜져 있습니다.
           </p>
         ) : null}
         {status.data === 'on' ? (
@@ -100,7 +100,7 @@ export function PushNotifications({
             onClick={() => action.mutate('off')}
             disabled={busy}
           >
-            Turn off
+            알림 끄기
           </Button>
         ) : null}
         {message ? (

@@ -21,7 +21,7 @@ describe('SignOutButton', () => {
         <SignOutButton />
       </QueryClientProvider>,
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await userEvent.click(screen.getByRole('button', { name: '로그아웃' }));
 
     expect(fetchMock).toHaveBeenCalledWith('/api/auth/signout', {
       method: 'POST',
