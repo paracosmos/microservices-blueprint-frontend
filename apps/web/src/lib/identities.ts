@@ -6,6 +6,8 @@ export const METHODS_KEY = ['auth', 'identities'] as const;
 /** How the member signs in, as the backend reports it. */
 export interface SignInMethods {
   password: boolean;
+  /** Missing from a backend that does not verify emails. */
+  emailVerified?: boolean;
   /** Linked providers in lower case. */
   providers: string[];
   /** The backend offers two-step sign-in (TOTP). */
