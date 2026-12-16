@@ -425,6 +425,24 @@ describe('handleSignUp', () => {
     expect((await handleSignUp(signUpRequest(values))).status).toBe(502);
   });
 
+  it('keeps a one-time code token out of the log', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(created())
+        .mockResolvedValueOnce(
+          Response.json({ mfaToken: 'mfa-token-1' }, { status: 403 }),
+        ),
+    );
+
+    await handleSignUp(signUpRequest(values));
+
+    const logged = vi.mocked(console.error).mock.calls;
+    expect(logged).toHaveLength(1);
+    expect(JSON.stringify(logged)).not.toContain('mfa-token-1');
+  });
+
   it.each<[string, () => Promise<Response>]>([
     ['a refusal', async () => new Response(null, { status: 401 })],
     [
