@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { loadAuthConfig } from './config';
+import { loadAuthConfig, passwordResetEnabled } from './config';
 import { accessCookieName, sessionCookies } from './cookies';
 
 describe('loadAuthConfig', () => {
@@ -99,6 +99,20 @@ describe('loadAuthConfig', () => {
     expect(
       loadAuthConfig({ ...env, AUTH_BACKEND_TIMEOUT_MS: 'soon' }).timeoutMs,
     ).toBe(10_000);
+  });
+});
+
+describe('passwordResetEnabled', () => {
+  it.each([
+    [undefined, false],
+    ['', false],
+    ['1', false],
+    ['false', false],
+    ['true', true],
+  ])('reads %j as %s', (value, expected) => {
+    expect(passwordResetEnabled({ PASSWORD_RESET_ENABLED: value })).toBe(
+      expected,
+    );
   });
 });
 

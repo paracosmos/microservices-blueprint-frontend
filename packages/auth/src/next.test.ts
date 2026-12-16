@@ -32,6 +32,8 @@ const {
   handleOAuthCallback,
   handleMfaVerify,
   handleOAuthStart,
+  handlePasswordResetConfirm,
+  handlePasswordResetRequest,
   handleSignIn,
   handleSignOut,
   handleSignUp,
@@ -470,6 +472,103 @@ describe('handleSignUp', () => {
   );
 });
 
+describe('password reset', () => {
+  const steps = {
+    request: {
+      handle: handlePasswordResetRequest,
+      body: { email: 'kim@example.com' },
+    },
+    confirm: {
+      handle: handlePasswordResetConfirm,
+      body: {
+        email: 'kim@example.com',
+        code: 'AB12CD34',
+        newPassword: 'correct-horse-battery',
+      },
+    },
+  };
+  type Step = keyof typeof steps;
+  const send = (step: Step, body: unknown, origin = 'http://app.test') =>
+    steps[step].handle(
+      new NextRequest(`http://app.test/api/auth/password-reset/${step}`, {
+        method: 'POST',
+        headers: { origin },
+        body: JSON.stringify(body),
+      }),
+    );
+  const backend = (status: number) => {
+    const fetch = vi.fn(
+      async (_url: string, _init?: RequestInit) =>
+        new Response(null, { status }),
+    );
+    vi.stubGlobal('fetch', fetch);
+    return fetch;
+  };
+
+  beforeEach(() => vi.stubEnv('PASSWORD_RESET_ENABLED', 'true'));
+
+  it.each<[Step, number]>([
+    ['request', 202],
+    ['confirm', 204],
+  ])('passes %s on and sets no cookie', async (step, status) => {
+    const fetch = backend(status);
+    const response = await send(step, steps[step].body);
+
+    expect(response.status).toBe(status);
+    expect(response.cookies.getAll()).toEqual([]);
+    const [url, init] = fetch.mock.calls[0] ?? [];
+    expect(url).toBe(`http://edge.test/api/v1/users/password-reset/${step}`);
+    expect(JSON.parse(String(init?.body))).toEqual(steps[step].body);
+  });
+
+  it('sends the code the way the backends store it', async () => {
+    const fetch = backend(204);
+    await send('confirm', { ...steps.confirm.body, code: 'ab12-cd34 ' });
+    expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body))).toMatchObject({
+      code: 'AB12CD34',
+    });
+  });
+
+  it.each<[Step, number, number, string]>([
+    ['request', 400, 400, 'invalid_request'],
+    ['request', 429, 429, 'too_many_requests'],
+    ['request', 409, 502, 'backend_unavailable'],
+    ['request', 503, 502, 'backend_unavailable'],
+    ['confirm', 400, 400, 'invalid_code'],
+    ['confirm', 409, 409, 'conflict'],
+    ['confirm', 429, 429, 'too_many_requests'],
+    ['confirm', 503, 502, 'backend_unavailable'],
+  ])(
+    'turns a %s answer of %i into %i %s',
+    async (step, upstream, status, error) => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      backend(upstream);
+      const response = await send(step, steps[step].body);
+      expect(response.status).toBe(status);
+      expect(await response.json()).toEqual({ error });
+    },
+  );
+
+  it.each<Step>(['request', 'confirm'])(
+    'refuses another origin, a bad body and a closed %s without calling the backend',
+    async (step) => {
+      const fetch = backend(204);
+
+      const foreign = await send(step, steps[step].body, 'http://evil.test');
+      expect(foreign.status).toBe(403);
+      const invalid = await send(step, { email: 'kim' });
+      expect(invalid.status).toBe(400);
+      expect(await invalid.json()).toEqual({ error: 'invalid_request' });
+      vi.stubEnv('PASSWORD_RESET_ENABLED', '');
+      const closed = await send(step, steps[step].body);
+      expect(closed.status).toBe(404);
+      expect(await closed.json()).toEqual({ error: 'not_found' });
+
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
+});
+
 describe('handleSignOut', () => {
   const signOutRequest = (cookie: string) =>
     new NextRequest('http://app.test/api/auth/signout', {
@@ -844,7 +943,7 @@ describe('social sign-in', () => {
     expect(response.cookies.get('bp_access')).toBeUndefined();
   });
 
-  it('reports a provider account of another member, and needs a session', async () => {
+  it('reports a refused link by its reason, and needs a session', async () => {
     const { flow, state } = await linkStart();
     verified.claims = member;
     vi.stubGlobal('fetch', async () => new Response(null, { status: 409 }));
@@ -853,6 +952,13 @@ describe('social sign-in', () => {
         'location',
       ),
     ).toBe('http://app.test/me?link_error=taken');
+
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 423 }));
+    expect(
+      (await linkCallback(`code=c-1&state=${state}`, flow, 'at')).headers.get(
+        'location',
+      ),
+    ).toBe('http://app.test/me?link_error=held');
 
     verified.claims = null;
     expect(
@@ -1116,6 +1222,28 @@ describe('the visitor address for the edge', () => {
       '/api/v1/auth/signout',
       () => handleSignOut(request('/api/auth/signout', 'bp_refresh=r-1', {})),
     ],
+    [
+      'a password reset request',
+      '/api/v1/users/password-reset/request',
+      () =>
+        handlePasswordResetRequest(
+          request('/api/auth/password-reset/request', '', {
+            email: 'kim@example.com',
+          }),
+        ),
+    ],
+    [
+      'a password reset',
+      '/api/v1/users/password-reset/confirm',
+      () =>
+        handlePasswordResetConfirm(
+          request('/api/auth/password-reset/confirm', '', {
+            email: 'kim@example.com',
+            code: 'AB12CD34',
+            newPassword: 'correct-horse-battery',
+          }),
+        ),
+    ],
     ['a provider sign-in', '/api/v1/auth/oauth/github', () => oauthReturn('')],
     [
       'a provider link',
@@ -1143,6 +1271,7 @@ describe('the visitor address for the edge', () => {
     ],
   ])('goes along with %s', async (name, backendPath, call) => {
     vi.stubEnv('EDGE_CLIENT_SECRET', 's'.repeat(43));
+    vi.stubEnv('PASSWORD_RESET_ENABLED', 'true');
     verified.claims = name === 'a refresh' ? null : member;
     verified.fresh = member;
     const fetch = vi.fn(async (_url: string | URL, _init?: RequestInit) =>

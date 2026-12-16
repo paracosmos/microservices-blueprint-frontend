@@ -26,6 +26,30 @@ export const newPasswordSchema = z
   .min(PASSWORD_MIN_LENGTH, PASSWORD_LENGTH_MESSAGE)
   .max(PASSWORD_MAX_LENGTH, PASSWORD_LENGTH_MESSAGE);
 
+/**
+ * A code from a password reset mail, as typed: spaces, hyphens and case do not matter. Crockford
+ * Base32; the length is a setting of the backends.
+ */
+export const resetCodeSchema = z
+  .string()
+  .transform((typed) => typed.replace(/[\s-]/g, '').toUpperCase())
+  .pipe(
+    z
+      .string()
+      .regex(/^[0-9A-HJKMNP-TV-Z]{6,32}$/, '메일로 받은 코드를 확인해 주세요.'),
+  );
+
+/** Body of POST /api/v1/users/password-reset/request on both backends. */
+export const passwordResetRequestSchema = signInSchema.pick({ email: true });
+export type PasswordResetRequest = z.infer<typeof passwordResetRequestSchema>;
+
+/** Body of POST /api/v1/users/password-reset/confirm on both backends. */
+export const passwordResetConfirmSchema = passwordResetRequestSchema.extend({
+  code: resetCodeSchema,
+  newPassword: newPasswordSchema,
+});
+export type PasswordResetConfirm = z.infer<typeof passwordResetConfirmSchema>;
+
 /** Most terms ids the backends take in one sign-up. */
 const AGREED_TERMS_MAX = 16;
 

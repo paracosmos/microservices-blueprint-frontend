@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   isMfaExpired,
   mfaErrorMessage,
+  passwordResetErrorMessage,
   postMfaCode,
+  postPasswordResetConfirm,
+  postPasswordResetRequest,
   postSignIn,
   postSignUp,
   safeNextPath,
@@ -23,6 +26,52 @@ describe('safeNextPath', () => {
     expect(safeNextPath('/\n/evil.test')).toBe('/');
     expect(safeNextPath('/a\\b')).toBe('/');
     expect(safeNextPath(null, '/home')).toBe('/home');
+  });
+});
+
+describe('password reset', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('sends each step to its BFF route', async () => {
+    const fetch = vi.fn(
+      async (_path: string, _init?: RequestInit) =>
+        new Response(null, { status: 204 }),
+    );
+    vi.stubGlobal('fetch', fetch);
+    const confirm = {
+      email: 'kim@example.com',
+      code: 'AB12CD34',
+      newPassword: 'correct-horse-battery',
+    };
+
+    await postPasswordResetRequest({ email: confirm.email });
+    await postPasswordResetConfirm(confirm);
+
+    expect(
+      fetch.mock.calls.map(([path, init]) => [
+        path,
+        JSON.parse(String(init?.body)),
+      ]),
+    ).toEqual([
+      ['/api/auth/password-reset/request', { email: confirm.email }],
+      ['/api/auth/password-reset/confirm', confirm],
+    ]);
+  });
+
+  it.each([
+    ['invalid_code', '코드가 올바르지 않거나 만료되었습니다.'],
+    ['conflict', '다른 요청을 처리하고 있습니다.'],
+    ['too_many_requests', '요청이 너무 많습니다.'],
+    ['invalid_request', '입력한 내용을 확인해 주세요.'],
+    ['forbidden_origin', '지금은 처리할 수 없습니다.'],
+  ])('explains %s', async (error, message) => {
+    vi.stubGlobal('fetch', async () =>
+      Response.json({ error }, { status: 400 }),
+    );
+    const failure = await postPasswordResetRequest({ email: 'a@b.c' }).catch(
+      (reason: unknown) => reason,
+    );
+    expect(passwordResetErrorMessage(failure)).toContain(message);
   });
 });
 

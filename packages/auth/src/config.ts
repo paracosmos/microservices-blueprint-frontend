@@ -76,6 +76,10 @@ const positiveNumber = (value: string | undefined, fallback: number) => {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 };
 
+/** `PASSWORD_RESET_ENABLED=true` opens the password reset page, its link and its routes. */
+export const passwordResetEnabled = (env: Env = process.env): boolean =>
+  env.PASSWORD_RESET_ENABLED?.trim() === 'true';
+
 /** Reads the auth settings; throws when a required one is unset, as the token checks have no defaults. */
 export const loadAuthConfig = (env: Env = process.env): AuthConfig => {
   const apiBaseUrl = withoutTrailingSlashes(required(env, 'API_BASE_URL'));
