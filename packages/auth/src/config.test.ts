@@ -71,6 +71,16 @@ describe('loadAuthConfig', () => {
     ).toBe('x-forwarded-for');
   });
 
+  it.each(['x-real-ip,x-forwarded-for', 'x-real-ip:', 'x real ip'])(
+    'refuses %j as CLIENT_IP_HEADER',
+    (value) => {
+      const env = { ...tokenEnv, API_BASE_URL: 'http://edge.test' };
+      expect(() => loadAuthConfig({ ...env, CLIENT_IP_HEADER: value })).toThrow(
+        'CLIENT_IP_HEADER must be one header name',
+      );
+    },
+  );
+
   it('falls back to the default timeout for an unusable value', () => {
     const env = { ...tokenEnv, API_BASE_URL: 'http://edge.test' };
     expect(

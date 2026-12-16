@@ -61,6 +61,14 @@ const edgeSecret = (value: string | undefined): string | undefined => {
   return trimmed;
 };
 
+const headerName = (value: string | undefined, fallback: string) => {
+  const name = value?.trim() || fallback;
+  if (!/^[\w-]+$/.test(name)) {
+    throw new Error('CLIENT_IP_HEADER must be one header name');
+  }
+  return name;
+};
+
 const positiveNumber = (value: string | undefined, fallback: number) => {
   const parsed = Number(value ?? fallback);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
@@ -81,6 +89,6 @@ export const loadAuthConfig = (env: Env = process.env): AuthConfig => {
     secureCookies: env.NODE_ENV === 'production',
     publicOrigin: origin(env.AUTH_PUBLIC_ORIGIN),
     edgeClientSecret: edgeSecret(env.EDGE_CLIENT_SECRET),
-    clientIpHeader: env.CLIENT_IP_HEADER?.trim() || 'x-real-ip',
+    clientIpHeader: headerName(env.CLIENT_IP_HEADER, 'x-real-ip'),
   };
 };
