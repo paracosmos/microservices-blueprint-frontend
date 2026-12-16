@@ -83,6 +83,7 @@ export const oauthLink = async (
   provider: string,
   code: string,
   codeVerifier: string,
+  redirectUri: string,
   accessToken: string,
 ): Promise<void> => {
   const path = `/api/v1/auth/oauth/${provider}/link`;
@@ -90,7 +91,7 @@ export const oauthLink = async (
     config,
     incoming,
     path,
-    { code, codeVerifier },
+    { code, codeVerifier, redirectUri },
     accessToken,
   );
   if (!response.ok) {
@@ -155,10 +156,15 @@ export function oauthSignIn(
   provider: string,
   code: string,
   codeVerifier: string,
+  redirectUri: string,
 ) {
+  // The backend may allow several redirect URIs (one per site): name the one
+  // the authorization request used, which the token exchange must repeat
+  // (RFC 6749 section 4.1.3).
   return requestTokens(config, incoming, `/api/v1/auth/oauth/${provider}`, {
     code,
     codeVerifier,
+    redirectUri,
   });
 }
 

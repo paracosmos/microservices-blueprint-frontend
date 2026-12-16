@@ -79,8 +79,8 @@ describe('every backend call', () => {
   const calls: [string, (c: typeof config) => Promise<unknown>][] = [
     ['signIn', (c) => signIn(c, incoming, credentials)],
     ['verifyMfa', (c) => verifyMfa(c, incoming, 'm', '123456')],
-    ['oauthSignIn', (c) => oauthSignIn(c, incoming, 'google', 'c', 'v')],
-    ['oauthLink', (c) => oauthLink(c, incoming, 'google', 'c', 'v', 'a')],
+    ['oauthSignIn', (c) => oauthSignIn(c, incoming, 'google', 'c', 'v', 'r')],
+    ['oauthLink', (c) => oauthLink(c, incoming, 'google', 'c', 'v', 'r', 'a')],
     ['refreshTokens', (c) => refreshTokens(c, incoming, 'r-1')],
     ['signOut', (c) => signOut(c, incoming, 'r-1')],
   ];

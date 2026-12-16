@@ -72,6 +72,7 @@ export default function PrivacyPage() {
           <li>Oracle Cloud(일본 오사카): 백엔드 서버</li>
           <li>Supabase(서울): 데이터베이스와 이미지 저장</li>
           <li>Redis Cloud, CloudAMQP: 세션 등 임시 데이터와 내부 메시지</li>
+          <li>Resend: 비밀번호 재설정 등 안내 메일 발송(이메일 주소)</li>
           <li>Grafana Cloud, Sentry: 접속 기록, 성능 지표, 오류 기록</li>
           <li>Google, GitHub: 소셜 로그인을 고른 경우의 본인 확인</li>
         </ul>
