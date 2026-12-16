@@ -11,7 +11,7 @@ the same API and token settings, so switching backends changes only
 
 | Path                    | What                                                                    |
 | ----------------------- | ----------------------------------------------------------------------- |
-| `apps/web`              | member app: home, sign-in, sign-up, account page                        |
+| `apps/web`              | member app: home, sign-in, sign-up, password reset, account page        |
 | `apps/admin`            | admin app: sidebar dashboard, admin role required                       |
 | `packages/ui`           | shadcn/ui components, theme tokens, shared blocks, Storybook            |
 | `packages/auth`         | BFF auth: sign-in, sign-out, token refresh, JWT verification, API proxy |
@@ -77,6 +77,7 @@ To run the end-to-end tests against a real backend instead, set
 | `AUTH_GITHUB_CLIENT_ID`   | none (off)                              | user app: GitHub OAuth app client ID, shows GitHub sign-in      |
 | `AUTH_PUBLIC_ORIGIN`      | the request's origin                    | user app: origin registered with the OAuth providers            |
 | `WEB_PUSH_PUBLIC_KEY`     | none (off)                              | user app: the backend's VAPID public key, shows notifications   |
+| `PASSWORD_RESET_ENABLED`  | off                                     | user app: only `true` opens the password reset by mail          |
 | `EDGE_CLIENT_SECRET`      | none (off)                              | the edge's secret, so its rate limits count per visitor         |
 | `CLIENT_IP_HEADER`        | `x-real-ip`                             | request header with the visitor's address, set by your proxy    |
 
@@ -118,6 +119,15 @@ of that version; without published terms it links the policy pages instead.
 `POST /api/auth/signup` creates the account and signs it in with the same
 credentials. If only the second step fails, it answers 201 with
 `{"signedIn": false}` and the page sends the member to sign-in.
+
+With `PASSWORD_RESET_ENABLED=true` the sign-in page links `/password-reset`: the
+member asks for a code by mail, then sets a new password with it and signs in.
+`POST /api/auth/password-reset/request` and `/confirm` pass the two steps on and
+set no cookie. The page says the same whether the address has an account or not.
+For 20 minutes after a reset the backend refuses new ways to sign in (423), and
+`/me` says so. Turn the switch on only after the backend serves both paths and
+its mail arrives, and with `EDGE_CLIENT_SECRET` set: without it all visitors
+share one rate limit.
 
 The edge limits sign-in, sign-up, recovery and search per client address, but
 every call from this server comes from the server's own address. With

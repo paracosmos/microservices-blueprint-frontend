@@ -147,6 +147,26 @@ const signUp = async (request, response) => {
   return send(response, 201, { id, email: body.email, nickname });
 };
 
+// Codes the mock takes in a password reset. The right one leaves the password as it is, for the tests after it.
+const RESET_CODE = 'AB12CD34';
+const RESET_STATUS = new Map([
+  [RESET_CODE, 204],
+  ['C0NF11CT', 409],
+  ['T00MANY0', 429],
+]);
+
+const passwordReset = async (request, response, step) => {
+  const body = await readJson(request);
+  if (!body?.email?.includes('@')) return send(response, 400, { status: 400 });
+  if (step === 'request') return send(response, 202);
+  const length = body.newPassword?.length ?? 0;
+  const status =
+    length < PASSWORD_MIN || length > PASSWORD_MAX
+      ? 400
+      : (RESET_STATUS.get(body.code) ?? 400);
+  return send(response, status, status === 204 ? undefined : { status });
+};
+
 const posts = [];
 const comments = new Map();
 // Limits of the Rust board domain.
@@ -382,6 +402,12 @@ const server = createServer(async (request, response) => {
   }
 
   if (route === 'POST /api/v1/users') return signUp(request, response);
+  if (route === 'POST /api/v1/users/password-reset/request') {
+    return passwordReset(request, response, 'request');
+  }
+  if (route === 'POST /api/v1/users/password-reset/confirm') {
+    return passwordReset(request, response, 'confirm');
+  }
   if (route === 'GET /api/v1/terms') return send(response, 200, terms);
 
   if (route === 'GET /api/v1/users/me') {

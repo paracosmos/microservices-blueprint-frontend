@@ -193,3 +193,30 @@ test('sign-in confirms an account that was just created', async ({ page }) => {
     '가입되었습니다. 로그인해 주세요.',
   );
 });
+
+test('a member resets a forgotten password from the sign-in page', async ({
+  page,
+}) => {
+  test.skip(!!process.env.E2E_API_BASE_URL, 'needs the code of the mock');
+  await page.goto('/signin');
+  await page.getByRole('link', { name: '비밀번호를 잊으셨나요?' }).click();
+  await expect(page).toHaveURL(/\/password-reset$/);
+  await page.getByLabel('이메일').fill(email);
+  await page.getByRole('button', { name: '코드 받기' }).click();
+
+  const change = page.getByRole('button', { name: '비밀번호 바꾸기' });
+  await page.getByLabel('코드', { exact: true }).fill('ZZZZ-ZZZZ');
+  await page.getByLabel('새 비밀번호', { exact: true }).fill(password);
+  await page.getByLabel('새 비밀번호 확인').fill(password);
+  await change.click();
+  await expect(
+    page.getByText(/코드가 올바르지 않거나 만료되었습니다/),
+  ).toBeVisible();
+
+  await page.getByLabel('코드', { exact: true }).fill('ab12-cd34');
+  await change.click();
+  await expect(page).toHaveURL(/\/signin\?reset=1$/);
+  await expect(page.getByRole('status')).toHaveText(
+    '비밀번호를 바꿨습니다. 새 비밀번호로 로그인해 주세요.',
+  );
+});

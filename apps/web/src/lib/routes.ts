@@ -3,6 +3,11 @@ export const NEW_POST_PATH = '/posts/new';
 /** Where a member lands without a `next`. */
 export const ACCOUNT_PATH = '/me';
 
+export const SIGN_IN_PATH = '/signin';
+export const PASSWORD_RESET_PATH = '/password-reset';
+/** Sign-in page that confirms a password reset. */
+export const PASSWORD_CHANGED_PATH = `${SIGN_IN_PATH}?reset=1`;
+
 /** Sign-in page that returns to the given path afterwards. */
 export const signInHref = (next: string) =>
   `/signin?next=${encodeURIComponent(next)}`;

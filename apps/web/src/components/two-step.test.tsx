@@ -85,7 +85,24 @@ describe('TwoStep', () => {
     expect(screen.getByRole('button', { name: '해제' })).toBeInTheDocument();
   });
 
-  it('reports a wrong first code', async () => {
+  it.each([
+    [423, '비밀번호를 재설정한 직후에는'],
+    [503, '설정을 시작하지 못했습니다.'],
+  ])('explains a setup refused with %i', async (status, message) => {
+    vi.stubGlobal('fetch', async (url: string) =>
+      url.endsWith('/totp/setup')
+        ? new Response(null, { status })
+        : methods(false),
+    );
+    render(<TwoStep />, { wrapper });
+    fireEvent.click(await screen.findByRole('button', { name: '설정' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+  });
+
+  it.each([
+    [403, '틀렸거나 이미 사용되었습니다'],
+    [423, '비밀번호를 재설정한 직후에는'],
+  ])('explains a first code refused with %i', async (status, message) => {
     vi.stubGlobal('fetch', async (url: string) => {
       if (url.endsWith('/totp/setup')) {
         return Response.json({
@@ -95,7 +112,7 @@ describe('TwoStep', () => {
         });
       }
       if (url.endsWith('/totp/activate')) {
-        return new Response(null, { status: 403 });
+        return new Response(null, { status });
       }
       return methods(false);
     });
@@ -105,9 +122,7 @@ describe('TwoStep', () => {
       target: { value: '000000' },
     });
     fireEvent.click(screen.getByRole('button', { name: '사용' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      '틀렸거나 이미 사용되었습니다',
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
   });
 
   it('turns off only with a fresh code', async () => {

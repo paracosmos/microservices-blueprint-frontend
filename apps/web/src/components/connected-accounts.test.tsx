@@ -68,16 +68,17 @@ describe('ConnectedAccounts', () => {
     );
   });
 
-  it('reports a provider account that belongs to someone else', async () => {
+  it.each([
+    ['taken', '다른 회원에게 이미 연결되어'],
+    ['held', '비밀번호를 재설정한 직후에는'],
+  ])('explains a link refused as %s', async (linkError, message) => {
     vi.stubGlobal('fetch', async () =>
       Response.json({ password: true, providers: [] }),
     );
-    render(<ConnectedAccounts providers={providers} linkError="taken" />, {
+    render(<ConnectedAccounts providers={providers} linkError={linkError} />, {
       wrapper,
     });
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      '다른 회원에게 이미 연결되어',
-    );
+    expect(await screen.findByRole('status')).toHaveTextContent(message);
   });
 
   it('asks for a one-time code before disconnecting when two-step sign-in is on', async () => {
