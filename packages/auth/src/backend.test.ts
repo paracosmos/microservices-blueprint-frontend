@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { BackendError, signIn, signOut } from './backend';
+import {
+  BackendError,
+  fetchTermsInEffect,
+  signIn,
+  signOut,
+  signUp,
+} from './backend';
 import { loadAuthConfig } from './config';
 
 const config = loadAuthConfig({
@@ -42,6 +48,65 @@ describe('signIn', () => {
     await expect(signIn(config, credentials)).rejects.toBeInstanceOf(
       BackendError,
     );
+  });
+});
+
+describe('signUp', () => {
+  const values = { ...credentials, nickname: 'kim', agreedTermsIds: ['t-1'] };
+
+  it('posts the account and does not read the answer', async () => {
+    const fetch = vi.fn(async () => new Response('not json', { status: 201 }));
+    vi.stubGlobal('fetch', fetch);
+    await expect(signUp(config, values)).resolves.toBeUndefined();
+    expect(fetch).toHaveBeenCalledWith(
+      'http://edge.test/api/v1/users',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify(values),
+      }),
+    );
+  });
+
+  it.each([400, 409, 429])('reports a %i with its status', async (status) => {
+    vi.stubGlobal('fetch', async () => new Response(null, { status }));
+    await expect(signUp(config, values)).rejects.toMatchObject({
+      name: 'BackendError',
+      status,
+    });
+  });
+});
+
+describe('fetchTermsInEffect', () => {
+  const terms = {
+    id: 't-1',
+    kind: 'TOS',
+    version: '2026-12',
+    title: '이용약관',
+    content: '본문',
+    contentUrl: null,
+    required: true,
+    effectiveAt: '2026-12-01T00:00:00Z',
+  };
+
+  it('returns the versions in effect, which may be none', async () => {
+    const fetch = vi.fn(async () => Response.json([terms]));
+    vi.stubGlobal('fetch', fetch);
+    await expect(fetchTermsInEffect(config)).resolves.toEqual([terms]);
+    expect(fetch).toHaveBeenCalledWith(
+      'http://edge.test/api/v1/terms',
+      expect.anything(),
+    );
+    vi.stubGlobal('fetch', async () => Response.json([]));
+    await expect(fetchTermsInEffect(config)).resolves.toEqual([]);
+  });
+
+  it('fails on an error and on an unknown shape', async () => {
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 503 }));
+    await expect(fetchTermsInEffect(config)).rejects.toBeInstanceOf(
+      BackendError,
+    );
+    vi.stubGlobal('fetch', async () => Response.json([{ id: 't-1' }]));
+    await expect(fetchTermsInEffect(config)).rejects.toThrow();
   });
 });
 

@@ -5,7 +5,9 @@ import {
   mfaErrorMessage,
   postMfaCode,
   postSignIn,
+  postSignUp,
   safeNextPath,
+  signUpErrorMessage,
 } from './client';
 
 describe('safeNextPath', () => {
@@ -48,5 +50,37 @@ describe('postSignIn and postMfaCode', () => {
       '로그인 시간이 만료되었습니다. 다시 로그인해 주세요.',
     );
     expect(mfaErrorMessage(new Error('x'))).toContain('로그인할 수 없습니다');
+  });
+});
+
+describe('postSignUp', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const values = {
+    email: 'lee@example.com',
+    password: 'correct-horse-battery',
+    nickname: 'lee',
+    agreedTermsIds: [],
+  };
+
+  it('tells a signed-in account from one that still has to sign in', async () => {
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 204 }));
+    expect(await postSignUp(values)).toEqual({ signedIn: true });
+    vi.stubGlobal('fetch', async () =>
+      Response.json({ signedIn: false }, { status: 201 }),
+    );
+    expect(await postSignUp(values)).toEqual({ signedIn: false });
+  });
+
+  it.each([
+    [409, 'email_taken', '이미 가입된 이메일입니다.'],
+    [400, 'invalid_request', '입력한 내용을 확인해 주세요.'],
+    [429, 'too_many_requests', '가입 요청이 많습니다.'],
+    [502, 'backend_unavailable', '지금은 가입할 수 없습니다.'],
+    [403, 'forbidden_origin', '지금은 가입할 수 없습니다.'],
+  ])('explains a %i %s', async (status, error, message) => {
+    vi.stubGlobal('fetch', async () => Response.json({ error }, { status }));
+    const failure = await postSignUp(values).catch((e: unknown) => e);
+    expect(signUpErrorMessage(failure)).toContain(message);
   });
 });

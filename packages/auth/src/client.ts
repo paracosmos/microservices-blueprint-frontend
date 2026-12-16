@@ -1,4 +1,4 @@
-import type { SignIn } from '@blueprint/schema';
+import type { SignIn, SignUp } from '@blueprint/schema';
 
 export class SignInError extends Error {
   constructor(readonly code: string) {
@@ -39,6 +39,32 @@ export async function postSignIn(values: SignIn): Promise<SignInResult> {
 /** Finishes a sign-in that waits for a one-time code from an authenticator app, or a recovery code. */
 export async function postMfaCode(code: string): Promise<void> {
   await postJson('/api/auth/mfa', { code });
+}
+
+export interface SignUpResult {
+  /** False when the account was created but the member still has to sign in. */
+  signedIn: boolean;
+}
+
+/** Creates a local account and, as a rule, signs it in. */
+export async function postSignUp(values: SignUp): Promise<SignUpResult> {
+  const response = await postJson('/api/auth/signup', values);
+  return { signedIn: response.status === 204 };
+}
+
+const SIGN_UP_ERRORS: Record<string, string> = {
+  email_taken:
+    '이미 가입된 이메일입니다. 로그인하거나 다른 이메일을 입력해 주세요. 탈퇴한 계정의 이메일은 30일 동안 다시 쓸 수 없습니다.',
+  invalid_request:
+    '입력한 내용을 확인해 주세요. 약관이 바뀌었을 수 있으니 문제가 계속되면 새로고침해 주세요.',
+  too_many_requests: '가입 요청이 많습니다. 1분 뒤 다시 시도해 주세요.',
+};
+
+export function signUpErrorMessage(error: unknown): string {
+  return (
+    (error instanceof SignInError ? SIGN_UP_ERRORS[error.code] : undefined) ??
+    '지금은 가입할 수 없습니다. 잠시 후 다시 시도해 주세요.'
+  );
 }
 
 export async function postSignOut(): Promise<void> {

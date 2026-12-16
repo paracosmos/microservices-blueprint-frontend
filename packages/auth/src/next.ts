@@ -3,6 +3,7 @@ import 'server-only';
 import {
   isOneTimeCode,
   signInSchema,
+  signUpSchema,
   type SessionClaims,
 } from '@blueprint/schema';
 import { cookies } from 'next/headers';
@@ -18,6 +19,7 @@ import {
   refreshTokens,
   signIn,
   signOut,
+  signUp,
   verifyMfa,
   type MfaPending,
 } from './backend';
@@ -155,6 +157,53 @@ export async function handleSignIn(
     }
     console.error('sign-in failed', error);
     return NextResponse.json({ error: 'backend_unavailable' }, { status: 502 });
+  }
+}
+
+/** Backend answers to a sign-up the form can explain. */
+const SIGN_UP_ERRORS: Partial<Record<number, string>> = {
+  400: 'invalid_request',
+  409: 'email_taken',
+  429: 'too_many_requests',
+};
+
+/** POST /api/auth/signup: creates the account, then signs it in. 201 means it exists but must sign in itself. */
+export async function handleSignUp(
+  request: NextRequest,
+): Promise<NextResponse> {
+  if (!isSameOrigin(request)) {
+    return forbiddenOrigin();
+  }
+  const values = signUpSchema.safeParse(await request.json().catch(() => null));
+  if (!values.success) {
+    return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
+  }
+  const config = loadAuthConfig();
+  try {
+    await signUp(config, values.data);
+  } catch (error) {
+    const status = error instanceof BackendError ? error.status : 0;
+    const code = SIGN_UP_ERRORS[status];
+    if (code) {
+      return NextResponse.json({ error: code }, { status });
+    }
+    console.error('sign-up failed', error);
+    return NextResponse.json({ error: 'backend_unavailable' }, { status: 502 });
+  }
+  const { email, password } = values.data;
+  try {
+    const tokens = await signIn(config, { email, password });
+    return setCookies(
+      new NextResponse(null, { status: 204 }),
+      sessionCookies(config, tokens),
+    );
+  } catch (error) {
+    // An MFA answer carries a token, so only the message is logged.
+    console.error(
+      'sign-in after sign-up failed',
+      error instanceof Error ? error.message : error,
+    );
+    return NextResponse.json({ signedIn: false }, { status: 201 });
   }
 }
 
