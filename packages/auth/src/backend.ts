@@ -1,6 +1,8 @@
 import {
   termsListSchema,
   tokenResponseSchema,
+  type PasswordResetConfirm,
+  type PasswordResetRequest,
   type SignIn,
   type SignUp,
   type Terms,
@@ -94,6 +96,36 @@ export const signUp = async (
     );
   }
 };
+
+const postPasswordReset = async (
+  config: AuthConfig,
+  incoming: Headers,
+  step: 'request' | 'confirm',
+  body: unknown,
+): Promise<void> => {
+  const path = `/api/v1/users/password-reset/${step}`;
+  const response = await post(config, incoming, path, body);
+  if (!response.ok) {
+    throw new BackendError(
+      response.status,
+      `POST ${path} returned ${response.status}`,
+    );
+  }
+};
+
+/** Asks for a reset code by mail; the backend answers the same whether the account exists or not. */
+export const requestPasswordReset = (
+  config: AuthConfig,
+  incoming: Headers,
+  values: PasswordResetRequest,
+) => postPasswordReset(config, incoming, 'request', values);
+
+/** Sets a new password with the mailed code; the backend ends every session of the member. */
+export const confirmPasswordReset = (
+  config: AuthConfig,
+  incoming: Headers,
+  values: PasswordResetConfirm,
+) => postPasswordReset(config, incoming, 'confirm', values);
 
 /** The terms a new member is asked to agree to. */
 export const fetchTermsInEffect = async (

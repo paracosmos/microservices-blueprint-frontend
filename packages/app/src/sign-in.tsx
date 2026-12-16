@@ -21,7 +21,7 @@ import {
 
 interface SignInProps extends Pick<
   SignInFormProps,
-  'title' | 'description' | 'defaultEmail'
+  'title' | 'description' | 'defaultEmail' | 'passwordHint'
 > {
   /** Where to go after sign-in when the URL has no safe `next`. */
   fallbackPath?: string;

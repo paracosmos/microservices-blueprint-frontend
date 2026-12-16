@@ -5,6 +5,7 @@ export const proxy = createAuthProxy({
     '/',
     '/signin',
     '/signup',
+    '/password-reset',
     '/privacy',
     '/terms',
     '/api/auth/*',

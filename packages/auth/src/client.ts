@@ -1,4 +1,9 @@
-import type { SignIn, SignUp } from '@blueprint/schema';
+import type {
+  PasswordResetConfirm,
+  PasswordResetRequest,
+  SignIn,
+  SignUp,
+} from '@blueprint/schema';
 
 export class SignInError extends Error {
   constructor(readonly code: string) {
@@ -64,6 +69,37 @@ export function signUpErrorMessage(error: unknown): string {
   return (
     (error instanceof SignInError ? SIGN_UP_ERRORS[error.code] : undefined) ??
     '지금은 가입할 수 없습니다. 잠시 후 다시 시도해 주세요.'
+  );
+}
+
+/** Asks for a password reset code by mail. */
+export async function postPasswordResetRequest(
+  values: PasswordResetRequest,
+): Promise<void> {
+  await postJson('/api/auth/password-reset/request', values);
+}
+
+/** Sets a new password with the code from the mail. */
+export async function postPasswordResetConfirm(
+  values: PasswordResetConfirm,
+): Promise<void> {
+  await postJson('/api/auth/password-reset/confirm', values);
+}
+
+const PASSWORD_RESET_ERRORS: Record<string, string> = {
+  invalid_code:
+    '코드가 올바르지 않거나 만료되었습니다. 여러 번 틀렸다면 10분 뒤에 새 코드를 받을 수 있습니다.',
+  conflict:
+    '다른 요청을 처리하고 있습니다. 잠시 후 코드를 다시 받아 시도해 주세요.',
+  too_many_requests: '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.',
+  invalid_request: '입력한 내용을 확인해 주세요.',
+};
+
+export function passwordResetErrorMessage(error: unknown): string {
+  return (
+    (error instanceof SignInError
+      ? PASSWORD_RESET_ERRORS[error.code]
+      : undefined) ?? '지금은 처리할 수 없습니다. 잠시 후 다시 시도해 주세요.'
   );
 }
 
