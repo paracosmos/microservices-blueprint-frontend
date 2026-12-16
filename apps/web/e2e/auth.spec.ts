@@ -94,6 +94,8 @@ test('pages carry a nonce CSP and run without violations', async ({ page }) => {
       violations.push(message.text());
     }
   });
+  await page.goto('/signup');
+  await expect(page.getByRole('button', { name: '가입하기' })).toBeVisible();
   const response = await page.goto('/signin');
   expect(response?.headers()['content-security-policy']).toMatch(
     /script-src 'self' 'nonce-/,
@@ -119,4 +121,75 @@ test('the service worker script is served without a session and never cached', a
   expect(response.status()).toBe(200);
   expect(response.headers()['cache-control']).toContain('no-cache');
   expect(await response.text()).toContain("addEventListener('push'");
+});
+
+// Members outlive a run on the backend, so each sign-up takes a new address.
+const newEmail = () => `e2e-${crypto.randomUUID()}@example.com`;
+
+async function fillSignUp(page: Page, address: string) {
+  await page.getByLabel('이메일', { exact: true }).fill(address);
+  await page.getByLabel('비밀번호', { exact: true }).fill(password);
+  await page.getByLabel('닉네임', { exact: true }).fill('새 회원');
+}
+
+async function agreeToAll(page: Page) {
+  const all = page.getByRole('checkbox', { name: '전체 동의' });
+  const single = page.getByRole('checkbox');
+  if (await all.count()) {
+    await all.check();
+  } else if (await single.count()) {
+    await single.check();
+  }
+}
+
+test('a visitor signs up from the sign-in page and can sign in again', async ({
+  page,
+}) => {
+  const address = newEmail();
+  await page.goto('/signin');
+  await page.getByRole('link', { name: '회원가입' }).click();
+  await expect(page).toHaveURL(/\/signup\?next=%2Fme$/);
+  await fillSignUp(page, address);
+  await agreeToAll(page);
+  await page.getByRole('button', { name: '가입하기' }).click();
+  await expect(page).toHaveURL(/\/me$/);
+  await expect(page.getByTestId('nickname')).toContainText('새 회원');
+
+  await page.getByRole('button', { name: '로그아웃' }).click();
+  await expect(page).toHaveURL(/\/signin$/);
+  await page.getByLabel('이메일').fill(address);
+  await page.getByLabel('비밀번호').fill(password);
+  await page.getByRole('button', { name: '로그인' }).click();
+  await expect(page).toHaveURL(/\/me$/);
+});
+
+test('sign-up refuses an email that has an account', async ({ page }) => {
+  await page.goto('/signup');
+  await fillSignUp(page, email);
+  await agreeToAll(page);
+  await page.getByRole('button', { name: '가입하기' }).click();
+  await expect(page.getByText(/이미 가입된 이메일입니다/)).toBeVisible();
+  await expect(page).toHaveURL(/\/signup$/);
+});
+
+test('sign-up needs the required terms', async ({ page }) => {
+  test.skip(!!process.env.E2E_API_BASE_URL, 'needs the terms of the mock');
+  await page.goto('/signup');
+  await fillSignUp(page, newEmail());
+  await page.getByRole('button', { name: '가입하기' }).click();
+  await expect(page.getByText('필수 약관에 모두 동의해 주세요.')).toBeVisible();
+  await expect(page).toHaveURL(/\/signup$/);
+});
+
+test('a signed-in member skips the sign-up page', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/signup');
+  await expect(page).toHaveURL(/\/me$/);
+});
+
+test('sign-in confirms an account that was just created', async ({ page }) => {
+  await page.goto('/signin?joined=1');
+  await expect(page.getByRole('status')).toHaveText(
+    '가입되었습니다. 로그인해 주세요.',
+  );
 });

@@ -11,7 +11,7 @@ the same API and token settings, so switching backends changes only
 
 | Path                    | What                                                                    |
 | ----------------------- | ----------------------------------------------------------------------- |
-| `apps/web`              | member app: home, sign-in, account page                                 |
+| `apps/web`              | member app: home, sign-in, sign-up, account page                        |
 | `apps/admin`            | admin app: sidebar dashboard, admin role required                       |
 | `packages/ui`           | shadcn/ui components, theme tokens, shared blocks, Storybook            |
 | `packages/auth`         | BFF auth: sign-in, sign-out, token refresh, JWT verification, API proxy |
@@ -70,6 +70,8 @@ To run the end-to-end tests against a real backend instead, set
 | `AUTH_SIGNIN_PATH`        | `/api/v1/auth/signin`                   | backend sign-in endpoint                                        |
 | `AUTH_REFRESH_PATH`       | `/api/v1/auth/refresh`                  | backend refresh endpoint                                        |
 | `AUTH_SIGNOUT_PATH`       | `/api/v1/auth/signout`                  | backend endpoint that revokes a refresh token                   |
+| `AUTH_SIGNUP_PATH`        | `/api/v1/users`                         | user app: backend sign-up endpoint                              |
+| `AUTH_TERMS_PATH`         | `/api/v1/terms`                         | user app: backend endpoint of the terms in effect               |
 | `AUTH_BACKEND_TIMEOUT_MS` | `10000`                                 | limit for one backend call, so a stopped backend fails fast     |
 | `AUTH_GOOGLE_CLIENT_ID`   | none (off)                              | user app: Google OAuth client ID, shows Google sign-in          |
 | `AUTH_GITHUB_CLIENT_ID`   | none (off)                              | user app: GitHub OAuth app client ID, shows GitHub sign-in      |
@@ -107,6 +109,13 @@ backend-for-frontend (BFF):
    State-changing requests must carry this site's `Origin`.
 4. `POST /api/auth/signout` revokes the refresh token on the backend and
    clears the cookies.
+
+The user app also has `/signup` for a password account. The page reads the
+terms in effect from the backend and asks for agreement to each, with the text
+of that version; without published terms it links the policy pages instead.
+`POST /api/auth/signup` creates the account and signs it in with the same
+credentials. If only the second step fails, it answers 201 with
+`{"signedIn": false}` and the page sends the member to sign-in.
 
 The proxy also sets the security headers of the
 [OWASP HTTP Headers Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html)

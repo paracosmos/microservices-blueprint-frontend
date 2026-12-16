@@ -1,7 +1,15 @@
 import { createAuthProxy } from '@blueprint/auth/next';
 
 export const proxy = createAuthProxy({
-  publicPaths: ['/', '/signin', '/privacy', '/terms', '/api/auth/*', '/sw.js'],
+  publicPaths: [
+    '/',
+    '/signin',
+    '/signup',
+    '/privacy',
+    '/terms',
+    '/api/auth/*',
+    '/sw.js',
+  ],
   // Reading the board needs no account; writing does, and the backend checks it again.
   publicReadPaths: [
     '/posts',
