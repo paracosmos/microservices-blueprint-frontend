@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { signInSchema, tokenResponseSchema } from './auth';
+import { signInSchema, signUpSchema, tokenResponseSchema } from './auth';
 
 describe('signInSchema', () => {
   it('accepts a valid email and password', () => {
@@ -26,6 +26,46 @@ describe('signInSchema', () => {
       'email',
       'password',
     ]);
+  });
+});
+
+describe('signUpSchema', () => {
+  const values = {
+    email: 'lee@example.com',
+    password: 'correct-horse-battery',
+    nickname: ' lee ',
+    agreedTermsIds: ['t-1'],
+  };
+  const accepts = (change: object) =>
+    signUpSchema.safeParse({ ...values, ...change }).success;
+
+  it('trims the nickname and keeps the rest', () => {
+    expect(signUpSchema.parse(values)).toEqual({ ...values, nickname: 'lee' });
+  });
+
+  it.each([
+    [14, false],
+    [15, true],
+    [128, true],
+    [129, false],
+  ])('takes a password of %i characters: %s', (length, expected) => {
+    expect(accepts({ password: 'a'.repeat(length) })).toBe(expected);
+    // The Rust backend counts characters, not UTF-16 units.
+    expect(accepts({ password: '😀'.repeat(length) })).toBe(expected);
+  });
+
+  it.each([
+    ['   ', false],
+    ['가'.repeat(50), true],
+    ['가'.repeat(51), false],
+  ])('checks the nickname %j: %s', (nickname, expected) => {
+    expect(accepts({ nickname })).toBe(expected);
+  });
+
+  it('refuses a malformed email and more terms ids than the backends take', () => {
+    expect(accepts({ email: 'lee' })).toBe(false);
+    expect(accepts({ agreedTermsIds: Array(16).fill('t') })).toBe(true);
+    expect(accepts({ agreedTermsIds: Array(17).fill('t') })).toBe(false);
   });
 });
 

@@ -1,6 +1,9 @@
 import {
+  termsListSchema,
   tokenResponseSchema,
   type SignIn,
+  type SignUp,
+  type Terms,
   type TokenResponse,
 } from '@blueprint/schema';
 
@@ -75,6 +78,40 @@ export function signIn(
     ...(linkToken ? { linkToken } : {}),
   });
 }
+
+/** Creates a local account. The 201 body is ignored, so an odd one cannot fail an account that exists. */
+export const signUp = async (
+  config: AuthConfig,
+  incoming: Headers,
+  values: SignUp,
+): Promise<void> => {
+  const response = await post(config, incoming, config.signUpPath, values);
+  if (!response.ok) {
+    throw new BackendError(
+      response.status,
+      `POST ${config.signUpPath} returned ${response.status}`,
+      await errorBody(response),
+    );
+  }
+};
+
+/** The terms a new member is asked to agree to. */
+export const fetchTermsInEffect = async (
+  config: AuthConfig,
+): Promise<Terms[]> => {
+  const response = await fetch(`${config.apiBaseUrl}${config.termsPath}`, {
+    headers: { accept: 'application/json' },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(config.timeoutMs),
+  });
+  if (!response.ok) {
+    throw new BackendError(
+      response.status,
+      `GET ${config.termsPath} returned ${response.status}`,
+    );
+  }
+  return termsListSchema.parse(await response.json());
+};
 
 /** Links the provider account behind the code to the member of `accessToken`. */
 export const oauthLink = async (

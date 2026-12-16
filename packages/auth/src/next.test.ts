@@ -34,6 +34,7 @@ const {
   handleOAuthStart,
   handleSignIn,
   handleSignOut,
+  handleSignUp,
   isPublicPath,
   refreshSessionOnce,
   requireSession,
@@ -310,6 +311,163 @@ describe('createBackendProxy', () => {
     expect((await call()).status).toBe(200);
     expect(fetch).toHaveBeenCalledTimes(1);
   });
+});
+
+describe('handleSignUp', () => {
+  const values = {
+    email: 'lee@example.com',
+    password: 'correct-horse-battery',
+    nickname: 'lee',
+    agreedTermsIds: ['t-1'],
+  };
+  const signUpRequest = (body: unknown, origin = 'http://app.test') =>
+    new NextRequest('http://app.test/api/auth/signup', {
+      method: 'POST',
+      headers: { origin },
+      body: JSON.stringify(body),
+    });
+  const created = () => new Response(null, { status: 201 });
+
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  it('creates the account, signs it in and sets the session cookies', async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(created())
+      .mockResolvedValueOnce(tokenResponse());
+    vi.stubGlobal('fetch', fetch);
+
+    const response = await handleSignUp(signUpRequest(values));
+
+    expect(response.status).toBe(204);
+    expect(response.cookies.get('bp_access')?.value).toBe('fresh');
+    expect(response.cookies.get('bp_refresh')?.value).toBe('n'.repeat(43));
+    expect(fetch).toHaveBeenNthCalledWith(
+      1,
+      'http://edge.test/api/v1/users',
+      expect.objectContaining({ body: JSON.stringify(values) }),
+    );
+    expect(fetch).toHaveBeenNthCalledWith(
+      2,
+      'http://edge.test/api/v1/auth/signin',
+      expect.objectContaining({
+        body: JSON.stringify({
+          email: values.email,
+          password: values.password,
+        }),
+      }),
+    );
+  });
+
+  it('names the visitor to the edge in both calls', async () => {
+    vi.stubEnv('EDGE_CLIENT_SECRET', 's'.repeat(43));
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(created())
+      .mockResolvedValueOnce(tokenResponse());
+    vi.stubGlobal('fetch', fetch);
+    const request = signUpRequest(values);
+    request.headers.set('x-real-ip', '203.0.113.9');
+
+    await handleSignUp(request);
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+    for (const [, init] of fetch.mock.calls) {
+      const sent = new Headers(init.headers);
+      expect(sent.get('x-edge-client-ip')).toBe('203.0.113.9');
+      expect(sent.get('x-edge-client-secret')).toBe('s'.repeat(43));
+    }
+  });
+
+  it('refuses another origin and an invalid body without calling the backend', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+
+    const foreign = await handleSignUp(
+      signUpRequest(values, 'http://evil.test'),
+    );
+    expect(foreign.status).toBe(403);
+    expect(await foreign.json()).toEqual({ error: 'forbidden_origin' });
+
+    const invalid = await handleSignUp(
+      signUpRequest({ ...values, password: 'short' }),
+    );
+    expect(invalid.status).toBe(400);
+    expect(await invalid.json()).toEqual({ error: 'invalid_request' });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [400, 400, 'invalid_request'],
+    [409, 409, 'email_taken'],
+    [429, 429, 'too_many_requests'],
+    [500, 502, 'backend_unavailable'],
+  ])('maps a backend %i to %i %s', async (status, expected, error) => {
+    const fetch = vi.fn(async () =>
+      Response.json({ detail: 'internal wording' }, { status }),
+    );
+    vi.stubGlobal('fetch', fetch);
+
+    const response = await handleSignUp(signUpRequest(values));
+
+    expect(response.status).toBe(expected);
+    expect(await response.json()).toEqual({ error });
+    expect(response.cookies.getAll()).toEqual([]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers 502 when the backend cannot be reached', async () => {
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('fetch failed');
+    });
+    expect((await handleSignUp(signUpRequest(values))).status).toBe(502);
+  });
+
+  it('keeps a one-time code token out of the log', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(created())
+        .mockResolvedValueOnce(
+          Response.json({ mfaToken: 'mfa-token-1' }, { status: 403 }),
+        ),
+    );
+
+    await handleSignUp(signUpRequest(values));
+
+    const logged = vi.mocked(console.error).mock.calls;
+    expect(logged).toHaveLength(1);
+    expect(JSON.stringify(logged)).not.toContain('mfa-token-1');
+  });
+
+  it.each<[string, () => Promise<Response>]>([
+    ['a refusal', async () => new Response(null, { status: 401 })],
+    [
+      'a one-time code request',
+      async () => Response.json({ mfaToken: 'm' }, { status: 403 }),
+    ],
+    ['the edge limit', async () => new Response(null, { status: 429 })],
+    ['a server error', async () => new Response(null, { status: 503 })],
+    ['an unknown shape', async () => Response.json({})],
+    ['a lost connection', () => Promise.reject(new TypeError('fetch failed'))],
+  ])(
+    'keeps the new account when its sign-in meets %s',
+    async (_case, answer) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValueOnce(created()).mockImplementationOnce(answer),
+      );
+
+      const response = await handleSignUp(signUpRequest(values));
+
+      expect(response.status).toBe(201);
+      expect(await response.json()).toEqual({ signedIn: false });
+      expect(response.cookies.getAll()).toEqual([]);
+    },
+  );
 });
 
 describe('handleSignOut', () => {

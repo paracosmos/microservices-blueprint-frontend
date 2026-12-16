@@ -24,8 +24,30 @@ const users = new Map([
   ['kim@example.com', { id: 'u-kim', nickname: 'kim', role: undefined }],
   ['admin@example.com', { id: 'u-admin', nickname: 'admin', role: 'admin' }],
 ]);
-// Test-only credential shared by the mock accounts.
+// Test-only credential of the accounts above; members who sign up bring their own.
 const knownSecret = 'correct-horse-battery';
+const terms = [
+  {
+    id: 'terms-tos-1',
+    kind: 'TOS',
+    version: '1',
+    title: '이용약관',
+    content: '1. 목적\n이 약관은 예제 서비스의 이용 조건을 정합니다.',
+    contentUrl: null,
+    required: true,
+    effectiveAt: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: 'terms-marketing-1',
+    kind: 'MARKETING',
+    version: '1',
+    title: '마케팅 정보 수신',
+    content: '새 소식을 이메일로 보냅니다.',
+    contentUrl: null,
+    required: false,
+    effectiveAt: '2026-01-01T00:00:00Z',
+  },
+];
 const refreshTokens = new Map();
 const pushSubscriptions = new Map();
 
@@ -91,6 +113,38 @@ const memberId = async (request) => {
   } catch {
     return null;
   }
+};
+
+// Limits of the backends' sign-up.
+const PASSWORD_MIN = 15;
+const PASSWORD_MAX = 128;
+const NICKNAME_MAX = 50;
+
+const acceptsTerms = (ids) =>
+  Array.isArray(ids) &&
+  new Set(ids).size === ids.length &&
+  ids.every((id) => terms.some((item) => item.id === id)) &&
+  terms.every((item) => !item.required || ids.includes(item.id));
+
+const signUp = async (request, response) => {
+  const body = await readJson(request);
+  const nickname = text(body?.nickname, NICKNAME_MAX);
+  const length = typeof body?.password === 'string' ? body.password.length : 0;
+  if (
+    !body?.email?.includes('@') ||
+    !nickname ||
+    length < PASSWORD_MIN ||
+    length > PASSWORD_MAX ||
+    !acceptsTerms(body.agreedTermsIds ?? [])
+  ) {
+    return send(response, 400, { title: 'Bad Request', status: 400 });
+  }
+  if (users.has(body.email)) {
+    return send(response, 409, { title: 'Conflict', status: 409 });
+  }
+  const id = randomUUID();
+  users.set(body.email, { id, nickname, secret: body.password });
+  return send(response, 201, { id, email: body.email, nickname });
 };
 
 const posts = [];
@@ -305,7 +359,8 @@ const server = createServer(async (request, response) => {
 
   if (route === 'POST /api/v1/auth/signin') {
     const body = await readJson(request);
-    if (!users.has(body?.email) || body?.password !== knownSecret) {
+    const user = users.get(body?.email);
+    if (!user || body.password !== (user.secret ?? knownSecret)) {
       return send(response, 401, { title: 'Unauthorized', status: 401 });
     }
     return send(response, 200, await issueTokens(body.email));
@@ -325,6 +380,9 @@ const server = createServer(async (request, response) => {
     refreshTokens.delete(body?.refreshToken);
     return send(response, 204);
   }
+
+  if (route === 'POST /api/v1/users') return signUp(request, response);
+  if (route === 'GET /api/v1/terms') return send(response, 200, terms);
 
   if (route === 'GET /api/v1/users/me') {
     const sub = await memberId(request);

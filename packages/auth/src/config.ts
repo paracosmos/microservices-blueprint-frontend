@@ -7,6 +7,8 @@ export interface AuthConfig {
   signInPath: string;
   refreshPath: string;
   signOutPath: string;
+  signUpPath: string;
+  termsPath: string;
   /** Upper bound for one backend call, so a stopped backend fails fast. */
   timeoutMs: number;
   /** Secure, __Host- prefixed cookies; off only outside production. */
@@ -85,6 +87,8 @@ export const loadAuthConfig = (env: Env = process.env): AuthConfig => {
     signInPath: env.AUTH_SIGNIN_PATH ?? '/api/v1/auth/signin',
     refreshPath: env.AUTH_REFRESH_PATH ?? '/api/v1/auth/refresh',
     signOutPath: env.AUTH_SIGNOUT_PATH ?? '/api/v1/auth/signout',
+    signUpPath: env.AUTH_SIGNUP_PATH ?? '/api/v1/users',
+    termsPath: env.AUTH_TERMS_PATH ?? '/api/v1/terms',
     timeoutMs: positiveNumber(env.AUTH_BACKEND_TIMEOUT_MS, DEFAULT_TIMEOUT_MS),
     secureCookies: env.NODE_ENV === 'production',
     publicOrigin: origin(env.AUTH_PUBLIC_ORIGIN),

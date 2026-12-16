@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+import { nicknameSchema } from './user';
+
+/** Lower bound of the backends' password policy, in characters. */
+export const PASSWORD_MIN_LENGTH = 15;
 /** Upper bound of the backends' password policy; longer input can never match. */
 export const PASSWORD_MAX_LENGTH = 128;
 
@@ -13,6 +17,27 @@ export const signInSchema = z.object({
     .max(PASSWORD_MAX_LENGTH, '비밀번호가 너무 깁니다.'),
 });
 export type SignIn = z.infer<typeof signInSchema>;
+
+const PASSWORD_LENGTH_MESSAGE = `비밀번호는 ${PASSWORD_MIN_LENGTH}자 이상 ${PASSWORD_MAX_LENGTH}자 이하여야 합니다.`;
+
+/** A password being set, under the length policy of both backends. */
+export const newPasswordSchema = z
+  .string()
+  .min(PASSWORD_MIN_LENGTH, PASSWORD_LENGTH_MESSAGE)
+  .max(PASSWORD_MAX_LENGTH, PASSWORD_LENGTH_MESSAGE);
+
+/** Most terms ids the backends take in one sign-up. */
+const AGREED_TERMS_MAX = 16;
+
+/** Body of POST /api/v1/users on both backends. */
+export const signUpSchema = z.object({
+  email: z.email('올바른 이메일 주소를 입력해 주세요.'),
+  password: newPasswordSchema,
+  nickname: nicknameSchema,
+  /** Versions from GET /api/v1/terms; every required one must be listed. */
+  agreedTermsIds: z.array(z.string().min(1)).max(AGREED_TERMS_MAX),
+});
+export type SignUp = z.infer<typeof signUpSchema>;
 
 /** Token response of the backends; lifetimes are in seconds. */
 export const tokenResponseSchema = z.object({

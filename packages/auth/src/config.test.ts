@@ -18,8 +18,21 @@ describe('loadAuthConfig', () => {
     expect(config.jwksUrl).toBe('http://localhost:8080/.well-known/jwks.json');
     expect(config.signInPath).toBe('/api/v1/auth/signin');
     expect(config.signOutPath).toBe('/api/v1/auth/signout');
+    expect(config.signUpPath).toBe('/api/v1/users');
+    expect(config.termsPath).toBe('/api/v1/terms');
     expect(config.timeoutMs).toBe(10_000);
     expect(config.secureCookies).toBe(false);
+  });
+
+  it('takes the sign-up and terms paths from the environment', () => {
+    const config = loadAuthConfig({
+      ...tokenEnv,
+      API_BASE_URL: 'http://edge.test',
+      AUTH_SIGNUP_PATH: '/v2/members',
+      AUTH_TERMS_PATH: '/v2/terms',
+    });
+    expect(config.signUpPath).toBe('/v2/members');
+    expect(config.termsPath).toBe('/v2/terms');
   });
 
   it('fails fast without API_BASE_URL', () => {
