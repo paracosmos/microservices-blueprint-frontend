@@ -124,7 +124,12 @@ export async function handleSignIn(
     request.cookies.get(linkCookieName(config))?.value,
   );
   try {
-    const tokens = await signIn(config, credentials.data, pending?.token);
+    const tokens = await signIn(
+      config,
+      request.headers,
+      credentials.data,
+      pending?.token,
+    );
     const linked = tokens.linkedProvider;
     // Spent whether it linked or not: it belongs to one sign-in attempt that succeeded.
     const spent = pending
@@ -192,7 +197,7 @@ export async function handleMfaVerify(
     return NextResponse.json({ error: 'mfa_expired' }, { status: 401 });
   }
   try {
-    const tokens = await verifyMfa(config, mfaToken, code);
+    const tokens = await verifyMfa(config, request.headers, mfaToken, code);
     const linked = tokens.linkedProvider;
     return setCookies(
       linked
@@ -230,8 +235,8 @@ export async function handleSignOut(
   const refreshToken = request.cookies.get(refreshCookieName(config))?.value;
   if (refreshToken) {
     // The cookies go either way; an unrevoked token still expires on its own.
-    await signOut(config, refreshToken).catch((error: unknown) =>
-      console.error('sign-out revocation failed', error),
+    await signOut(config, request.headers, refreshToken).catch(
+      (error: unknown) => console.error('sign-out revocation failed', error),
     );
   }
   return setCookies(
@@ -335,6 +340,7 @@ export async function handleOAuthCallback(
   try {
     const tokens = await oauthSignIn(
       config,
+      request.headers,
       provider,
       code,
       flow.verifier,
@@ -412,6 +418,7 @@ const linkCallback = async (
   try {
     await oauthLink(
       config,
+      request.headers,
       provider,
       code,
       verifier,
@@ -467,7 +474,7 @@ export const createBackendProxy =
       }
     }
     try {
-      return await forwardToBackend(request, url, token, config.timeoutMs);
+      return await forwardToBackend(config, request, url, token);
     } catch (error) {
       console.error('backend call failed', error);
       return NextResponse.json(
@@ -514,10 +521,11 @@ const REFRESH_TOKEN_PATTERN = /^[\w-]{43}$/;
 
 const refreshSession = async (
   config: AuthConfig,
+  incoming: Headers,
   refreshToken: string,
 ): Promise<RefreshOutcome> => {
   try {
-    const tokens = await refreshTokens(config, refreshToken);
+    const tokens = await refreshTokens(config, incoming, refreshToken);
     const claims = await verifyAccessToken(tokens.accessToken, config);
     return claims
       ? { claims, cookies: sessionCookies(config, tokens) }
@@ -536,6 +544,7 @@ const pendingRefreshes = new Map<string, Promise<RefreshOutcome>>();
 /** Shares one rotation among concurrent requests holding the same refresh token in this process. */
 export const refreshSessionOnce = (
   config: AuthConfig,
+  incoming: Headers,
   refreshToken: string,
   refresh: typeof refreshSession = refreshSession,
 ): Promise<RefreshOutcome> => {
@@ -546,7 +555,7 @@ export const refreshSessionOnce = (
   if (pending) {
     return pending;
   }
-  const started = refresh(config, refreshToken).finally(() =>
+  const started = refresh(config, incoming, refreshToken).finally(() =>
     pendingRefreshes.delete(refreshToken),
   );
   pendingRefreshes.set(refreshToken, started);
@@ -575,7 +584,11 @@ const sessionFromCookies = async (
   if (claims || !refreshToken) {
     return { claims, refreshed: [], unavailable: false, rejected: false };
   }
-  const outcome = await refreshSessionOnce(config, refreshToken);
+  const outcome = await refreshSessionOnce(
+    config,
+    request.headers,
+    refreshToken,
+  );
   if (typeof outcome === 'string') {
     return {
       claims: null,

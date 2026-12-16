@@ -4,6 +4,7 @@ import {
   type TokenResponse,
 } from '@blueprint/schema';
 
+import { edgeHeaders } from './client-ip';
 import type { AuthConfig } from './config';
 
 export class BackendError extends Error {
@@ -22,21 +23,36 @@ export class BackendError extends Error {
 const errorBody = (response: Response): Promise<unknown> =>
   response.json().catch(() => undefined);
 
-const post = (config: AuthConfig, path: string, body: unknown) =>
+/** `incoming` are the visitor's request headers, read only for the address the edge counts by. */
+const post = (
+  config: AuthConfig,
+  incoming: Headers,
+  path: string,
+  body: unknown,
+  accessToken?: string,
+) =>
   fetch(`${config.apiBaseUrl}${path}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json',
+      ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
+      ...edgeHeaders(config, incoming),
+    },
     body: JSON.stringify(body),
+    // A followed redirect would carry the edge secret to another host.
+    redirect: 'manual',
     cache: 'no-store',
     signal: AbortSignal.timeout(config.timeoutMs),
   });
 
 const requestTokens = async (
   config: AuthConfig,
+  incoming: Headers,
   path: string,
   body: unknown,
 ): Promise<TokenResponse> => {
-  const response = await post(config, path, body);
+  const response = await post(config, incoming, path, body);
   if (!response.ok) {
     throw new BackendError(
       response.status,
@@ -50,10 +66,11 @@ const requestTokens = async (
 /** Password sign-in; a `linkToken` from a provider sign-in links that provider once the password is right. */
 export function signIn(
   config: AuthConfig,
+  incoming: Headers,
   credentials: SignIn,
   linkToken?: string,
 ) {
-  return requestTokens(config, config.signInPath, {
+  return requestTokens(config, incoming, config.signInPath, {
     ...credentials,
     ...(linkToken ? { linkToken } : {}),
   });
@@ -62,6 +79,7 @@ export function signIn(
 /** Links the provider account behind the code to the member of `accessToken`. */
 export const oauthLink = async (
   config: AuthConfig,
+  incoming: Headers,
   provider: string,
   code: string,
   codeVerifier: string,
@@ -69,17 +87,13 @@ export const oauthLink = async (
   accessToken: string,
 ): Promise<void> => {
   const path = `/api/v1/auth/oauth/${provider}/link`;
-  const response = await fetch(`${config.apiBaseUrl}${path}`, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      accept: 'application/json',
-      authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify({ code, codeVerifier, redirectUri }),
-    cache: 'no-store',
-    signal: AbortSignal.timeout(config.timeoutMs),
-  });
+  const response = await post(
+    config,
+    incoming,
+    path,
+    { code, codeVerifier, redirectUri },
+    accessToken,
+  );
   if (!response.ok) {
     throw new BackendError(
       response.status,
@@ -123,13 +137,22 @@ export const mfaPendingOf = (error: unknown): MfaPending | undefined => {
 };
 
 /** Trades the token of a pending sign-in and a one-time code for a session. */
-export function verifyMfa(config: AuthConfig, mfaToken: string, code: string) {
-  return requestTokens(config, '/api/v1/auth/mfa/verify', { mfaToken, code });
+export function verifyMfa(
+  config: AuthConfig,
+  incoming: Headers,
+  mfaToken: string,
+  code: string,
+) {
+  return requestTokens(config, incoming, '/api/v1/auth/mfa/verify', {
+    mfaToken,
+    code,
+  });
 }
 
 /** Exchanges a provider's authorization code, with its PKCE verifier, for a session. */
 export function oauthSignIn(
   config: AuthConfig,
+  incoming: Headers,
   provider: string,
   code: string,
   codeVerifier: string,
@@ -138,23 +161,30 @@ export function oauthSignIn(
   // The backend may allow several redirect URIs (one per site): name the one
   // the authorization request used, which the token exchange must repeat
   // (RFC 6749 section 4.1.3).
-  return requestTokens(config, `/api/v1/auth/oauth/${provider}`, {
+  return requestTokens(config, incoming, `/api/v1/auth/oauth/${provider}`, {
     code,
     codeVerifier,
     redirectUri,
   });
 }
 
-export function refreshTokens(config: AuthConfig, refreshToken: string) {
-  return requestTokens(config, config.refreshPath, { refreshToken });
+export function refreshTokens(
+  config: AuthConfig,
+  incoming: Headers,
+  refreshToken: string,
+) {
+  return requestTokens(config, incoming, config.refreshPath, { refreshToken });
 }
 
 /** Revokes the session behind a refresh token. */
 export const signOut = async (
   config: AuthConfig,
+  incoming: Headers,
   refreshToken: string,
 ): Promise<void> => {
-  const response = await post(config, config.signOutPath, { refreshToken });
+  const response = await post(config, incoming, config.signOutPath, {
+    refreshToken,
+  });
   if (!response.ok) {
     throw new BackendError(
       response.status,
