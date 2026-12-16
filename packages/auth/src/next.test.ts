@@ -436,7 +436,13 @@ describe('social sign-in', () => {
     expect(fetch).toHaveBeenCalledWith(
       'http://edge.test/api/v1/auth/oauth/github',
       expect.objectContaining({
-        body: JSON.stringify({ code: 'c-1', codeVerifier: verifier }),
+        // The redirect URI of the authorization request, so a backend that
+        // allows several sites exchanges the code for the right one.
+        body: JSON.stringify({
+          code: 'c-1',
+          codeVerifier: verifier,
+          redirectUri: 'http://app.test/api/auth/oauth/github/callback',
+        }),
       }),
     );
     expect(response.headers.get('location')).toBe('http://app.test/posts/1');

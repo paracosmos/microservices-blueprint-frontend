@@ -46,6 +46,7 @@ import {
 import {
   authorizationUrl,
   isOAuthProvider,
+  type OAuthProvider,
   oauthCallbackPath,
   oauthClientId,
   parseFlow,
@@ -249,6 +250,10 @@ const SIGN_IN_PATH = '/signin';
 /** Where linking starts and ends. */
 const ME_PATH = '/me';
 
+/** The redirect URI of `provider` on `site`: the same at the start and the callback. */
+const callbackUri = (provider: string, site: string) =>
+  new URL(oauthCallbackPath(provider as OAuthProvider), site).href;
+
 /** GET /api/auth/oauth/[provider]/start: sends the browser to the provider with a state and a PKCE challenge. */
 export async function handleOAuthStart(
   request: NextRequest,
@@ -273,10 +278,10 @@ export async function handleOAuthStart(
   } as const;
   const url = authorizationUrl(provider, {
     clientId,
-    redirectUri: new URL(
-      oauthCallbackPath(provider),
+    redirectUri: callbackUri(
+      provider,
       config.publicOrigin ?? request.nextUrl.origin,
-    ).href,
+    ),
     state: flow.state,
     codeChallenge: await pkceChallenge(flow.verifier),
   });
@@ -328,7 +333,13 @@ export async function handleOAuthCallback(
     });
   }
   try {
-    const tokens = await oauthSignIn(config, provider, code, flow.verifier);
+    const tokens = await oauthSignIn(
+      config,
+      provider,
+      code,
+      flow.verifier,
+      callbackUri(provider, site),
+    );
     return setCookies(NextResponse.redirect(next), [
       used,
       ...sessionCookies(config, tokens),
@@ -399,7 +410,14 @@ const linkCallback = async (
     return setCookies(NextResponse.redirect(url), [used]);
   }
   try {
-    await oauthLink(config, provider, code, verifier, accessToken);
+    await oauthLink(
+      config,
+      provider,
+      code,
+      verifier,
+      callbackUri(provider, site),
+      accessToken,
+    );
     return result('linked', provider);
   } catch (error) {
     if (error instanceof BackendError && error.status === 409) {
