@@ -103,21 +103,26 @@ describe('refreshSessionOnce', () => {
     );
     const other = 's'.repeat(43);
     await Promise.all([
-      refreshSessionOnce(config, refreshToken, refresh),
-      refreshSessionOnce(config, refreshToken, refresh),
-      refreshSessionOnce(config, other, refresh),
+      refreshSessionOnce(config, new Headers(), refreshToken, refresh),
+      refreshSessionOnce(config, new Headers(), refreshToken, refresh),
+      refreshSessionOnce(config, new Headers(), other, refresh),
     ]);
     expect(refresh).toHaveBeenCalledTimes(2);
 
-    await refreshSessionOnce(config, refreshToken, refresh);
+    await refreshSessionOnce(config, new Headers(), refreshToken, refresh);
     expect(refresh).toHaveBeenCalledTimes(3);
   });
 
   it('refuses a cookie that is not a refresh token without calling the backend', async () => {
     const refresh = vi.fn();
-    expect(await refreshSessionOnce(loadAuthConfig(env), 'junk', refresh)).toBe(
-      'rejected',
-    );
+    expect(
+      await refreshSessionOnce(
+        loadAuthConfig(env),
+        new Headers(),
+        'junk',
+        refresh,
+      ),
+    ).toBe('rejected');
     expect(refresh).not.toHaveBeenCalled();
   });
 });

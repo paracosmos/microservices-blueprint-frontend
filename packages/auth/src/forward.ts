@@ -1,3 +1,6 @@
+import { edgeHeaders } from './client-ip';
+import type { AuthConfig } from './config';
+
 /** Request headers that cross the trust boundary; the rest, tracing headers included, stay here. */
 export const FORWARDED_REQUEST_HEADERS = [
   'accept',
@@ -18,7 +21,11 @@ const DROPPED_RESPONSE_HEADERS = [
   'transfer-encoding',
 ];
 
-const forwardedHeaders = (incoming: Headers, accessToken?: string) =>
+const forwardedHeaders = (
+  config: AuthConfig,
+  incoming: Headers,
+  accessToken?: string,
+) =>
   new Headers({
     ...Object.fromEntries(
       FORWARDED_REQUEST_HEADERS.flatMap((name) => {
@@ -27,6 +34,7 @@ const forwardedHeaders = (incoming: Headers, accessToken?: string) =>
       }),
     ),
     ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
+    ...edgeHeaders(config, incoming),
   });
 
 /** Joins path segments onto the base URL; dot segments are refused so a request cannot climb out of it. */
@@ -48,12 +56,12 @@ export function upstreamUrl(
 
 /** Forwards a request to the backend with the session token as a bearer token. */
 export async function forwardToBackend(
+  config: AuthConfig,
   request: Request,
   url: URL,
   accessToken: string | undefined,
-  timeoutMs: number,
 ): Promise<Response> {
-  const headers = forwardedHeaders(request.headers, accessToken);
+  const headers = forwardedHeaders(config, request.headers, accessToken);
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
   const upstream = await fetch(url, {
     method: request.method,
@@ -61,7 +69,7 @@ export async function forwardToBackend(
     body: hasBody ? request.body : undefined,
     redirect: 'manual',
     cache: 'no-store',
-    signal: AbortSignal.timeout(timeoutMs),
+    signal: AbortSignal.timeout(config.timeoutMs),
     ...(hasBody ? { duplex: 'half' } : {}),
   });
 
