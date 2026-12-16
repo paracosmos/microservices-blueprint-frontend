@@ -3,6 +3,7 @@ import Link from 'next/link';
 
 import { buttonVariants } from '@blueprint/ui/components/button';
 
+import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 
 export default async function HomePage() {
@@ -23,6 +24,7 @@ export default async function HomePage() {
           {session ? '내 계정' : '로그인'}
         </Link>
       </main>
+      <SiteFooter />
     </>
   );
 }
