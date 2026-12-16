@@ -361,6 +361,26 @@ describe('handleSignUp', () => {
     );
   });
 
+  it('names the visitor to the edge in both calls', async () => {
+    vi.stubEnv('EDGE_CLIENT_SECRET', 's'.repeat(43));
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(created())
+      .mockResolvedValueOnce(tokenResponse());
+    vi.stubGlobal('fetch', fetch);
+    const request = signUpRequest(values);
+    request.headers.set('x-real-ip', '203.0.113.9');
+
+    await handleSignUp(request);
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+    for (const [, init] of fetch.mock.calls) {
+      const sent = new Headers(init.headers);
+      expect(sent.get('x-edge-client-ip')).toBe('203.0.113.9');
+      expect(sent.get('x-edge-client-secret')).toBe('s'.repeat(43));
+    }
+  });
+
   it('refuses another origin and an invalid body without calling the backend', async () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
