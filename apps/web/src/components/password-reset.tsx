@@ -145,6 +145,8 @@ interface NewPasswordStepProps {
   error: string | null;
   pending: boolean;
   resending: boolean;
+  /** Another code was asked for since this step opened. */
+  resent: boolean;
   onSubmit: (values: NewPasswordForm) => void;
   onResend: () => void;
   onBack: () => void;
@@ -155,6 +157,7 @@ function NewPasswordStep({
   error,
   pending,
   resending,
+  resent,
   onSubmit,
   onResend,
   onBack,
@@ -166,14 +169,16 @@ function NewPasswordStep({
   const { errors } = form.formState;
   const secondsLeft = useSecondsUntil(resendAt);
   const busy = pending || resending;
+  const sent = resent ? '다시 보냈습니다' : '보냈습니다';
 
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
         <CardTitle>새 비밀번호 설정</CardTitle>
-        <CardDescription role="status">
-          입력한 주소로 가입된 계정이 있으면 코드를 보냈습니다. 10분 안에 입력해
-          주세요.
+        <CardDescription id="code-sent" role="status">
+          {resending
+            ? '코드를 다시 요청하고 있습니다.'
+            : `입력한 주소로 가입된 계정이 있으면 코드를 ${sent}. 10분 안에 입력해 주세요.`}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -188,7 +193,9 @@ function NewPasswordStep({
                 spellCheck={false}
                 autoFocus
                 aria-invalid={!!errors.code}
-                aria-describedby={errors.code ? 'code-error' : undefined}
+                aria-describedby={
+                  errors.code ? 'code-sent code-error' : 'code-sent'
+                }
                 {...form.register('code')}
               />
               <FieldError id="code-error" errors={[errors.code]} />
@@ -270,6 +277,7 @@ export function PasswordReset({
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [step, setStep] = useState<'email' | 'password'>('email');
+  const [resent, setResent] = useState(false);
   const [resendAt, setResendAt] = useState<Record<string, number>>({});
 
   const confirm = useMutation({
@@ -283,6 +291,7 @@ export function PasswordReset({
         ...known,
         [addressOf(values.email)]: Date.now() + RESEND_MS,
       }));
+      setResent(step === 'password');
       setStep('password');
     },
   });
@@ -293,6 +302,7 @@ export function PasswordReset({
     if (Date.now() < (resendAt[addressOf(values.email)] ?? 0)) {
       // The backend would drop it: the code it just mailed still counts.
       request.reset();
+      setResent(false);
       setStep('password');
     } else {
       request.mutate(values);
@@ -317,6 +327,7 @@ export function PasswordReset({
       resendAt={resendAt[addressOf(email)] ?? 0}
       pending={confirm.isPending || confirm.isSuccess}
       resending={request.isPending}
+      resent={resent}
       error={error}
       onSubmit={({ code, newPassword }) => {
         request.reset();

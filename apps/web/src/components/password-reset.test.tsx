@@ -175,6 +175,95 @@ describe('PasswordReset', () => {
       ).toBeDisabled();
     });
 
+    it('announces every new code in the region already on the page', async () => {
+      backend();
+      open();
+      await askForCode();
+      const status = screen.getByRole('status');
+      expect(screen.getByLabelText('코드')).toHaveAccessibleDescription(SENT);
+
+      await pass(66_000);
+      let answer = (_: Response) => {};
+      vi.stubGlobal(
+        'fetch',
+        () => new Promise<Response>((resolve) => (answer = resolve)),
+      );
+      click('코드 다시 받기');
+      await waitFor(() =>
+        expect(status).toHaveTextContent('코드를 다시 요청하고 있습니다.'),
+      );
+      answer(new Response(null, { status: 202 }));
+      await waitFor(() =>
+        expect(status).toHaveTextContent(/코드를 다시 보냈습니다/),
+      );
+    });
+
+    it.each([
+      ['another code', '코드 다시 받기', '코드'],
+      ['the way back', '이메일 다시 입력', '이메일'],
+    ])('drops the error of a wrong code on %s', async (_, button, label) => {
+      backend(() => Response.json({ error: 'invalid_code' }, { status: 400 }));
+      open();
+      await askForCode();
+      changePassword('AB12CD34');
+      await screen.findByRole('alert');
+
+      await pass(66_000);
+      click(button);
+      await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+      expect(screen.getByLabelText(label)).toBeInTheDocument();
+    });
+
+    it('drops the error of another address for one that has its code', async () => {
+      backend();
+      open();
+      await askForCode();
+      click('이메일 다시 입력');
+      vi.stubGlobal('fetch', async () =>
+        Response.json({ error: 'too_many_requests' }, { status: 429 }),
+      );
+      type('이메일', 'lee@example.com');
+      click('코드 받기');
+      await screen.findByRole('alert');
+
+      await askForCode('kim@example.com');
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('drops the error of a failed request on the next step taken', async () => {
+      const limited = () =>
+        Response.json({ error: 'too_many_requests' }, { status: 429 });
+      const answers = [new Response(null, { status: 202 }), limited()];
+      vi.stubGlobal('fetch', async (path: string) =>
+        path === CONFIRM
+          ? Response.json({ error: 'invalid_code' }, { status: 400 })
+          : (answers.shift() ?? limited()),
+      );
+      open();
+      await askForCode();
+      await pass(66_000);
+      click('코드 다시 받기');
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        '요청이 너무 많습니다.',
+      );
+      changePassword('AB12CD34');
+      await waitFor(() =>
+        expect(screen.getByRole('alert')).toHaveTextContent(
+          '코드가 올바르지 않거나 만료되었습니다.',
+        ),
+      );
+
+      await pass(66_000);
+      click('코드 다시 받기');
+      await waitFor(() =>
+        expect(screen.getByRole('alert')).toHaveTextContent(
+          '요청이 너무 많습니다.',
+        ),
+      );
+      click('이메일 다시 입력');
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
     it('keeps the wait of an address, however it is typed', async () => {
       const { sent } = backend();
       open();
