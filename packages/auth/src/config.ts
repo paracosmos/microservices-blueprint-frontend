@@ -15,6 +15,10 @@ export interface AuthConfig {
   secureCookies: boolean;
   /** This site's origin as registered with the OAuth providers; unset means the request's own origin. */
   publicOrigin?: string;
+  /** Shared with the edge, which then believes the visitor address sent along; unset sends neither. */
+  edgeClientSecret?: string;
+  /** Request header with the visitor's address, set by the proxy in front of this server. */
+  clientIpHeader: string;
 }
 
 type Env = Record<string, string | undefined>;
@@ -45,6 +49,28 @@ const origin = (value: string | undefined): string | undefined => {
   return url.origin;
 };
 
+/** `EDGE_CLIENT_SECRET`: 32 or more random bytes in unpadded base64url; the error never shows the value. */
+const edgeSecret = (value: string | undefined): string | undefined => {
+  const trimmed = value?.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+  if (!/^[\w-]{43,}$/.test(trimmed)) {
+    throw new Error(
+      'EDGE_CLIENT_SECRET must be 43 or more base64url characters',
+    );
+  }
+  return trimmed;
+};
+
+const headerName = (value: string | undefined, fallback: string) => {
+  const name = value?.trim() || fallback;
+  if (!/^[\w-]+$/.test(name)) {
+    throw new Error('CLIENT_IP_HEADER must be one header name');
+  }
+  return name;
+};
+
 const positiveNumber = (value: string | undefined, fallback: number) => {
   const parsed = Number(value ?? fallback);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
@@ -66,5 +92,7 @@ export const loadAuthConfig = (env: Env = process.env): AuthConfig => {
     timeoutMs: positiveNumber(env.AUTH_BACKEND_TIMEOUT_MS, DEFAULT_TIMEOUT_MS),
     secureCookies: env.NODE_ENV === 'production',
     publicOrigin: origin(env.AUTH_PUBLIC_ORIGIN),
+    edgeClientSecret: edgeSecret(env.EDGE_CLIENT_SECRET),
+    clientIpHeader: headerName(env.CLIENT_IP_HEADER, 'x-real-ip'),
   };
 };

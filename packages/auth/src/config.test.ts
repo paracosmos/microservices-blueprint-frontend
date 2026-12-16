@@ -61,6 +61,39 @@ describe('loadAuthConfig', () => {
     ).toThrow('AUTH_PUBLIC_ORIGIN');
   });
 
+  it('reads EDGE_CLIENT_SECRET and refuses a malformed one without showing it', () => {
+    const env = { ...tokenEnv, API_BASE_URL: 'http://edge.test' };
+    const load = (value: string) =>
+      loadAuthConfig({ ...env, EDGE_CLIENT_SECRET: value }).edgeClientSecret;
+    const secret = 'aZ09_-'.repeat(8);
+    expect(loadAuthConfig(env).edgeClientSecret).toBeUndefined();
+    expect(load(' ')).toBeUndefined();
+    expect(load(` ${secret} `)).toBe(secret);
+    for (const bad of ['x'.repeat(42), `${'x'.repeat(43)}\ny`]) {
+      expect(() => load(bad)).toThrow(/^EDGE_CLIENT_SECRET must be 43/);
+      expect(() => load(bad)).not.toThrow('xxx');
+    }
+  });
+
+  it('reads the visitor address from x-real-ip unless CLIENT_IP_HEADER says otherwise', () => {
+    const env = { ...tokenEnv, API_BASE_URL: 'http://edge.test' };
+    expect(loadAuthConfig(env).clientIpHeader).toBe('x-real-ip');
+    expect(
+      loadAuthConfig({ ...env, CLIENT_IP_HEADER: 'x-forwarded-for' })
+        .clientIpHeader,
+    ).toBe('x-forwarded-for');
+  });
+
+  it.each(['x-real-ip,x-forwarded-for', 'x-real-ip:', 'x real ip'])(
+    'refuses %j as CLIENT_IP_HEADER',
+    (value) => {
+      const env = { ...tokenEnv, API_BASE_URL: 'http://edge.test' };
+      expect(() => loadAuthConfig({ ...env, CLIENT_IP_HEADER: value })).toThrow(
+        'CLIENT_IP_HEADER must be one header name',
+      );
+    },
+  );
+
   it('falls back to the default timeout for an unusable value', () => {
     const env = { ...tokenEnv, API_BASE_URL: 'http://edge.test' };
     expect(

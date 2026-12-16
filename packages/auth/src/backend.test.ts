@@ -3,9 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   BackendError,
   fetchTermsInEffect,
+  oauthLink,
+  oauthSignIn,
+  refreshTokens,
   signIn,
   signOut,
   signUp,
+  verifyMfa,
 } from './backend';
 import { loadAuthConfig } from './config';
 
@@ -15,6 +19,7 @@ const config = loadAuthConfig({
   AUTH_AUDIENCE: 'blueprint',
   AUTH_BACKEND_TIMEOUT_MS: '20',
 });
+const incoming = new Headers({ 'x-real-ip': '203.0.113.9' });
 const credentials = {
   email: 'kim@example.com',
   password: 'correct-horse-battery',
@@ -35,17 +40,17 @@ describe('signIn', () => {
           );
         }),
     );
-    await expect(signIn(config, credentials)).rejects.toMatchObject({
+    await expect(signIn(config, incoming, credentials)).rejects.toMatchObject({
       name: 'TimeoutError',
     });
   });
 
   it('reports a rejected sign-in with its status', async () => {
     vi.stubGlobal('fetch', async () => new Response(null, { status: 401 }));
-    await expect(signIn(config, credentials)).rejects.toEqual(
+    await expect(signIn(config, incoming, credentials)).rejects.toEqual(
       expect.objectContaining({ status: 401 }),
     );
-    await expect(signIn(config, credentials)).rejects.toBeInstanceOf(
+    await expect(signIn(config, incoming, credentials)).rejects.toBeInstanceOf(
       BackendError,
     );
   });
@@ -57,7 +62,7 @@ describe('signUp', () => {
   it('posts the account and does not read the answer', async () => {
     const fetch = vi.fn(async () => new Response('not json', { status: 201 }));
     vi.stubGlobal('fetch', fetch);
-    await expect(signUp(config, values)).resolves.toBeUndefined();
+    await expect(signUp(config, incoming, values)).resolves.toBeUndefined();
     expect(fetch).toHaveBeenCalledWith(
       'http://edge.test/api/v1/users',
       expect.objectContaining({
@@ -69,7 +74,7 @@ describe('signUp', () => {
 
   it.each([400, 409, 429])('reports a %i with its status', async (status) => {
     vi.stubGlobal('fetch', async () => new Response(null, { status }));
-    await expect(signUp(config, values)).rejects.toMatchObject({
+    await expect(signUp(config, incoming, values)).rejects.toMatchObject({
       name: 'BackendError',
       status,
     });
@@ -117,13 +122,71 @@ describe('signOut', () => {
       calls.push([url, init]);
       return new Response(null, { status: 204 });
     });
-    await signOut(config, 'r-1');
+    await signOut(config, incoming, 'r-1');
     expect(calls[0]?.[0]).toBe('http://edge.test/api/v1/auth/signout');
     expect(calls[0]?.[1].body).toBe(JSON.stringify({ refreshToken: 'r-1' }));
   });
 
   it('reports a failed revocation', async () => {
     vi.stubGlobal('fetch', async () => new Response(null, { status: 503 }));
-    await expect(signOut(config, 'r-1')).rejects.toBeInstanceOf(BackendError);
+    await expect(signOut(config, incoming, 'r-1')).rejects.toBeInstanceOf(
+      BackendError,
+    );
   });
+});
+
+describe('every backend call', () => {
+  const secret = 's'.repeat(43);
+  const calls: [string, (c: typeof config) => Promise<unknown>][] = [
+    ['signIn', (c) => signIn(c, incoming, credentials)],
+    [
+      'signUp',
+      (c) =>
+        signUp(c, incoming, {
+          ...credentials,
+          nickname: 'kim',
+          agreedTermsIds: [],
+        }),
+    ],
+    ['verifyMfa', (c) => verifyMfa(c, incoming, 'm', '123456')],
+    ['oauthSignIn', (c) => oauthSignIn(c, incoming, 'google', 'c', 'v', 'r')],
+    ['oauthLink', (c) => oauthLink(c, incoming, 'google', 'c', 'v', 'r', 'a')],
+    ['refreshTokens', (c) => refreshTokens(c, incoming, 'r-1')],
+    ['signOut', (c) => signOut(c, incoming, 'r-1')],
+  ];
+
+  /** Runs a call against a backend that redirects, and returns the request it made. */
+  const requestOf = async (
+    call: (c: typeof config) => Promise<unknown>,
+    c: typeof config,
+  ) => {
+    const fetched = vi.fn(
+      async (_url: string, _init: RequestInit) =>
+        new Response(null, {
+          status: 307,
+          headers: { location: 'http://other.test/' },
+        }),
+    );
+    vi.stubGlobal('fetch', fetched);
+    await expect(call(c)).rejects.toMatchObject({ status: 307 });
+    expect(fetched).toHaveBeenCalledTimes(1);
+    const init = fetched.mock.calls[0]?.[1];
+    return { redirect: init?.redirect, headers: new Headers(init?.headers) };
+  };
+
+  it.each(calls)('%s names the visitor to the edge', async (_name, call) => {
+    const sent = await requestOf(call, { ...config, edgeClientSecret: secret });
+    expect(sent.headers.get('x-edge-client-secret')).toBe(secret);
+    expect(sent.headers.get('x-edge-client-ip')).toBe('203.0.113.9');
+    expect(sent.redirect).toBe('manual');
+  });
+
+  it.each(calls)(
+    '%s sends neither header without a secret',
+    async (_, call) => {
+      const { headers } = await requestOf(call, config);
+      expect(headers.has('x-edge-client-secret')).toBe(false);
+      expect(headers.has('x-edge-client-ip')).toBe(false);
+    },
+  );
 });

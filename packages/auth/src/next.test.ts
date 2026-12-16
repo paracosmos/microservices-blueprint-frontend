@@ -104,21 +104,26 @@ describe('refreshSessionOnce', () => {
     );
     const other = 's'.repeat(43);
     await Promise.all([
-      refreshSessionOnce(config, refreshToken, refresh),
-      refreshSessionOnce(config, refreshToken, refresh),
-      refreshSessionOnce(config, other, refresh),
+      refreshSessionOnce(config, new Headers(), refreshToken, refresh),
+      refreshSessionOnce(config, new Headers(), refreshToken, refresh),
+      refreshSessionOnce(config, new Headers(), other, refresh),
     ]);
     expect(refresh).toHaveBeenCalledTimes(2);
 
-    await refreshSessionOnce(config, refreshToken, refresh);
+    await refreshSessionOnce(config, new Headers(), refreshToken, refresh);
     expect(refresh).toHaveBeenCalledTimes(3);
   });
 
   it('refuses a cookie that is not a refresh token without calling the backend', async () => {
     const refresh = vi.fn();
-    expect(await refreshSessionOnce(loadAuthConfig(env), 'junk', refresh)).toBe(
-      'rejected',
-    );
+    expect(
+      await refreshSessionOnce(
+        loadAuthConfig(env),
+        new Headers(),
+        'junk',
+        refresh,
+      ),
+    ).toBe('rejected');
     expect(refresh).not.toHaveBeenCalled();
   });
 });
@@ -556,7 +561,13 @@ describe('social sign-in', () => {
     expect(fetch).toHaveBeenCalledWith(
       'http://edge.test/api/v1/auth/oauth/github',
       expect.objectContaining({
-        body: JSON.stringify({ code: 'c-1', codeVerifier: verifier }),
+        // The redirect URI of the authorization request, so a backend that
+        // allows several sites exchanges the code for the right one.
+        body: JSON.stringify({
+          code: 'c-1',
+          codeVerifier: verifier,
+          redirectUri: 'http://app.test/api/auth/oauth/github/callback',
+        }),
       }),
     );
     expect(response.headers.get('location')).toBe('http://app.test/posts/1');
@@ -1004,5 +1015,110 @@ describe('two-step sign-in', () => {
       ).status,
     ).toBe(403);
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('the visitor address for the edge', () => {
+  const path = (provider: string) => ({
+    params: Promise.resolve({ provider }),
+  });
+
+  const request = (url: string, cookie: string, body?: unknown) =>
+    new NextRequest(`http://app.test${url}`, {
+      ...(body
+        ? { method: 'POST', body: JSON.stringify(body) }
+        : { method: 'GET' }),
+      headers: {
+        origin: 'http://app.test',
+        'content-type': 'application/json',
+        'x-real-ip': '203.0.113.9',
+        cookie,
+      },
+    });
+
+  const oauthReturn = async (mode: string) => {
+    vi.stubEnv('AUTH_GITHUB_CLIENT_ID', 'gh-client');
+    const started = await handleOAuthStart(
+      request(`/api/auth/oauth/github/start?mode=${mode}`, ''),
+      path('github'),
+    );
+    const flow = started.cookies.get('bp_oauth')?.value ?? '';
+    const { state } = JSON.parse(flow) as { state: string };
+    return handleOAuthCallback(
+      request(
+        `/api/auth/oauth/github/callback?code=c-1&state=${state}`,
+        `bp_oauth=${encodeURIComponent(flow)}; bp_access=at`,
+      ),
+      path('github'),
+    );
+  };
+
+  it.each<[string, string, () => Promise<unknown>]>([
+    [
+      'sign-in',
+      '/api/v1/auth/signin',
+      () =>
+        handleSignIn(
+          request('/api/auth/signin', '', {
+            email: 'kim@example.com',
+            password: 'pw',
+          }),
+        ),
+    ],
+    [
+      'the code step',
+      '/api/v1/auth/mfa/verify',
+      () =>
+        handleMfaVerify(
+          request('/api/auth/mfa', 'bp_mfa=mfa-1', { code: '123456' }),
+        ),
+    ],
+    [
+      'sign-out',
+      '/api/v1/auth/signout',
+      () => handleSignOut(request('/api/auth/signout', 'bp_refresh=r-1', {})),
+    ],
+    ['a provider sign-in', '/api/v1/auth/oauth/github', () => oauthReturn('')],
+    [
+      'a provider link',
+      '/api/v1/auth/oauth/github/link',
+      () => oauthReturn('link'),
+    ],
+    [
+      'a refresh',
+      '/api/v1/auth/refresh',
+      () =>
+        createAuthProxy({ publicPaths: [], signInPath: '/signin' })(
+          request('/me', `bp_refresh=${refreshToken}`),
+        ),
+    ],
+    [
+      'a forwarded call',
+      '/api/v1/terms',
+      () =>
+        createBackendProxy()(
+          request('/api/backend/api/v1/terms', 'bp_access=at'),
+          {
+            params: Promise.resolve({ path: ['api', 'v1', 'terms'] }),
+          },
+        ),
+    ],
+  ])('goes along with %s', async (name, backendPath, call) => {
+    vi.stubEnv('EDGE_CLIENT_SECRET', 's'.repeat(43));
+    verified.claims = name === 'a refresh' ? null : member;
+    verified.fresh = member;
+    const fetch = vi.fn(async (_url: string | URL, _init?: RequestInit) =>
+      tokenResponse(),
+    );
+    vi.stubGlobal('fetch', fetch);
+
+    await call();
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const [url, init] = fetch.mock.calls[0] ?? [];
+    expect(String(url)).toBe(`http://edge.test${backendPath}`);
+    expect(new Headers(init?.headers).get('x-edge-client-ip')).toBe(
+      '203.0.113.9',
+    );
   });
 });

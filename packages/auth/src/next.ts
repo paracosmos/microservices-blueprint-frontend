@@ -48,6 +48,7 @@ import {
 import {
   authorizationUrl,
   isOAuthProvider,
+  type OAuthProvider,
   oauthCallbackPath,
   oauthClientId,
   parseFlow,
@@ -125,7 +126,12 @@ export async function handleSignIn(
     request.cookies.get(linkCookieName(config))?.value,
   );
   try {
-    const tokens = await signIn(config, credentials.data, pending?.token);
+    const tokens = await signIn(
+      config,
+      request.headers,
+      credentials.data,
+      pending?.token,
+    );
     const linked = tokens.linkedProvider;
     // Spent whether it linked or not: it belongs to one sign-in attempt that succeeded.
     const spent = pending
@@ -180,7 +186,7 @@ export async function handleSignUp(
   }
   const config = loadAuthConfig();
   try {
-    await signUp(config, values.data);
+    await signUp(config, request.headers, values.data);
   } catch (error) {
     const status = error instanceof BackendError ? error.status : 0;
     const code = SIGN_UP_ERRORS[status];
@@ -192,7 +198,10 @@ export async function handleSignUp(
   }
   const { email, password } = values.data;
   try {
-    const tokens = await signIn(config, { email, password });
+    const tokens = await signIn(config, request.headers, {
+      email,
+      password,
+    });
     return setCookies(
       new NextResponse(null, { status: 204 }),
       sessionCookies(config, tokens),
@@ -240,7 +249,7 @@ export async function handleMfaVerify(
     return NextResponse.json({ error: 'mfa_expired' }, { status: 401 });
   }
   try {
-    const tokens = await verifyMfa(config, mfaToken, code);
+    const tokens = await verifyMfa(config, request.headers, mfaToken, code);
     const linked = tokens.linkedProvider;
     return setCookies(
       linked
@@ -278,8 +287,8 @@ export async function handleSignOut(
   const refreshToken = request.cookies.get(refreshCookieName(config))?.value;
   if (refreshToken) {
     // The cookies go either way; an unrevoked token still expires on its own.
-    await signOut(config, refreshToken).catch((error: unknown) =>
-      console.error('sign-out revocation failed', error),
+    await signOut(config, request.headers, refreshToken).catch(
+      (error: unknown) => console.error('sign-out revocation failed', error),
     );
   }
   return setCookies(
@@ -297,6 +306,10 @@ const SIGN_IN_PATH = '/signin';
 
 /** Where linking starts and ends. */
 const ME_PATH = '/me';
+
+/** The redirect URI of `provider` on `site`: the same at the start and the callback. */
+const callbackUri = (provider: string, site: string) =>
+  new URL(oauthCallbackPath(provider as OAuthProvider), site).href;
 
 /** GET /api/auth/oauth/[provider]/start: sends the browser to the provider with a state and a PKCE challenge. */
 export async function handleOAuthStart(
@@ -322,10 +335,10 @@ export async function handleOAuthStart(
   } as const;
   const url = authorizationUrl(provider, {
     clientId,
-    redirectUri: new URL(
-      oauthCallbackPath(provider),
+    redirectUri: callbackUri(
+      provider,
       config.publicOrigin ?? request.nextUrl.origin,
-    ).href,
+    ),
     state: flow.state,
     codeChallenge: await pkceChallenge(flow.verifier),
   });
@@ -377,7 +390,14 @@ export async function handleOAuthCallback(
     });
   }
   try {
-    const tokens = await oauthSignIn(config, provider, code, flow.verifier);
+    const tokens = await oauthSignIn(
+      config,
+      request.headers,
+      provider,
+      code,
+      flow.verifier,
+      callbackUri(provider, site),
+    );
     return setCookies(NextResponse.redirect(next), [
       used,
       ...sessionCookies(config, tokens),
@@ -448,7 +468,15 @@ const linkCallback = async (
     return setCookies(NextResponse.redirect(url), [used]);
   }
   try {
-    await oauthLink(config, provider, code, verifier, accessToken);
+    await oauthLink(
+      config,
+      request.headers,
+      provider,
+      code,
+      verifier,
+      callbackUri(provider, site),
+      accessToken,
+    );
     return result('linked', provider);
   } catch (error) {
     if (error instanceof BackendError && error.status === 409) {
@@ -498,7 +526,7 @@ export const createBackendProxy =
       }
     }
     try {
-      return await forwardToBackend(request, url, token, config.timeoutMs);
+      return await forwardToBackend(config, request, url, token);
     } catch (error) {
       console.error('backend call failed', error);
       return NextResponse.json(
@@ -545,10 +573,11 @@ const REFRESH_TOKEN_PATTERN = /^[\w-]{43}$/;
 
 const refreshSession = async (
   config: AuthConfig,
+  incoming: Headers,
   refreshToken: string,
 ): Promise<RefreshOutcome> => {
   try {
-    const tokens = await refreshTokens(config, refreshToken);
+    const tokens = await refreshTokens(config, incoming, refreshToken);
     const claims = await verifyAccessToken(tokens.accessToken, config);
     return claims
       ? { claims, cookies: sessionCookies(config, tokens) }
@@ -567,6 +596,7 @@ const pendingRefreshes = new Map<string, Promise<RefreshOutcome>>();
 /** Shares one rotation among concurrent requests holding the same refresh token in this process. */
 export const refreshSessionOnce = (
   config: AuthConfig,
+  incoming: Headers,
   refreshToken: string,
   refresh: typeof refreshSession = refreshSession,
 ): Promise<RefreshOutcome> => {
@@ -577,7 +607,7 @@ export const refreshSessionOnce = (
   if (pending) {
     return pending;
   }
-  const started = refresh(config, refreshToken).finally(() =>
+  const started = refresh(config, incoming, refreshToken).finally(() =>
     pendingRefreshes.delete(refreshToken),
   );
   pendingRefreshes.set(refreshToken, started);
@@ -606,7 +636,11 @@ const sessionFromCookies = async (
   if (claims || !refreshToken) {
     return { claims, refreshed: [], unavailable: false, rejected: false };
   }
-  const outcome = await refreshSessionOnce(config, refreshToken);
+  const outcome = await refreshSessionOnce(
+    config,
+    request.headers,
+    refreshToken,
+  );
   if (typeof outcome === 'string') {
     return {
       claims: null,
