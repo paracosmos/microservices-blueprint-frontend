@@ -75,6 +75,8 @@ To run the end-to-end tests against a real backend instead, set
 | `AUTH_GITHUB_CLIENT_ID`   | none (off)                              | user app: GitHub OAuth app client ID, shows GitHub sign-in      |
 | `AUTH_PUBLIC_ORIGIN`      | the request's origin                    | user app: origin registered with the OAuth providers            |
 | `WEB_PUSH_PUBLIC_KEY`     | none (off)                              | user app: the backend's VAPID public key, shows notifications   |
+| `EDGE_CLIENT_SECRET`      | none (off)                              | the edge's secret, so its rate limits count per visitor         |
+| `CLIENT_IP_HEADER`        | `x-real-ip`                             | request header with the visitor's address, set by your proxy    |
 
 All of them are read on the server only; none reaches the browser, except
 `WEB_PUSH_PUBLIC_KEY`, which is public by design (RFC 8292) and handed to the
@@ -107,6 +109,15 @@ backend-for-frontend (BFF):
    State-changing requests must carry this site's `Origin`.
 4. `POST /api/auth/signout` revokes the refresh token on the backend and
    clears the cookies.
+
+The edge limits sign-in, sign-up, recovery and search per client address, but
+every call from this server comes from the server's own address. With
+`EDGE_CLIENT_SECRET` set to the edge's value, each call names the visitor
+(`x-edge-client-ip`, an IPv6 address as its /64) next to that secret, and the
+edge counts per visitor. The address comes from `CLIENT_IP_HEADER`. Vercel
+[overwrites](https://vercel.com/docs/headers/request-headers) `x-real-ip`, so a
+visitor cannot forge it there; without a proxy that does the same, leave the
+secret unset. What a browser sends in `x-edge-*` is never forwarded.
 
 The proxy also sets the security headers of the
 [OWASP HTTP Headers Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html)
@@ -201,6 +212,12 @@ Directory `apps/web` or `apps/admin` and its own subdomain. Set
 `API_BASE_URL`, `AUTH_ISSUER` and `AUTH_AUDIENCE` in each project; the server
 does not start without them. `vercel.json` skips a build when the app and
 its packages did not change.
+
+To count rate limits per visitor, set `EDGE_CLIENT_SECRET` in both projects as
+a sensitive variable for Production only, after the edge has it: an edge that
+does not know the headers passes them on to the services. `API_BASE_URL` must
+be https then, since the secret travels with every call. Previews keep the
+shared limits.
 
 Social sign-in runs in the user app only. Register the production callback
 `https://<web domain>/api/auth/oauth/<provider>/callback` with each provider
