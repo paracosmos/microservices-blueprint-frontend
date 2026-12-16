@@ -11,7 +11,7 @@ the same API and token settings, so switching backends changes only
 
 | Path                    | What                                                                    |
 | ----------------------- | ----------------------------------------------------------------------- |
-| `apps/web`              | member app: home, sign-in, sign-up, account page                        |
+| `apps/web`              | member app: home, sign-in, sign-up, email verification, account page    |
 | `apps/admin`            | admin app: sidebar dashboard, admin role required                       |
 | `packages/ui`           | shadcn/ui components, theme tokens, shared blocks, Storybook            |
 | `packages/auth`         | BFF auth: sign-in, sign-out, token refresh, JWT verification, API proxy |

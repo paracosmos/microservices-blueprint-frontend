@@ -11,9 +11,11 @@ export const proxy = createAuthProxy({
     '/sw.js',
   ],
   // Reading the board needs no account; writing does, and the backend checks it again.
+  // The mailed link opens without a session too, and one with an expired access token is renewed.
   publicReadPaths: [
     '/posts',
     '/posts/*',
+    '/verify-email',
     '/api/backend/api/v1/posts',
     '/api/backend/api/v1/posts/*',
   ],
