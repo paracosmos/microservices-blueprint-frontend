@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import { type ReactNode, useSyncExternalStore } from 'react';
+import { type ReactNode, useEffect, useRef, useSyncExternalStore } from 'react';
 
 import { Button, buttonVariants } from '@blueprint/ui/components/button';
 import {
@@ -26,13 +26,29 @@ import { ACCOUNT_PATH, signInHref, VERIFY_EMAIL_PATH } from '@/lib/routes';
 function Step({
   message,
   alert = false,
+  replacesButton = false,
   children,
-}: Readonly<{ message: string; alert?: boolean; children?: ReactNode }>) {
+}: Readonly<{
+  message: string;
+  alert?: boolean;
+  /** Takes the focus that the pressed button had. */
+  replacesButton?: boolean;
+  children?: ReactNode;
+}>) {
+  const text = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (replacesButton) {
+      text.current?.focus();
+    }
+  }, [replacesButton]);
+
   return (
     <>
       <p
+        ref={text}
+        tabIndex={-1}
         role={alert ? 'alert' : 'status'}
-        className="text-sm text-muted-foreground"
+        className="text-sm text-muted-foreground outline-none"
       >
         {message}
       </p>
@@ -57,13 +73,13 @@ export function VerifyEmail({ signedIn }: Readonly<{ signedIn: boolean }>) {
   const token = useSyncExternalStore(watchToken, currentToken, () => undefined);
   const confirm = useMutation({
     mutationFn: confirmEmail,
-    onSuccess: () => {
-      dropToken();
+    onSuccess: (_, confirmed) => {
+      dropToken(confirmed);
       return queryClient.invalidateQueries({ queryKey: METHODS_KEY });
     },
-    onError: (error) => {
+    onError: (error, refused) => {
       if (statusOf(error) === 400) {
-        dropToken();
+        dropToken(refused);
       }
     },
   });
@@ -78,7 +94,7 @@ export function VerifyEmail({ signedIn }: Readonly<{ signedIn: boolean }>) {
     }
     if (settled && confirm.isSuccess) {
       return (
-        <Step message="이메일이 인증되었습니다.">
+        <Step replacesButton message="이메일이 인증되었습니다.">
           <AccountLink />
         </Step>
       );
@@ -87,6 +103,7 @@ export function VerifyEmail({ signedIn }: Readonly<{ signedIn: boolean }>) {
       return (
         <Step
           alert
+          replacesButton={failure === 400}
           message="링크가 만료되었거나 이 계정의 링크가 아닙니다. 내 계정에서 다시 보내 주세요."
         >
           <AccountLink />
@@ -95,7 +112,10 @@ export function VerifyEmail({ signedIn }: Readonly<{ signedIn: boolean }>) {
     }
     if (!signedIn || failure === 401) {
       return (
-        <Step message="가입한 계정으로 로그인하면 인증을 마칠 수 있습니다.">
+        <Step
+          replacesButton={failure === 401}
+          message="가입한 계정으로 로그인하면 인증을 마칠 수 있습니다."
+        >
           <Link
             href={signInHref(VERIFY_EMAIL_PATH)}
             className={buttonVariants()}

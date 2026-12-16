@@ -51,11 +51,8 @@ export function watchToken(onChange: () => void): () => void {
     if (token) {
       sessionStorage.setItem(TOKEN_KEY, token);
       const { pathname, search } = window.location;
-      window.history.replaceState(
-        window.history.state,
-        '',
-        `${pathname}${search}`,
-      );
+      // With no state, the Next router takes over the new address and keeps its own state.
+      window.history.replaceState(null, '', `${pathname}${search}`);
     }
     onChange();
   };
@@ -65,7 +62,12 @@ export function watchToken(onChange: () => void): () => void {
   return () => window.removeEventListener('hashchange', move);
 }
 
-export const dropToken = () => sessionStorage.removeItem(TOKEN_KEY);
+/** Forgets this token, not one that a later link has put in its place. */
+export const dropToken = (token: string) => {
+  if (sessionStorage.getItem(TOKEN_KEY) === token) {
+    sessionStorage.removeItem(TOKEN_KEY);
+  }
+};
 
 export const statusOf = (error: unknown): number =>
   error instanceof VerificationError ? error.status : 0;

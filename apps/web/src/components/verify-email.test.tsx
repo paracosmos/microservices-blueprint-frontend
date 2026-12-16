@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { VerifyEmail } from './verify-email';
@@ -43,9 +43,9 @@ describe('VerifyEmail', () => {
     const fetch = answer(204);
     open(true);
     await press('인증하기');
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      '이메일이 인증되었습니다.',
-    );
+    const done = await screen.findByRole('status');
+    expect(done).toHaveTextContent('이메일이 인증되었습니다.');
+    expect(done).toHaveFocus();
     expect(fetch).toHaveBeenCalledWith(
       CONFIRM,
       expect.objectContaining({
@@ -113,6 +113,26 @@ describe('VerifyEmail', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       '링크가 만료되었거나',
     );
+  });
+
+  it('keeps a link that was opened while an older one was checked', async () => {
+    let refuse: (response: Response) => void = () => undefined;
+    vi.stubGlobal(
+      'fetch',
+      () => new Promise<Response>((resolve) => (refuse = resolve)),
+    );
+    open(true);
+    await press('인증하기');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '인증하기' })).toBeDisabled(),
+    );
+    window.location.hash = '#token=def';
+    await waitFor(() => expect(window.location.hash).toBe(''));
+    refuse(new Response(null, { status: 400 }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '인증하기' })).toBeEnabled(),
+    );
+    expect(sessionStorage.getItem('email-verification-token')).toBe('def');
   });
 
   it('starts over when another link is opened in the same tab', async () => {

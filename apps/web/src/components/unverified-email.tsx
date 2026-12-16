@@ -11,6 +11,9 @@ import {
 } from '@/lib/email-verification';
 import { METHODS_KEY } from '@/lib/identities';
 
+const SENT_MESSAGE =
+  '메일을 보냈습니다. 메일의 링크를 열어 인증을 마쳐 주세요.';
+
 /** Tells the member that their email is not verified yet, and mails a new link. */
 export function UnverifiedEmail() {
   const queryClient = useQueryClient();
@@ -23,11 +26,10 @@ export function UnverifiedEmail() {
       }
     },
   });
-  const message = send.isSuccess
-    ? '메일을 보냈습니다. 메일의 링크를 열어 인증을 마쳐 주세요.'
-    : send.isError && statusOf(send.error) !== 409
-      ? sendErrorMessage(send.error)
-      : null;
+  const failed = send.isError && statusOf(send.error) !== 409;
+  const message = failed
+    ? sendErrorMessage(send.error)
+    : send.isSuccess && SENT_MESSAGE;
 
   return (
     <div className="flex flex-col gap-2">
@@ -42,11 +44,10 @@ export function UnverifiedEmail() {
           인증 메일 보내기
         </Button>
       </div>
-      {message ? (
-        <p role="status" className="text-sm text-muted-foreground">
-          {message}
-        </p>
-      ) : null}
+      {/* Always there, so screen readers announce the text that appears in it. */}
+      <p role="status" className="text-sm text-muted-foreground">
+        {message}
+      </p>
     </div>
   );
 }

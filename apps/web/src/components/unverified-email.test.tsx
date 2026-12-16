@@ -9,7 +9,7 @@ const MAIL = '/api/backend/api/v1/users/me/email-verification';
 /** Opens the card of a member whose mail request gets the given answer. */
 const open = (methods: object, mail?: Response) => {
   const state = { methods };
-  const fetch = vi.fn(async (path: string) =>
+  const fetch = vi.fn(async (path: string, _?: RequestInit) =>
     path === MAIL && mail ? mail : Response.json(state.methods),
   );
   vi.stubGlobal('fetch', fetch);
@@ -18,7 +18,7 @@ const open = (methods: object, mail?: Response) => {
       <ConnectedAccounts providers={[]} />
     </QueryClientProvider>,
   );
-  return state;
+  return { state, fetch };
 };
 
 const unverified = { password: true, emailVerified: false, providers: [] };
@@ -33,10 +33,11 @@ afterEach(() => vi.unstubAllGlobals());
 describe('UnverifiedEmail', () => {
   it.each([
     ['a verified email', { ...unverified, emailVerified: true }],
+    ['a member without a password', { ...unverified, password: false }],
     ['a backend without verification', { password: true, providers: [] }],
   ])('is not shown for %s', async (_, methods) => {
     open(methods);
-    await screen.findByText(/비밀번호와 연결된 계정으로/);
+    await screen.findByText(/로그인(할 수 있습니다|합니다)\.$/);
     expect(screen.queryByText('이메일 미인증')).not.toBeInTheDocument();
   });
 
@@ -58,13 +59,16 @@ describe('UnverifiedEmail', () => {
       '지금은 메일을 보낼 수 없습니다.',
     ],
   ])('answers %s', async (_, mail, message) => {
-    open(unverified, mail);
+    const { fetch } = open(unverified, mail);
     await send();
-    expect(await screen.findByRole('status')).toHaveTextContent(message);
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(message),
+    );
+    expect(fetch).toHaveBeenCalledWith(MAIL, { method: 'POST' });
   });
 
   it('goes away when the email was verified meanwhile', async () => {
-    const state = open(unverified, new Response(null, { status: 409 }));
+    const { state } = open(unverified, new Response(null, { status: 409 }));
     await screen.findByText('이메일 미인증');
     state.methods = { ...unverified, emailVerified: true };
     await send();
