@@ -9,15 +9,15 @@ the same API and token settings, so switching backends changes only
 
 ## Layout
 
-| Path                    | What                                                                    |
-| ----------------------- | ----------------------------------------------------------------------- |
-| `apps/web`              | member app: home, sign-in, sign-up, password reset, account page        |
-| `apps/admin`            | admin app: sidebar dashboard, admin role required                       |
-| `packages/ui`           | shadcn/ui components, theme tokens, shared blocks, Storybook            |
-| `packages/auth`         | BFF auth: sign-in, sign-out, token refresh, JWT verification, API proxy |
-| `packages/schema`       | Zod schemas and types of the backend API                                |
-| `packages/config`       | shared ESLint and TypeScript configuration                              |
-| `packages/mock-backend` | small stand-in for the backend edge, used by end-to-end tests           |
+| Path                    | What                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------ |
+| `apps/web`              | member app: home, sign-in, sign-up, password reset, email verification, account page |
+| `apps/admin`            | admin app: sidebar dashboard, admin role required                                    |
+| `packages/ui`           | shadcn/ui components, theme tokens, shared blocks, Storybook                         |
+| `packages/auth`         | BFF auth: sign-in, sign-out, token refresh, JWT verification, API proxy              |
+| `packages/schema`       | Zod schemas and types of the backend API                                             |
+| `packages/config`       | shared ESLint and TypeScript configuration                                           |
+| `packages/mock-backend` | small stand-in for the backend edge, used by end-to-end tests                        |
 
 Stack: Next.js (App Router), TanStack Query for server state, Zustand for
 client state, Tailwind CSS with shadcn/ui, React Hook Form with Zod, Vitest,

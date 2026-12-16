@@ -13,6 +13,7 @@ import {
 } from '@blueprint/ui/components/card';
 
 import { ConfirmWithCode } from '@/components/confirm-with-code';
+import { UnverifiedEmail } from '@/components/unverified-email';
 import {
   fetchSignInMethods,
   IdentityError,
@@ -93,6 +94,9 @@ export function ConnectedAccounts({
           <p className="text-sm text-destructive">
             로그인 수단을 불러오지 못했습니다.
           </p>
+        ) : null}
+        {methods.data?.password && methods.data.emailVerified === false ? (
+          <UnverifiedEmail />
         ) : null}
         {methods.data
           ? providers.map(({ id, label, linkPath }) => {

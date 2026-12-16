@@ -2,6 +2,8 @@ export const POSTS_PATH = '/posts';
 export const NEW_POST_PATH = '/posts/new';
 /** Where a member lands without a `next`. */
 export const ACCOUNT_PATH = '/me';
+/** The page mailed verification links open. */
+export const VERIFY_EMAIL_PATH = '/verify-email';
 
 export const SIGN_IN_PATH = '/signin';
 export const PASSWORD_RESET_PATH = '/password-reset';

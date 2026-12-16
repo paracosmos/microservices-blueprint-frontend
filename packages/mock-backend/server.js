@@ -21,8 +21,11 @@ const issuer = 'blueprint-auth';
 const audience = 'blueprint';
 
 const users = new Map([
-  ['kim@example.com', { id: 'u-kim', nickname: 'kim', role: undefined }],
-  ['admin@example.com', { id: 'u-admin', nickname: 'admin', role: 'admin' }],
+  ['kim@example.com', { id: 'u-kim', nickname: 'kim', emailVerified: true }],
+  [
+    'admin@example.com',
+    { id: 'u-admin', nickname: 'admin', role: 'admin', emailVerified: true },
+  ],
 ]);
 // Test-only credential of the accounts above; members who sign up bring their own.
 const knownSecret = 'correct-horse-battery';
@@ -165,6 +168,20 @@ const passwordReset = async (request, response, step) => {
       ? 400
       : (RESET_STATUS.get(body.code) ?? 400);
   return send(response, status, status === 204 ? undefined : { status });
+};
+
+// Sends no mail: the token of a member's link is always "verify-<email>".
+const verifyEmail = async (request, response, confirm) => {
+  const sub = await memberId(request);
+  if (!sub) return unauthorized(response);
+  const [email, user] = [...users].find(([, u]) => u.id === sub);
+  if (!confirm) return send(response, user.emailVerified ? 409 : 202);
+  const body = await readJson(request);
+  if (!user.emailVerified && body?.token !== `verify-${email}`) {
+    return send(response, 400, { title: 'Bad Request', status: 400 });
+  }
+  user.emailVerified = true;
+  return send(response, 204);
 };
 
 const posts = [];
@@ -421,7 +438,19 @@ const server = createServer(async (request, response) => {
   if (route === 'GET /api/v1/auth/identities') {
     const sub = await memberId(request);
     if (!sub) return unauthorized(response);
-    return send(response, 200, { password: true, providers: [] });
+    const user = [...users.values()].find((u) => u.id === sub);
+    return send(response, 200, {
+      password: true,
+      emailVerified: user.emailVerified === true,
+      providers: [],
+    });
+  }
+
+  if (route === 'POST /api/v1/users/me/email-verification') {
+    return verifyEmail(request, response, false);
+  }
+  if (route === 'POST /api/v1/users/me/email-verification/confirm') {
+    return verifyEmail(request, response, true);
   }
 
   // Web push: keeps the subscriptions; sends nothing.
