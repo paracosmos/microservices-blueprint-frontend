@@ -1,4 +1,4 @@
-import { NextRequest } from 'next/server';
+import { NextRequest, type NextResponse } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
@@ -548,6 +548,18 @@ describe('password reset', () => {
       expect(await response.json()).toEqual({ error });
     },
   );
+
+  it('keeps the body of a backend error out of the log', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubGlobal('fetch', async () =>
+      Response.json({ code: 'AB12CD34' }, { status: 500 }),
+    );
+    await send('confirm', steps.confirm.body);
+    expect(log.mock.calls[0]?.[1]).toMatchObject({
+      status: 500,
+      body: undefined,
+    });
+  });
 
   it.each<Step>(['request', 'confirm'])(
     'refuses another origin, a bad body and a closed %s without calling the backend',
@@ -1287,5 +1299,92 @@ describe('the visitor address for the edge', () => {
     expect(new Headers(init?.headers).get('x-edge-client-ip')).toBe(
       '203.0.113.9',
     );
+  });
+});
+
+describe('a rate-limited backend', () => {
+  const post = (path: string, body: unknown) =>
+    new NextRequest(`http://app.test${path}`, {
+      method: 'POST',
+      headers: { origin: 'http://app.test', cookie: 'bp_mfa=mfa-1' },
+      body: JSON.stringify(body),
+    });
+  const email = 'kim@example.com';
+  const password = 'correct-horse-battery';
+  const calls: [string, string, () => Promise<NextResponse>][] = [
+    [
+      'sign-in',
+      'too_many_requests',
+      () => handleSignIn(post('/api/auth/signin', { email, password })),
+    ],
+    [
+      'the code step',
+      'too_many_attempts',
+      () => handleMfaVerify(post('/api/auth/mfa', { code: '123456' })),
+    ],
+    [
+      'sign-up',
+      'too_many_requests',
+      () =>
+        handleSignUp(
+          post('/api/auth/signup', {
+            email,
+            password,
+            nickname: 'kim',
+            agreedTermsIds: [],
+          }),
+        ),
+    ],
+    [
+      'a reset request',
+      'too_many_requests',
+      () =>
+        handlePasswordResetRequest(
+          post('/api/auth/password-reset/request', { email }),
+        ),
+    ],
+    [
+      'a reset',
+      'too_many_requests',
+      () =>
+        handlePasswordResetConfirm(
+          post('/api/auth/password-reset/confirm', {
+            email,
+            code: 'AB12CD34',
+            newPassword: password,
+          }),
+        ),
+    ],
+  ];
+
+  beforeEach(() => vi.stubEnv('PASSWORD_RESET_ENABLED', 'true'));
+
+  it.each(calls)(
+    'answers %s with 429 and the wait of the edge',
+    async (_name, error, call) => {
+      // The edge answers in plain text, not in problem details.
+      vi.stubGlobal(
+        'fetch',
+        async () =>
+          new Response('local_rate_limited', {
+            status: 429,
+            headers: { 'retry-after': '7' },
+          }),
+      );
+      const response = await call();
+      expect(response.status).toBe(429);
+      expect(response.headers.get('retry-after')).toBe('7');
+      expect(await response.json()).toEqual({ error });
+      expect(response.cookies.getAll()).toEqual([]);
+    },
+  );
+
+  it('names no wait when the backend gives none', async () => {
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 429 }));
+    const response = await handleSignIn(
+      post('/api/auth/signin', { email, password }),
+    );
+    expect(response.status).toBe(429);
+    expect(response.headers.has('retry-after')).toBe(false);
   });
 });

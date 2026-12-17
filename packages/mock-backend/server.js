@@ -184,6 +184,9 @@ const verifyEmail = async (request, response, confirm) => {
   return send(response, 204);
 };
 
+// A sign-in with this address is always refused for its rate.
+const LIMITED_EMAIL = 'limited@example.com';
+
 const posts = [];
 const comments = new Map();
 // Limits of the Rust board domain.
@@ -396,6 +399,10 @@ const server = createServer(async (request, response) => {
 
   if (route === 'POST /api/v1/auth/signin') {
     const body = await readJson(request);
+    if (body?.email === LIMITED_EMAIL) {
+      response.setHeader('retry-after', '1');
+      return send(response, 429, { title: 'Too Many Requests', status: 429 });
+    }
     const user = users.get(body?.email);
     if (!user || body.password !== (user.secret ?? knownSecret)) {
       return send(response, 401, { title: 'Unauthorized', status: 401 });

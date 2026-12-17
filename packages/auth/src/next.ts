@@ -85,6 +85,15 @@ const forbidden = () =>
 const unauthenticated = () =>
   NextResponse.json({ error: 'unauthenticated' }, { status: 401 });
 
+/** A refusal of the backend or its edge, with the wait it asks for. */
+const refusal = (error: string, status: number, cause: unknown) => {
+  const wait = cause instanceof BackendError ? cause.retryAfter : undefined;
+  return NextResponse.json(
+    { error },
+    { status, headers: wait ? { 'retry-after': wait } : {} },
+  );
+};
+
 /** Claims of the signed-in member, for server components and route handlers. */
 export async function getSession(): Promise<SessionClaims | null> {
   const store = await cookies();
@@ -158,6 +167,9 @@ export async function handleSignIn(
         { status: 401 },
       );
     }
+    if (error instanceof BackendError && error.status === 429) {
+      return refusal('too_many_requests', 429, error);
+    }
     const mfa = mfaPendingOf(error);
     if (mfa) {
       // The backend keeps the link token with the pending sign-in and applies it after the code.
@@ -199,7 +211,7 @@ export async function handleSignUp(
     const status = error instanceof BackendError ? error.status : 0;
     const code = SIGN_UP_ERRORS[status];
     if (code) {
-      return NextResponse.json({ error: code }, { status });
+      return refusal(code, status, error);
     }
     console.error('sign-up failed', error);
     return NextResponse.json({ error: 'backend_unavailable' }, { status: 502 });
@@ -256,7 +268,7 @@ const passwordResetHandler =
       const status = error instanceof BackendError ? error.status : 0;
       const code = errors[status];
       if (code) {
-        return NextResponse.json({ error: code }, { status });
+        return refusal(code, status, error);
       }
       console.error('password reset failed', error);
       return NextResponse.json(
@@ -330,7 +342,7 @@ export async function handleMfaVerify(
       return NextResponse.json({ error: 'invalid_code' }, { status: 401 });
     }
     if (error instanceof BackendError && error.status === 429) {
-      return NextResponse.json({ error: 'too_many_attempts' }, { status: 429 });
+      return refusal('too_many_attempts', 429, error);
     }
     if (error instanceof BackendError && error.status === 401) {
       return setCookies(

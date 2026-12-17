@@ -18,6 +18,8 @@ export class BackendError extends Error {
     message: string,
     /** The parsed error body (RFC 9457 problem details), when there was one. */
     readonly body?: unknown,
+    /** The `Retry-After` of the answer, when there was one. */
+    readonly retryAfter?: string,
   ) {
     super(message);
     this.name = 'BackendError';
@@ -27,6 +29,15 @@ export class BackendError extends Error {
 /** The JSON body of a failed response, or undefined. */
 const errorBody = (response: Response): Promise<unknown> =>
   response.json().catch(() => undefined);
+
+/** Callers log the error, so `body` is passed only where it is read. */
+const failure = (request: string, response: Response, body?: unknown) =>
+  new BackendError(
+    response.status,
+    `${request} returned ${response.status}`,
+    body,
+    response.headers.get('retry-after') ?? undefined,
+  );
 
 /** `incoming` are the visitor's request headers, read only for the address the edge counts by. */
 const post = (
@@ -59,11 +70,7 @@ const requestTokens = async (
 ): Promise<TokenResponse> => {
   const response = await post(config, incoming, path, body);
   if (!response.ok) {
-    throw new BackendError(
-      response.status,
-      `POST ${path} returned ${response.status}`,
-      await errorBody(response),
-    );
+    throw failure(`POST ${path}`, response, await errorBody(response));
   }
   return tokenResponseSchema.parse(await response.json());
 };
@@ -89,11 +96,7 @@ export const signUp = async (
 ): Promise<void> => {
   const response = await post(config, incoming, config.signUpPath, values);
   if (!response.ok) {
-    throw new BackendError(
-      response.status,
-      `POST ${config.signUpPath} returned ${response.status}`,
-      await errorBody(response),
-    );
+    throw failure(`POST ${config.signUpPath}`, response);
   }
 };
 
@@ -106,10 +109,7 @@ const postPasswordReset = async (
   const path = `/api/v1/users/password-reset/${step}`;
   const response = await post(config, incoming, path, body);
   if (!response.ok) {
-    throw new BackendError(
-      response.status,
-      `POST ${path} returned ${response.status}`,
-    );
+    throw failure(`POST ${path}`, response);
   }
 };
 
@@ -137,10 +137,7 @@ export const fetchTermsInEffect = async (
     signal: AbortSignal.timeout(config.timeoutMs),
   });
   if (!response.ok) {
-    throw new BackendError(
-      response.status,
-      `GET ${config.termsPath} returned ${response.status}`,
-    );
+    throw failure(`GET ${config.termsPath}`, response);
   }
   return termsListSchema.parse(await response.json());
 };
@@ -164,11 +161,7 @@ export const oauthLink = async (
     accessToken,
   );
   if (!response.ok) {
-    throw new BackendError(
-      response.status,
-      `POST ${path} returned ${response.status}`,
-      await errorBody(response),
-    );
+    throw failure(`POST ${path}`, response);
   }
 };
 
@@ -255,9 +248,6 @@ export const signOut = async (
     refreshToken,
   });
   if (!response.ok) {
-    throw new BackendError(
-      response.status,
-      `POST ${config.signOutPath} returned ${response.status}`,
-    );
+    throw failure(`POST ${config.signOutPath}`, response);
   }
 };

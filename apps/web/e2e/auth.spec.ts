@@ -44,6 +44,19 @@ test('wrong credentials show an error', async ({ page }) => {
   ).toBeVisible();
 });
 
+test('a sign-in over the rate limit asks to wait', async ({ page }) => {
+  await page.goto('/signin');
+  await page.getByLabel('이메일').fill('limited@example.com');
+  await page.getByLabel('비밀번호').fill(password);
+  const answer = page.waitForResponse('**/api/auth/signin');
+  await page.getByRole('button', { name: '로그인' }).click();
+  expect((await answer).status()).toBe(429);
+  expect((await answer).headers()['retry-after']).toBe('1');
+  await expect(
+    page.getByText('로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.'),
+  ).toBeVisible();
+});
+
 test('an expired access token is refreshed on the server', async ({
   page,
   context,
