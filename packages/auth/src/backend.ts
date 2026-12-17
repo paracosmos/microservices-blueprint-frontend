@@ -96,11 +96,7 @@ export const signUp = async (
 ): Promise<void> => {
   const response = await post(config, incoming, config.signUpPath, values);
   if (!response.ok) {
-    throw failure(
-      `POST ${config.signUpPath}`,
-      response,
-      await errorBody(response),
-    );
+    throw failure(`POST ${config.signUpPath}`, response);
   }
 };
 
@@ -165,7 +161,7 @@ export const oauthLink = async (
     accessToken,
   );
   if (!response.ok) {
-    throw failure(`POST ${path}`, response, await errorBody(response));
+    throw failure(`POST ${path}`, response);
   }
 };
 
