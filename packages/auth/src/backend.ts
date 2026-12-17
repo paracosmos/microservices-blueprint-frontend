@@ -11,6 +11,7 @@ import {
 
 import { edgeHeaders } from './client-ip';
 import type { AuthConfig } from './config';
+import { IDEMPOTENCY_KEY_HEADER } from './idempotency';
 
 export class BackendError extends Error {
   constructor(
@@ -46,6 +47,7 @@ const post = (
   path: string,
   body: unknown,
   accessToken?: string,
+  extraHeaders: Record<string, string> = {},
 ) =>
   fetch(`${config.apiBaseUrl}${path}`, {
     method: 'POST',
@@ -53,6 +55,7 @@ const post = (
       'content-type': 'application/json',
       accept: 'application/json',
       ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
+      ...extraHeaders,
       ...edgeHeaders(config, incoming),
     },
     body: JSON.stringify(body),
@@ -88,15 +91,39 @@ export function signIn(
   });
 }
 
-/** Creates a local account. The 201 body is ignored, so an odd one cannot fail an account that exists. */
+/** The backend's 409 detail while a request with the same Idempotency-Key still runs. */
+const IN_FLIGHT_DETAIL = 'A request is outstanding for this Idempotency-Key';
+
+/** Whether a failure is the backend still running the same submission, not a refusal of it. */
+export const isStillRunning = (error: unknown) =>
+  error instanceof BackendError &&
+  error.status === 409 &&
+  (error.body as { detail?: unknown } | undefined)?.detail === IN_FLIGHT_DETAIL;
+
+/**
+ * Creates a local account. The 201 body is ignored, so an odd one cannot fail an account that
+ * exists. The visitor's Idempotency-Key goes along, so a resent sign-up creates one account.
+ */
 export const signUp = async (
   config: AuthConfig,
   incoming: Headers,
   values: SignUp,
 ): Promise<void> => {
-  const response = await post(config, incoming, config.signUpPath, values);
+  const key = incoming.get(IDEMPOTENCY_KEY_HEADER);
+  const response = await post(
+    config,
+    incoming,
+    config.signUpPath,
+    values,
+    undefined,
+    key ? { [IDEMPOTENCY_KEY_HEADER]: key } : {},
+  );
   if (!response.ok) {
-    throw failure(`POST ${config.signUpPath}`, response);
+    throw failure(
+      `POST ${config.signUpPath}`,
+      response,
+      response.status === 409 ? await errorBody(response) : undefined,
+    );
   }
 };
 

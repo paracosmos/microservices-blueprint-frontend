@@ -10,6 +10,8 @@ import {
   type NewComment,
   type NewPost,
 } from '@blueprint/schema';
+import type { RequestBody, board } from '@blueprint/api-contract';
+import { idempotencyHeader } from '@blueprint/auth/client';
 import { UploadError } from '@blueprint/editor/image-tool';
 
 import { ApiError, call, json, request } from './api-error';
@@ -29,6 +31,10 @@ export const boardKeys = {
   comments: (id: string) => [...boardKeys.post(id), 'comments'],
 };
 const AUTHOR_LABEL_LENGTH = 8;
+
+type Paths = board.paths;
+type NewPostBody = RequestBody<Paths['/api/v1/posts'], 'post'>;
+type NewCommentBody = RequestBody<Paths['/api/v1/posts/{id}/comments'], 'post'>;
 
 /** Page and dates of a list request. */
 export const listParams = ({ page, from, to }: ListQuery) => {
@@ -76,15 +82,25 @@ export const fetchComments = (id: string, page: number) =>
     commentPageSchema,
   );
 
-export const createPost = (post: NewPost) =>
-  call('POST /api/v1/posts', BASE, postSchema, json(post));
+/** `idempotencyKey` stays the same for every retry of one submission (createSubmissionKey). */
+export const createPost = (post: NewPost, idempotencyKey: string) =>
+  call(
+    'POST /api/v1/posts',
+    BASE,
+    postSchema,
+    json(post satisfies NewPostBody, idempotencyHeader(idempotencyKey)),
+  );
 
-export const addComment = (id: string, comment: NewComment) =>
+export const addComment = (
+  id: string,
+  comment: NewComment,
+  idempotencyKey: string,
+) =>
   call(
     'POST /api/v1/posts/{id}/comments',
     `${BASE}/${encodeURIComponent(id)}/comments`,
     commentSchema,
-    json(comment),
+    json(comment satisfies NewCommentBody, idempotencyHeader(idempotencyKey)),
   );
 
 export const deletePost = async (id: string): Promise<void> => {

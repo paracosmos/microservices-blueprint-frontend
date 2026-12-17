@@ -1,5 +1,6 @@
 'use client';
 
+import { createSubmissionKey } from '@blueprint/auth/client';
 import { newCommentSchema, type NewComment } from '@blueprint/schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -305,9 +306,12 @@ const CommentForm = ({ id }: { id: string }) => {
     defaultValues: { body: '' },
   });
   const { errors } = form.formState;
+  const submission = useRef(createSubmissionKey());
   const add = useMutation({
-    mutationFn: (values: NewComment) => addComment(id, values),
+    mutationFn: (values: NewComment) =>
+      addComment(id, values, submission.current.keyFor(values)),
     onSuccess: async () => {
+      submission.current.reset();
       form.reset();
       await queryClient.invalidateQueries({
         queryKey: boardKeys.comments(id),

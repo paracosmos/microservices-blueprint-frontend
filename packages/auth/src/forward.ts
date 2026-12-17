@@ -12,6 +12,8 @@ export const FORWARDED_REQUEST_HEADERS = [
   'if-unmodified-since',
   // The one-time code a sensitive change carries (unlinking a provider, turning TOTP off).
   'x-mfa-code',
+  // Lets the backend run a resent create once (posts, comments).
+  'idempotency-key',
 ];
 
 const DROPPED_RESPONSE_HEADERS = [

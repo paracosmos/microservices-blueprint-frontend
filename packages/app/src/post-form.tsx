@@ -3,7 +3,9 @@
 import { newPostSchema, type NewPost } from '@blueprint/schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { createSubmissionKey } from '@blueprint/auth/client';
 import { useRouter } from 'next/navigation';
+import { useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import { PostEditor } from '@blueprint/editor/post-editor';
@@ -29,9 +31,12 @@ export const PostForm = ({ basePath }: { basePath: string }) => {
     defaultValues: { title: '', content: '' },
   });
   const { errors } = form.formState;
+  const submission = useRef(createSubmissionKey());
   const create = useMutation({
-    mutationFn: createPost,
+    mutationFn: (values: NewPost) =>
+      createPost(values, submission.current.keyFor(values)),
     onSuccess: async (post) => {
+      submission.current.reset();
       await queryClient.invalidateQueries({ queryKey: boardKeys.lists() });
       router.push(postHref(basePath, post.id));
     },

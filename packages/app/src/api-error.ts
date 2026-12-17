@@ -46,9 +46,12 @@ export const call = async <T extends z.ZodType>(
   schema.parse(await (await request(what, url, init)).json());
 
 /** A POST with a JSON body. */
-export const json = (body: unknown): RequestInit => ({
+export const json = (
+  body: unknown,
+  headers: Record<string, string> = {},
+): RequestInit => ({
   method: 'POST',
-  headers: { 'content-type': 'application/json' },
+  headers: { 'content-type': 'application/json', ...headers },
   body: JSON.stringify(body),
 });
 

@@ -5,6 +5,14 @@ import type {
   SignUp,
 } from '@blueprint/schema';
 
+import { idempotencyHeader } from './idempotency';
+
+export {
+  createSubmissionKey,
+  idempotencyHeader,
+  type SubmissionKey,
+} from './idempotency';
+
 export class SignInError extends Error {
   constructor(readonly code: string) {
     super(code);
@@ -17,10 +25,14 @@ export interface SignInResult {
   mfaRequired: boolean;
 }
 
-const postJson = async (path: string, body: unknown): Promise<Response> => {
+const postJson = async (
+  path: string,
+  body: unknown,
+  headers: Record<string, string> = {},
+): Promise<Response> => {
   const response = await fetch(path, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...headers },
     body: JSON.stringify(body),
   });
   if (!response.ok) {
@@ -52,8 +64,16 @@ export interface SignUpResult {
 }
 
 /** Creates a local account and, as a rule, signs it in. */
-export async function postSignUp(values: SignUp): Promise<SignUpResult> {
-  const response = await postJson('/api/auth/signup', values);
+/** `idempotencyKey` stays the same for every retry of the same values (createSubmissionKey). */
+export async function postSignUp(
+  values: SignUp,
+  idempotencyKey?: string,
+): Promise<SignUpResult> {
+  const response = await postJson(
+    '/api/auth/signup',
+    values,
+    idempotencyKey ? idempotencyHeader(idempotencyKey) : {},
+  );
   return { signedIn: response.status === 204 };
 }
 
@@ -63,6 +83,7 @@ const SIGN_UP_ERRORS: Record<string, string> = {
   invalid_request:
     '입력한 내용을 확인해 주세요. 약관이 바뀌었을 수 있으니 문제가 계속되면 새로고침해 주세요.',
   too_many_requests: '가입 요청이 많습니다. 잠시 후 다시 시도해 주세요.',
+  in_progress: '가입을 처리하고 있습니다. 잠시 후 다시 시도해 주세요.',
 };
 
 export function signUpErrorMessage(error: unknown): string {
