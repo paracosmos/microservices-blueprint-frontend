@@ -58,10 +58,12 @@ describe('VerifyEmail', () => {
 
   it('keeps the token while a visitor signs in', async () => {
     const { unmount } = open(false);
-    expect(await screen.findByRole('link', { name: '로그인' })).toHaveAttribute(
-      'href',
-      '/signin?next=%2Fverify-email',
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      '아직 인증되지 않았습니다.',
     );
+    expect(
+      await screen.findByRole('link', { name: '로그인하고 인증하기' }),
+    ).toHaveAttribute('href', '/signin?next=%2Fverify-email');
     unmount();
     const fetch = answer(204);
     open(true);
@@ -88,7 +90,7 @@ describe('VerifyEmail', () => {
     open(true);
     await press('인증하기');
     expect(
-      await screen.findByRole('link', { name: '로그인' }),
+      await screen.findByRole('link', { name: '로그인하고 인증하기' }),
     ).toBeInTheDocument();
     expect(sessionStorage).toHaveLength(1);
   });
