@@ -247,6 +247,22 @@ to the backend's client ID. The client secret is set in the backend only.
 Preview deployments get other addresses, so social sign-in works on the
 production domain and locally on `http://localhost:3000` (not `127.0.0.1`).
 
+## Workflow
+
+Trunk-based development: `main` is the trunk. CI (`ci.yml`) runs on every push
+to `main` and on every pull request; a red `main` is fixed or reverted before
+anything else lands.
+
+- Push straight to `main`: docs, comments, CI and tooling settings, and other
+  small changes that no app builds.
+- Use a short-lived branch and pull request (merged within a day, rebase, after
+  review and green CI): larger features, and changes under `apps/` or
+  `packages/`. Vercel builds production from `main` for each app whose files
+  changed (`turbo-ignore`), so a push there deploys.
+- `main` is protected against force-pushes and deletion. It requires no pull
+  request and no status check, so these rules are a convention, not a GitHub
+  gate.
+
 ## License
 
 [MIT](LICENSE).
