@@ -3,7 +3,7 @@
 import { isNotFound } from '@blueprint/app/api-error';
 import { isReason, REASON_MAX } from '@blueprint/schema';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 
 import {
   AlertDialog,
@@ -62,10 +62,12 @@ export const ConfirmDialog = ({
   const id = useId();
   const queryClient = useQueryClient();
   const [reason, setReason] = useState('');
+  const isDone = useRef(false);
   const change = useMutation({
     mutationFn: () => action(reason.trim()),
     onSuccess: () => {
       setReason('');
+      isDone.current = true;
       onOpenChange(false);
       onDone?.();
       return refreshAdmin(queryClient);
@@ -90,10 +92,19 @@ export const ConfirmDialog = ({
       ? notFoundMessage
       : changeErrorMessage(change.error);
 
+  // A change replaces the button that opened this, so the focus goes to the heading.
+  const nextFocus = () => {
+    const heading = isDone.current
+      ? document.querySelector<HTMLElement>('h1')
+      : null;
+    isDone.current = false;
+    return heading ?? true;
+  };
+
   return (
     <AlertDialog open={open} onOpenChange={move}>
       {trigger}
-      <AlertDialogContent>
+      <AlertDialogContent finalFocus={nextFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription render={<div />}>

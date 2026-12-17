@@ -101,11 +101,14 @@ export const toSearchParams = (
 export const isSameList = (a: ListQuery, b: ListQuery) =>
   JSON.stringify({ ...a, page: 0 }) === JSON.stringify({ ...b, page: 0 });
 
+export const BAD_ID = 'id 형식이 아닙니다.';
+/** The shape of every member or resource id. */
+export const isId = (value: string) => /^[0-9A-Za-z-]{1,36}$/.test(value);
+
 /** Whether an id filter holds no id: the list without it would be read as that id's. */
 export const hasBadId = (query: ListQuery, rules: ListRules) =>
   Object.entries(query.filters).some(
-    ([name, value]) =>
-      rules.filters?.[name] === 'id' && !/^[0-9A-Za-z-]{1,36}$/.test(value),
+    ([name, value]) => rules.filters?.[name] === 'id' && !isId(value),
   );
 
 /** Both dates are set and the first comes after the last. */

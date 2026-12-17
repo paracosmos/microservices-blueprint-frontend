@@ -80,6 +80,7 @@ test.describe('a suspension', () => {
 
     await act(page, '정지', reason);
     await expect(page.getByRole('button', { name: '정지 해제' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
 
     const context = await browser.newContext({ baseURL });
     const member = await context.newPage();
@@ -103,6 +104,22 @@ test.describe('a suspension', () => {
     await expect(entries.first()).toContainText('회원 정지 해제');
     expect(violations).toEqual([]);
   });
+});
+
+test('a half-filled time does not publish terms at once', async ({ page }) => {
+  await signInAsAdmin(page);
+  await page.goto('/terms/new');
+  await page.getByLabel('버전').fill('e2e');
+  await page.getByLabel('제목').fill('Never published');
+  await page.getByLabel('내용').fill('Text');
+  const time = page.getByLabel('시행 시각 (선택)');
+  await time.focus();
+  await page.keyboard.type('12');
+  await page.getByRole('button', { name: '발행' }).click();
+  await expect(
+    page.getByText('날짜와 시각을 모두 입력하거나 모두 지우세요.'),
+  ).toBeVisible();
+  await expect(page.getByRole('alertdialog')).toBeHidden();
 });
 
 test('a hidden post is gone from the board until it is shown again', async ({

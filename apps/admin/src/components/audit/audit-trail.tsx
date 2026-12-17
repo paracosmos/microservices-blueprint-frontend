@@ -8,8 +8,8 @@ import Link from 'next/link';
 import { buttonVariants } from '@blueprint/ui/components/button';
 
 import { DataTable } from '@/components/data-table';
+import { QueryError } from '@/components/query-error';
 import { adminKeys, fetchAudit } from '@/lib/admin-api';
-import { readErrorMessage } from '@/lib/admin-errors';
 import { AUDIT_PATH } from '@/lib/routes';
 
 import { AUDIT_COLUMNS } from './audit-columns';
@@ -42,12 +42,8 @@ export const AuditTrail = ({ targetId }: { targetId: string }) => {
           감사 로그에서 보기
         </Link>
       </div>
-      {entries.isError && (
-        <p role="alert" className="text-sm text-destructive">
-          {readErrorMessage(entries.error)}
-        </p>
-      )}
-      {entries.isSuccess && (
+      {entries.isError && <QueryError query={entries} />}
+      {entries.data && (
         <DataTable
           label="감사 기록"
           columns={AUDIT_COLUMNS}

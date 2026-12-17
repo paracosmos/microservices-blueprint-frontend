@@ -3,7 +3,12 @@
 import { newTermsSchema, type NewTerms } from '@blueprint/schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { useState, useSyncExternalStore, type ComponentProps } from 'react';
+import {
+  useState,
+  useSyncExternalStore,
+  type ComponentProps,
+  type SubmitEvent,
+} from 'react';
 import { useForm, type FieldError as FormError } from 'react-hook-form';
 
 import { Button } from '@blueprint/ui/components/button';
@@ -93,6 +98,7 @@ export const TermsForm = () => {
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors },
   } = useForm<NewTerms>({
     resolver: zodResolver(newTermsSchema),
@@ -107,15 +113,25 @@ export const TermsForm = () => {
     },
   });
 
+  const submit = (event: SubmitEvent<HTMLFormElement>) => {
+    const time = event.currentTarget.elements.namedItem('effectiveAt');
+    if (time instanceof HTMLInputElement && time.validity.badInput) {
+      // A half-filled time reads as empty, which would publish at once.
+      event.preventDefault();
+      setError('effectiveAt', {
+        message: '날짜와 시각을 모두 입력하거나 모두 지우세요.',
+      });
+      time.focus();
+      return;
+    }
+    void handleSubmit((terms) => {
+      setConfirming(terms);
+      setIsOpen(true);
+    })(event);
+  };
+
   return (
-    <form
-      noValidate
-      className="max-w-2xl"
-      onSubmit={handleSubmit((terms) => {
-        setConfirming(terms);
-        setIsOpen(true);
-      })}
-    >
+    <form noValidate className="max-w-2xl" onSubmit={submit}>
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor="kind">종류</FieldLabel>

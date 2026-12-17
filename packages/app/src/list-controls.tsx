@@ -18,7 +18,7 @@ import {
   NativeSelectOption,
 } from '@blueprint/ui/components/native-select';
 
-import { LAST_DATE } from './list-query';
+import { BAD_ID, isId, LAST_DATE } from './list-query';
 
 /** An editable copy of a value; any change of the address drops the edit. */
 const useDraft = (value: string) => {
@@ -81,24 +81,43 @@ interface IdFilterProps {
   onApply: (id: string) => void;
 }
 
-/** Narrows a list to one id, applied on submit. */
+/** Narrows a list to one id, applied on submit. Anything else, such as an email, stays out of the address. */
 export const IdFilter = ({ label, value, onApply }: IdFilterProps) => {
+  const errorId = useId();
   const [draft, setDraft] = useDraft(value);
+  // The text refused, so the message goes when the text does.
+  const [refused, setRefused] = useState<string>();
+  const isRefused = refused === draft;
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    onApply(draft.trim());
+    const id = draft.trim();
+    const isValid = id === '' || isId(id);
+    if (isValid) {
+      onApply(id);
+    } else {
+      setRefused(draft);
+    }
   };
   return (
-    <form onSubmit={submit} className="flex gap-2">
-      <Input
-        aria-label={label}
-        placeholder={label}
-        value={draft}
-        onChange={(event) => setDraft(event.target.value)}
-      />
-      <Button type="submit" variant="outline">
-        적용
-      </Button>
+    <form onSubmit={submit} className="flex flex-col gap-1">
+      {isRefused && (
+        <p id={errorId} role="alert" className="text-sm text-destructive">
+          {BAD_ID}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <Input
+          aria-label={label}
+          aria-invalid={isRefused}
+          aria-describedby={isRefused ? errorId : undefined}
+          placeholder={label}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+        />
+        <Button type="submit" variant="outline">
+          적용
+        </Button>
+      </div>
     </form>
   );
 };

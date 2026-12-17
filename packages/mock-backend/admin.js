@@ -31,7 +31,7 @@ const contentStatus = (row) => {
 
 const fileStatus = (file) => {
   if (file.deletedAt) return 'deleted';
-  return file.bytes ? 'active' : 'pending';
+  return file.confirmed ? 'active' : 'pending';
 };
 
 const reasonOf = (body) => {
@@ -239,7 +239,7 @@ export const createAdminApi = ({
       mimeType: file.contentType,
       size: file.size,
       status,
-      url: status === 'active' ? storageUrl(id) : null,
+      url: status === 'deleted' ? null : storageUrl(id),
       createdAt: file.createdAt,
       deletedAt: file.deletedAt ?? null,
     };
@@ -247,10 +247,13 @@ export const createAdminApi = ({
 
   const deleteFile = ({ id, actor }) => {
     const file = files.get(id);
-    if (!file) throw notFound();
+    // Only an upload never confirmed can be removed again; that is not logged twice.
+    if (!file || (file.deletedAt && file.confirmed)) throw notFound();
+    if (!file.deletedAt) {
+      file.deletedAt = Date.now();
+      record('content', actor, 'file.delete', id, { ownerId: file.owner });
+    }
     file.bytes = null;
-    file.deletedAt ??= Date.now();
-    record('content', actor, 'file.delete', id, { ownerId: file.owner });
     return { status: 204 };
   };
 

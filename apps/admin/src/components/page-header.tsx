@@ -7,7 +7,11 @@ interface PageHeaderProps {
 
 export const PageHeader = ({ title, action }: PageHeaderProps) => (
   <div className="flex items-center justify-between gap-4">
-    <h1 className="font-heading text-2xl font-semibold tracking-tight">
+    {/* Takes the focus when the button that had it is gone. */}
+    <h1
+      tabIndex={-1}
+      className="font-heading text-2xl font-semibold tracking-tight outline-none"
+    >
       {title}
     </h1>
     {action}

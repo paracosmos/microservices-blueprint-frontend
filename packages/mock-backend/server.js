@@ -484,6 +484,7 @@ const fileApi = async (request, response, url) => {
   const [, callbackId, fileId] = FILE_PATH.exec(url.pathname) ?? [];
   const file = ownFile(callbackId ?? fileId, sub);
   if (request.method === 'POST' && callbackId && file?.bytes) {
+    file.confirmed = true;
     return send(response, 200, fileView(callbackId, file));
   }
   if (request.method === 'DELETE' && fileId && file) {
