@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 
 import { PostList } from '@blueprint/app/post-list';
+import { BOARD_SEARCH_BOX, flagEnabled, memberContext } from '@blueprint/flags';
 import { buttonVariants } from '@blueprint/ui/components/button';
 import { Skeleton } from '@blueprint/ui/components/skeleton';
 
@@ -11,6 +12,11 @@ import { NEW_POST_PATH, POSTS_PATH, signInHref } from '@/lib/routes';
 
 export default async function PostsPage() {
   const session = await getSession();
+  const searchable = await flagEnabled(
+    BOARD_SEARCH_BOX,
+    false,
+    memberContext(session),
+  );
 
   return (
     <>
@@ -28,10 +34,7 @@ export default async function PostsPage() {
           </Link>
         </div>
         <Suspense fallback={<Skeleton className="h-24 w-full" />}>
-          <PostList
-            basePath={POSTS_PATH}
-            searchable={process.env.BOARD_SEARCH_ENABLED === 'true'}
-          />
+          <PostList basePath={POSTS_PATH} searchable={searchable} />
         </Suspense>
       </main>
     </>

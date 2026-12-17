@@ -16,6 +16,7 @@ the same API and token settings, so switching backends changes only
 | `packages/ui`           | shadcn/ui components, theme tokens, shared blocks, Storybook                         |
 | `packages/auth`         | BFF auth: sign-in, sign-out, token refresh, JWT verification, API proxy              |
 | `packages/schema`       | Zod schemas and types of the backend API                                             |
+| `packages/flags`        | feature flags: OpenFeature server SDK with a flagd flag file                         |
 | `packages/config`       | shared ESLint and TypeScript configuration                                           |
 | `packages/mock-backend` | small stand-in for the backend edge, used by end-to-end tests                        |
 
@@ -78,7 +79,7 @@ To run the end-to-end tests against a real backend instead, set
 | `AUTH_PUBLIC_ORIGIN`      | the request's origin                    | user app: origin registered with the OAuth providers            |
 | `WEB_PUSH_PUBLIC_KEY`     | none (off)                              | user app: the backend's VAPID public key, shows notifications   |
 | `PASSWORD_RESET_ENABLED`  | off                                     | user app: only `true` opens the password reset by mail          |
-| `BOARD_SEARCH_ENABLED`    | off                                     | only `true` shows post search; the backend needs its engine     |
+| `FLAGS_FILE`              | the bundled `packages/flags/flags.json` | feature flag file (flagd schema), read again when it changes    |
 | `EDGE_CLIENT_SECRET`      | none (off)                              | the edge's secret, so its rate limits count per visitor         |
 | `CLIENT_IP_HEADER`        | `x-real-ip`                             | request header with the visitor's address, set by your proxy    |
 
@@ -215,6 +216,30 @@ the address (`useListQuery` in `packages/app`), so a reload, the back button and
 a shared link show the same list. A new list screen gives that hook its rules and
 puts the controls of `list-controls` above its rows, as `post-list` does.
 Both backends serve the same contract under `/api/v1/posts`.
+
+## Feature flags
+
+Server code asks for a flag through the [OpenFeature](https://openfeature.dev/)
+server SDK with a default: `flagEnabled(key, default, memberContext(session))`
+from `packages/flags`. The flags live in a [flagd](https://flagd.dev/) flag
+file and are evaluated in process by flagd's engine (`@openfeature/flagd-core`),
+with the member's id as the targeting key and their `role`, so a flag can be
+on for admins only or for a share of members.
+
+| Flag               | Bundled | What                      |
+| ------------------ | ------- | ------------------------- |
+| `board-search-box` | off     | shows the post search box |
+
+To flip a flag, edit `packages/flags/flags.json` and redeploy: on Vercel the
+file is bundled into the build. Where the server has a file system that can
+change under it (a container with a mounted file), set `FLAGS_FILE`; the file
+is read again at most every 5 seconds and an invalid one keeps the last good
+flags. For changes without a redeploy on Vercel, set another OpenFeature
+provider (a flagd daemon, OFREP or a vendor) in `packages/flags/src/flags.ts`;
+the calls stay. The backend gates search with its own flag (`board-search`) in
+its own flag file: turn both on, or the box shows and searches answer 503.
+`board-search-box` replaces the former `BOARD_SEARCH_ENABLED` variable, which
+is no longer read.
 
 ## Theme
 

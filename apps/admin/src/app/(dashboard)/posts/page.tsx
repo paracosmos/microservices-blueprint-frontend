@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 
 import { PostList } from '@blueprint/app/post-list';
+import { BOARD_SEARCH_BOX, flagEnabled, memberContext } from '@blueprint/flags';
 import { buttonVariants } from '@blueprint/ui/components/button';
 import { Skeleton } from '@blueprint/ui/components/skeleton';
 
@@ -9,7 +10,12 @@ import { verifyAdmin } from '@/lib/dal';
 import { NEW_POST_PATH, POSTS_PATH } from '@/lib/routes';
 
 export default async function PostsPage() {
-  await verifyAdmin();
+  const admin = await verifyAdmin();
+  const searchable = await flagEnabled(
+    BOARD_SEARCH_BOX,
+    false,
+    memberContext(admin),
+  );
   return (
     <>
       <div className="flex items-center justify-between gap-4">
@@ -25,10 +31,7 @@ export default async function PostsPage() {
         예정이며, 지금은 작성자만 글을 삭제할 수 있습니다.
       </p>
       <Suspense fallback={<Skeleton className="h-24 w-full" />}>
-        <PostList
-          basePath={POSTS_PATH}
-          searchable={process.env.BOARD_SEARCH_ENABLED === 'true'}
-        />
+        <PostList basePath={POSTS_PATH} searchable={searchable} />
       </Suspense>
     </>
   );

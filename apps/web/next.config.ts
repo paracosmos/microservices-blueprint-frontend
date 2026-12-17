@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
     '@blueprint/ui',
     '@blueprint/auth',
     '@blueprint/editor',
+    '@blueprint/flags',
     '@blueprint/schema',
   ],
   // A service worker script is checked for updates on each visit: never cache it.

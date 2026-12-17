@@ -16,6 +16,7 @@
     "@blueprint/app": "workspace:*",
     "@blueprint/auth": "workspace:*",
     "@blueprint/editor": "workspace:*",
+    "@blueprint/flags": "workspace:*",
     "@blueprint/schema": "workspace:*",
     "@blueprint/ui": "workspace:*",
     "@tanstack/react-query": "catalog:",
