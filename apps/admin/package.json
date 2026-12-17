@@ -18,12 +18,14 @@
     "@blueprint/editor": "workspace:*",
     "@blueprint/schema": "workspace:*",
     "@blueprint/ui": "workspace:*",
+    "@hookform/resolvers": "catalog:",
     "@tanstack/react-query": "catalog:",
     "lucide-react": "catalog:",
     "next": "catalog:",
     "next-themes": "catalog:",
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "react-hook-form": "catalog:"
   },
   "devDependencies": {
     "@blueprint/config": "workspace:*",

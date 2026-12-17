@@ -11,8 +11,8 @@ import {
   type NewPost,
 } from '@blueprint/schema';
 import { UploadError } from '@blueprint/editor/image-tool';
-import type { z } from 'zod';
 
+import { ApiError, call, json, request } from './api-error';
 import type { ListQuery } from './list-query';
 
 const BASE = '/api/backend/api/v1/posts';
@@ -29,43 +29,9 @@ export const boardKeys = {
   comments: (id: string) => [...boardKeys.post(id), 'comments'],
 };
 const AUTHOR_LABEL_LENGTH = 8;
-const NOT_FOUND = 404;
-const TOO_MANY_REQUESTS = 429;
-const SERVER_ERROR = 500;
-const UNAVAILABLE = 503;
-const MAX_RETRIES = 3;
 
-/** A failed board call, keeping the status so screens can tell "not found" from "sign in". */
-export class BoardError extends Error {
-  constructor(
-    readonly status: number,
-    what: string,
-  ) {
-    super(`${what} returned ${status}`);
-    this.name = 'BoardError';
-  }
-}
-
-const call = async <T extends z.ZodType>(
-  what: string,
-  url: string,
-  schema: T,
-  init?: RequestInit,
-): Promise<z.infer<T>> => {
-  const response = await fetch(url, init);
-  if (!response.ok) {
-    throw new BoardError(response.status, what);
-  }
-  return schema.parse(await response.json());
-};
-
-const json = (body: unknown): RequestInit => ({
-  method: 'POST',
-  headers: { 'content-type': 'application/json' },
-  body: JSON.stringify(body),
-});
-
-const listParams = ({ page, from, to }: ListQuery) => {
+/** Page and dates of a list request. */
+export const listParams = ({ page, from, to }: ListQuery) => {
   const params = new URLSearchParams({
     page: String(page),
     size: String(PAGE_SIZE),
@@ -122,35 +88,16 @@ export const addComment = (id: string, comment: NewComment) =>
   );
 
 export const deletePost = async (id: string): Promise<void> => {
-  const response = await fetch(`${BASE}/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-  });
-  if (!response.ok) {
-    throw new BoardError(response.status, 'DELETE /api/v1/posts/{id}');
-  }
+  await request(
+    'DELETE /api/v1/posts/{id}',
+    `${BASE}/${encodeURIComponent(id)}`,
+    { method: 'DELETE' },
+  );
 };
 
 /** Page of one post under the screen's base path. */
 export const postHref = (basePath: string, id: string) =>
   `${basePath}/${encodeURIComponent(id)}`;
-
-/** Whether the backend has no such resource. */
-export const isNotFound = (error: unknown) =>
-  error instanceof BoardError && error.status === NOT_FOUND;
-
-/** Whether the edge's rate limit refused the call. */
-export const isRateLimited = (error: unknown) =>
-  error instanceof BoardError && error.status === TOO_MANY_REQUESTS;
-
-/** Whether the backend does not offer this now, as search without its engine. */
-export const isUnavailable = (error: unknown) =>
-  error instanceof BoardError && error.status === UNAVAILABLE;
-
-/** Retries what may pass on its own; a refusal or a limit would only repeat. */
-export const retryList = (failures: number, error: Error) =>
-  failures < MAX_RETRIES &&
-  !isUnavailable(error) &&
-  !(error instanceof BoardError && error.status < SERVER_ERROR);
 
 /** The author's nickname, else a short, stable label from the author id. */
 export const authorLabel = (authorId: string, nickname?: string | null) =>
@@ -190,7 +137,7 @@ export const uploadImage = async (file: File): Promise<string> => {
     redirect: 'error',
   });
   if (!stored.ok) {
-    throw new BoardError(stored.status, 'Upload to the store');
+    throw new ApiError(stored.status, 'Upload to the store');
   }
   const confirmed = await call(
     'POST /api/v1/files/presign/{fileId}/callback',

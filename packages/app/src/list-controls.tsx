@@ -75,6 +75,34 @@ export const SearchBox = ({
   );
 };
 
+interface IdFilterProps {
+  label: string;
+  value: string;
+  onApply: (id: string) => void;
+}
+
+/** Narrows a list to one id, applied on submit. */
+export const IdFilter = ({ label, value, onApply }: IdFilterProps) => {
+  const [draft, setDraft] = useDraft(value);
+  const submit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    onApply(draft.trim());
+  };
+  return (
+    <form onSubmit={submit} className="flex gap-2">
+      <Input
+        aria-label={label}
+        placeholder={label}
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+      />
+      <Button type="submit" variant="outline">
+        적용
+      </Button>
+    </form>
+  );
+};
+
 interface Period {
   from: string;
   to: string;
@@ -173,6 +201,30 @@ export const Pager = ({ page, lastPage, onPage }: PagerProps) => (
       다음
     </Button>
   </nav>
+);
+
+interface ListFooterProps {
+  /** What the list holds, for its count. */
+  noun: string;
+  list: {
+    /** Null until the page shown is certain. */
+    total: number | null;
+    page: number;
+    lastPage: number;
+    setPage: (page: number) => void;
+  };
+}
+
+export const ListFooter = ({ noun, list }: ListFooterProps) => (
+  <div className="flex items-center justify-between text-sm text-muted-foreground">
+    <span role="status">
+      {list.total !== null &&
+        `${noun} ${list.total}개 · ${list.page + 1}/${list.lastPage + 1}쪽`}
+    </span>
+    {list.total !== null && (
+      <Pager page={list.page} lastPage={list.lastPage} onPage={list.setPage} />
+    )}
+  </div>
 );
 
 interface ListErrorProps {
