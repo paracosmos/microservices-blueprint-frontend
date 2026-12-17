@@ -10,6 +10,7 @@ import {
   postSignIn,
   postSignUp,
   safeNextPath,
+  signInErrorMessage,
   signUpErrorMessage,
 } from './client';
 
@@ -87,6 +88,18 @@ describe('postSignIn and postMfaCode', () => {
     expect(await postSignIn({ email: 'a@b.c', password: 'pw' })).toEqual({
       mfaRequired: true,
     });
+  });
+
+  it.each([
+    [401, 'invalid_credentials', '이메일 또는 비밀번호가 올바르지 않습니다.'],
+    [429, 'too_many_requests', '잠시 후 다시 시도해 주세요.'],
+    [502, 'backend_unavailable', '지금은 로그인할 수 없습니다.'],
+  ])('explains a refused sign-in: %i %s', async (status, error, message) => {
+    vi.stubGlobal('fetch', async () => Response.json({ error }, { status }));
+    const failure = await postSignIn({ email: 'a@b.c', password: 'pw' }).catch(
+      (e: unknown) => e,
+    );
+    expect(signInErrorMessage(failure)).toContain(message);
   });
 
   it('names a wrong code and an expired sign-in', async () => {
