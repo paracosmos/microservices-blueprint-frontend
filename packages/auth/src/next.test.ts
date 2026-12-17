@@ -818,6 +818,18 @@ describe('social sign-in', () => {
     ).toBe('http://app.test/signin?error=account_exists');
   });
 
+  it('tells a suspended member so', async () => {
+    const { flow } = await start();
+    const { state } = JSON.parse(flow) as { state: string };
+    vi.stubGlobal('fetch', async () =>
+      Response.json({ detail: 'the account is suspended' }, { status: 403 }),
+    );
+
+    expect(
+      (await callback(`code=c-1&state=${state}`, flow)).headers.get('location'),
+    ).toBe('http://app.test/signin?error=suspended');
+  });
+
   it('keeps the link token of an unverified account and asks for its password', async () => {
     const { flow } = await start();
     const { state } = JSON.parse(flow) as { state: string };
@@ -1047,6 +1059,22 @@ describe('two-step sign-in', () => {
     expect(response.cookies.get('bp_link')?.value).toBe('');
     expect(response.cookies.get('bp_access')).toBeUndefined();
   });
+
+  it.each([
+    ['the account is suspended', 403, 'account_suspended'],
+    ['something else', 502, 'backend_unavailable'],
+  ])(
+    'tells a suspended member apart from another refusal: %s',
+    async (detail, status, error) => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      vi.stubGlobal('fetch', async () => problem(403, { detail }));
+      const response = await handleSignIn(
+        post('/api/auth/signin', { email: 'kim@example.com', password: 'pw' }),
+      );
+      expect(response.status).toBe(status);
+      expect(await response.json()).toEqual({ error });
+    },
+  );
 
   it('sends a provider sign-in to the code step', async () => {
     vi.stubEnv('AUTH_GITHUB_CLIENT_ID', 'gh-client');

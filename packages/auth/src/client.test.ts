@@ -93,6 +93,7 @@ describe('postSignIn and postMfaCode', () => {
 
   it.each([
     [401, 'invalid_credentials', '이메일 또는 비밀번호가 올바르지 않습니다.'],
+    [403, 'account_suspended', '정지된 계정입니다.'],
     [
       429,
       'too_many_requests',
