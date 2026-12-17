@@ -181,6 +181,9 @@ export async function handleSignIn(
         ...spent,
       ]);
     }
+    if (isSuspended(error)) {
+      return NextResponse.json({ error: 'account_suspended' }, { status: 403 });
+    }
     console.error('sign-in failed', error);
     return NextResponse.json({ error: 'backend_unavailable' }, { status: 502 });
   }
@@ -298,14 +301,24 @@ export const handlePasswordResetConfirm = passwordResetHandler({
 const mfaCookie = (config: AuthConfig, { mfaToken, expiresIn }: MfaPending) =>
   cookie(config, mfaCookieName(config), mfaToken, expiresIn);
 
+const detailOf = ({ body }: BackendError) =>
+  (body as { detail?: unknown } | undefined)?.detail;
+
 /** Both backends answer a wrong or reused code with 401 and this detail; other 401s end the pending sign-in. */
 const WRONG_CODE_DETAIL = 'the one-time code is wrong or was already used';
 
 const isWrongCode = (error: unknown) =>
   error instanceof BackendError &&
   error.status === 401 &&
-  (error.body as { detail?: unknown } | undefined)?.detail ===
-    WRONG_CODE_DETAIL;
+  detailOf(error) === WRONG_CODE_DETAIL;
+
+/** Both backends refuse a suspended member with 403 and this detail. */
+const SUSPENDED_DETAIL = 'the account is suspended';
+
+const isSuspended = (error: unknown) =>
+  error instanceof BackendError &&
+  error.status === 403 &&
+  detailOf(error) === SUSPENDED_DETAIL;
 
 /** POST /api/auth/mfa: trades the pending sign-in in its cookie and an app or recovery code for session cookies. */
 export async function handleMfaVerify(
@@ -511,6 +524,9 @@ export async function handleOAuthCallback(
           OAUTH_FLOW_SECONDS,
         ),
       ]);
+    }
+    if (isSuspended(error)) {
+      return back('suspended');
     }
     if (error instanceof BackendError && error.status === 409) {
       return back('account_exists');

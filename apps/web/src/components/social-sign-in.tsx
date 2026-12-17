@@ -9,6 +9,7 @@ import { buttonVariants } from '@blueprint/ui/components/button';
 
 const ERRORS: Record<string, string> = {
   oauth: '소셜 로그인을 완료하지 못했습니다. 다시 시도해 주세요.',
+  suspended: '정지된 계정입니다. 관리자에게 문의하세요.',
   unavailable: '지금은 로그인할 수 없습니다. 잠시 후 다시 시도해 주세요.',
   account_exists:
     '이 이메일로 가입된 계정이 있어 연결할 수 없습니다. 그 계정으로 로그인하거나 다른 계정을 사용해 주세요.',

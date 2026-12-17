@@ -27,6 +27,8 @@ describe('SocialSignIn', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       '이 이메일로 가입된 계정이 있어',
     );
+    rerender(<SocialSignIn providers={[]} next="/" error="suspended" />);
+    expect(screen.getByRole('alert')).toHaveTextContent('정지된 계정입니다');
     rerender(<SocialSignIn providers={[]} next="/" error="other" />);
     expect(container).toBeEmptyDOMElement();
   });
