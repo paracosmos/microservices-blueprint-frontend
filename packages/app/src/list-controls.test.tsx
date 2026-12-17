@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -44,6 +44,13 @@ describe('list controls', () => {
     expect(screen.getByRole('searchbox')).toHaveValue('cat');
     expect(screen.getByLabelText('시작일(UTC)')).toHaveValue('');
     expect(screen.getByLabelText('종료일(UTC)')).toHaveValue('2026-01-31');
+  });
+
+  it('drops an edit when the reader goes back before the new address was seen', async () => {
+    render(<SearchBox label="검색어" value="cat" onSearch={vi.fn()} />);
+    await userEvent.type(screen.getByRole('searchbox'), 's{Enter}');
+    fireEvent.popState(window);
+    expect(screen.getByRole('searchbox')).toHaveValue('cat');
   });
 
   it('applies both dates together', async () => {
