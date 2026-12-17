@@ -1,15 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { ApiError, isNotFound, retryList } from './api-error';
 import {
   authorLabel,
-  BoardError,
   createPost,
   deletePost,
   fetchPosts,
   formatDate,
-  isNotFound,
   postHref,
-  retryList,
   searchPosts,
   uploadImage,
 } from './board-api';
@@ -30,6 +28,7 @@ const query = {
   to: '',
   sort: 'createdAt,desc',
   page: 0,
+  filters: {},
 };
 
 describe('board api', () => {
@@ -72,7 +71,7 @@ describe('board api', () => {
   });
 
   it('retries a list only when the failure may pass', () => {
-    const failed = (status: number) => new BoardError(status, 'x');
+    const failed = (status: number) => new ApiError(status, 'x');
     expect(retryList(0, failed(502))).toBe(true);
     expect(retryList(0, new TypeError('network'))).toBe(true);
     expect(retryList(3, failed(502))).toBe(false);
@@ -104,7 +103,7 @@ describe('board api', () => {
       vi.fn().mockResolvedValue(new Response(null, { status: 404 })),
     );
     const error = await deletePost('p1').catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(BoardError);
+    expect(error).toBeInstanceOf(ApiError);
     expect(isNotFound(error)).toBe(true);
     expect(isNotFound(new Error('x'))).toBe(false);
   });
@@ -200,6 +199,6 @@ describe('uploadImage', () => {
         .mockResolvedValueOnce(new Response(null, { status: 403 })),
     );
 
-    await expect(uploadImage(png())).rejects.toBeInstanceOf(BoardError);
+    await expect(uploadImage(png())).rejects.toBeInstanceOf(ApiError);
   });
 });

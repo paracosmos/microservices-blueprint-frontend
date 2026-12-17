@@ -1,39 +1,32 @@
 'use client';
 
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import type { UseQueryResult } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 
 import type { PostPage } from '@blueprint/schema';
 import { Button } from '@blueprint/ui/components/button';
 import { Skeleton } from '@blueprint/ui/components/skeleton';
 
+import { isRateLimited, isUnavailable } from './api-error';
 import {
   authorLabel,
   boardKeys,
   fetchPosts,
   formatDate,
-  isRateLimited,
-  isUnavailable,
   PAGE_SIZE,
   postHref,
-  retryList,
   searchPosts,
 } from './board-api';
 import {
   ListError,
-  Pager,
+  ListFooter,
   PeriodFilter,
   SearchBox,
   SelectFilter,
 } from './list-controls';
-import {
-  isFiltered,
-  isPeriodReversed,
-  isSameList,
-  type ListRules,
-} from './list-query';
-import { useListQuery } from './use-list-query';
+import { isFiltered, type ListRules } from './list-query';
+import { usePagedList } from './use-paged-list';
 
 const SORTS = [
   { value: 'createdAt,desc', label: '최신순' },
@@ -60,38 +53,13 @@ interface PostListProps {
 /** Posts one page at a time; the address holds the search, dates, sort and page. */
 export const PostList = ({ basePath, searchable = false }: PostListProps) => {
   const rules = rulesOf(searchable);
-  const { query, setFilter, setPage, replacePage } = useListQuery(rules);
   const searchBox = useRef<HTMLInputElement>(null);
-  const reversed = isPeriodReversed(query);
-  const queryKey = boardKeys.list(query);
-  const posts = useQuery({
-    queryKey,
-    queryFn: () => (query.q ? searchPosts(query) : fetchPosts(query)),
-    enabled: !reversed,
-    // Rows stay while paging; under other conditions they would be wrong.
-    placeholderData: (shown, last) => {
-      const before = last?.queryKey.at(-1);
-      return typeof before === 'object' && isSameList(before, query)
-        ? shown
-        : undefined;
-    },
-    retry: retryList,
+  const list = usePagedList({
+    rules,
+    keyOf: boardKeys.list,
+    fetchPage: (query) => (query.q ? searchPosts(query) : fetchPosts(query)),
   });
-
-  const total = posts.data?.totalElements ?? 0;
-  const lastPage = Math.min(
-    Math.max(0, Math.ceil(total / PAGE_SIZE) - 1),
-    rules.maxPage(query.q),
-  );
-  // Posts removed elsewhere can leave this page empty; a placeholder may be old.
-  const pastEnd =
-    posts.isSuccess && !posts.isPlaceholderData && query.page > lastPage;
-  const settled = !reversed && posts.isSuccess && !pastEnd;
-  useEffect(() => {
-    if (pastEnd) {
-      replacePage(lastPage);
-    }
-  }, [pastEnd, lastPage, replacePage]);
+  const { query, setFilter } = list;
 
   return (
     <div className="flex flex-col gap-4">
@@ -114,32 +82,24 @@ export const PostList = ({ basePath, searchable = false }: PostListProps) => {
           />
         )}
       </div>
-      {reversed ? (
+      {list.refusal ? (
         <p role="alert" className="text-sm text-destructive">
-          시작일이 종료일보다 늦습니다.
+          {list.refusal}
         </p>
       ) : (
         <PostRows
-          posts={posts}
+          posts={list.rows}
           basePath={basePath}
           searching={query.q !== ''}
           filtered={isFiltered(query)}
-          loading={posts.isPending || pastEnd}
+          loading={list.loading}
           onClearSearch={() => {
             setFilter({ q: '' });
             searchBox.current?.focus();
           }}
         />
       )}
-      <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <span role="status">
-          {settled &&
-            `게시글 ${total}개 · ${posts.data.page + 1}/${lastPage + 1}쪽`}
-        </span>
-        {settled && (
-          <Pager page={query.page} lastPage={lastPage} onPage={setPage} />
-        )}
-      </div>
+      <ListFooter noun="게시글" list={list} />
     </div>
   );
 };

@@ -38,6 +38,7 @@ import {
   AlertDialogTrigger,
 } from '@blueprint/ui/components/alert-dialog';
 
+import { isNotFound } from '@blueprint/app/api-error';
 import {
   addComment,
   authorLabel,
@@ -46,7 +47,6 @@ import {
   fetchComments,
   fetchPost,
   formatDate,
-  isNotFound,
   PAGE_SIZE,
 } from '@blueprint/app/board-api';
 
