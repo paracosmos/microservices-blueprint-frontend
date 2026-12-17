@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createSubmissionKey } from '@blueprint/auth/client';
 import { useRouter } from 'next/navigation';
-import { useRef } from 'react';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import { PostEditor } from '@blueprint/editor/post-editor';
@@ -31,12 +31,12 @@ export const PostForm = ({ basePath }: { basePath: string }) => {
     defaultValues: { title: '', content: '' },
   });
   const { errors } = form.formState;
-  const submission = useRef(createSubmissionKey());
+  const [submission] = useState(createSubmissionKey);
   const create = useMutation({
     mutationFn: (values: NewPost) =>
-      createPost(values, submission.current.keyFor(values)),
+      createPost(values, submission.keyFor(values)),
     onSuccess: async (post) => {
-      submission.current.reset();
+      submission.reset();
       await queryClient.invalidateQueries({ queryKey: boardKeys.lists() });
       router.push(postHref(basePath, post.id));
     },
@@ -45,7 +45,9 @@ export const PostForm = ({ basePath }: { basePath: string }) => {
   return (
     <form
       noValidate
-      onSubmit={form.handleSubmit((values) => create.mutate(values))}
+      onSubmit={form.handleSubmit((values) => {
+        if (!create.isPending) create.mutate(values);
+      })}
     >
       <FieldGroup>
         <Field data-invalid={!!errors.title}>

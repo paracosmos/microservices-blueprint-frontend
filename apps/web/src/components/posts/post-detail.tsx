@@ -306,12 +306,12 @@ const CommentForm = ({ id }: { id: string }) => {
     defaultValues: { body: '' },
   });
   const { errors } = form.formState;
-  const submission = useRef(createSubmissionKey());
+  const [submission] = useState(createSubmissionKey);
   const add = useMutation({
     mutationFn: (values: NewComment) =>
-      addComment(id, values, submission.current.keyFor(values)),
+      addComment(id, values, submission.keyFor({ id, ...values })),
     onSuccess: async () => {
-      submission.current.reset();
+      submission.reset();
       form.reset();
       await queryClient.invalidateQueries({
         queryKey: boardKeys.comments(id),
@@ -322,7 +322,9 @@ const CommentForm = ({ id }: { id: string }) => {
   return (
     <form
       noValidate
-      onSubmit={form.handleSubmit((values) => add.mutate(values))}
+      onSubmit={form.handleSubmit((values) => {
+        if (!add.isPending) add.mutate(values);
+      })}
     >
       <FieldGroup>
         <Field data-invalid={!!errors.body}>

@@ -63,8 +63,10 @@ export interface SignUpResult {
   signedIn: boolean;
 }
 
-/** Creates a local account and, as a rule, signs it in. */
-/** `idempotencyKey` stays the same for every retry of the same values (createSubmissionKey). */
+/**
+ * Creates a local account and, as a rule, signs it in. `idempotencyKey` stays the same for every
+ * retry of the same values (createSubmissionKey).
+ */
 export async function postSignUp(
   values: SignUp,
   idempotencyKey?: string,

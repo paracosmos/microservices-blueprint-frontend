@@ -1,6 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createSubmissionKey, idempotencyHeader } from './idempotency';
+import {
+  createSubmissionKey,
+  idempotencyHeader,
+  randomKey,
+} from './idempotency';
+
+const UUID_V4 =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 describe('createSubmissionKey', () => {
   const counter = () => {
@@ -23,14 +30,32 @@ describe('createSubmissionKey', () => {
   });
 
   it('makes random UUIDs by default', () => {
-    expect(createSubmissionKey().keyFor({})).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
-    );
+    expect(createSubmissionKey().keyFor({})).toMatch(UUID_V4);
   });
 });
 
 describe('idempotencyHeader', () => {
   it('quotes the key as a Structured Fields string', () => {
     expect(idempotencyHeader('k1')).toEqual({ 'idempotency-key': '"k1"' });
+  });
+
+  it('escapes quotes and backslashes', () => {
+    expect(idempotencyHeader(String.raw`a"b\c`)).toEqual({
+      'idempotency-key': String.raw`"a\"b\\c"`,
+    });
+  });
+});
+
+describe('randomKey', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('makes a UUID v4 outside a secure context too', () => {
+    const { getRandomValues } = crypto;
+    vi.stubGlobal('crypto', {
+      getRandomValues: getRandomValues.bind(crypto),
+    });
+    expect(randomKey()).toMatch(UUID_V4);
   });
 });
