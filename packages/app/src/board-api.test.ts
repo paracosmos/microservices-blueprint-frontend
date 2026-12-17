@@ -91,10 +91,13 @@ describe('board api', () => {
     const fetchMock = vi.fn().mockResolvedValue(json(created, 201));
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(createPost({ title: 't', content: 'c' })).resolves.toEqual(
-      created,
-    );
-    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ method: 'POST' });
+    await expect(
+      createPost({ title: 't', content: 'c' }, 'k1'),
+    ).resolves.toEqual(created);
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      method: 'POST',
+      headers: { 'idempotency-key': '"k1"' },
+    });
   });
 
   it('keeps the status of a failed call', async () => {

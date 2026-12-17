@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   BackendError,
   fetchTermsInEffect,
+  isStillRunning,
   oauthLink,
   oauthSignIn,
   refreshTokens,
@@ -70,6 +71,42 @@ describe('signUp', () => {
         body: JSON.stringify(values),
       }),
     );
+  });
+
+  it("passes the visitor's Idempotency-Key on", async () => {
+    const fetch = vi.fn(
+      async (_url: string, _init: RequestInit) =>
+        new Response(null, { status: 201 }),
+    );
+    vi.stubGlobal('fetch', fetch);
+    const withKey = new Headers(incoming);
+    withKey.set('idempotency-key', '"k1"');
+    await signUp(config, withKey, values);
+    await signUp(config, incoming, values);
+    expect(fetch.mock.calls[0]?.[1].headers).toMatchObject({
+      'idempotency-key': '"k1"',
+    });
+    expect(fetch.mock.calls[1]?.[1].headers).not.toHaveProperty(
+      'idempotency-key',
+    );
+  });
+
+  it('tells a submission still running from a refusal', async () => {
+    vi.stubGlobal('fetch', async () =>
+      Response.json(
+        { detail: 'A request is outstanding for this Idempotency-Key' },
+        { status: 409 },
+      ),
+    );
+    const running = await signUp(config, incoming, values).catch(
+      (e: unknown) => e,
+    );
+    expect(isStillRunning(running)).toBe(true);
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 409 }));
+    const taken = await signUp(config, incoming, values).catch(
+      (e: unknown) => e,
+    );
+    expect(isStillRunning(taken)).toBe(false);
   });
 
   it.each([400, 409, 429])('reports a %i with its status', async (status) => {

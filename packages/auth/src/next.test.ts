@@ -420,6 +420,18 @@ describe('handleSignUp', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it('says a resent sign-up is still running', async () => {
+    vi.stubGlobal('fetch', async () =>
+      Response.json(
+        { detail: 'A request is outstanding for this Idempotency-Key' },
+        { status: 409 },
+      ),
+    );
+    const response = await handleSignUp(signUpRequest(values));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: 'in_progress' });
+  });
+
   it('answers 502 when the backend cannot be reached', async () => {
     vi.stubGlobal('fetch', async () => {
       throw new TypeError('fetch failed');

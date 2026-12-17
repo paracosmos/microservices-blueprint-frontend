@@ -1,5 +1,6 @@
 'use client';
 
+import { createSubmissionKey } from '@blueprint/auth/client';
 import { newCommentSchema, type NewComment } from '@blueprint/schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -305,9 +306,12 @@ const CommentForm = ({ id }: { id: string }) => {
     defaultValues: { body: '' },
   });
   const { errors } = form.formState;
+  const [submission] = useState(createSubmissionKey);
   const add = useMutation({
-    mutationFn: (values: NewComment) => addComment(id, values),
+    mutationFn: (values: NewComment) =>
+      addComment(id, values, submission.keyFor({ id, ...values })),
     onSuccess: async () => {
+      submission.reset();
       form.reset();
       await queryClient.invalidateQueries({
         queryKey: boardKeys.comments(id),
@@ -318,7 +322,9 @@ const CommentForm = ({ id }: { id: string }) => {
   return (
     <form
       noValidate
-      onSubmit={form.handleSubmit((values) => add.mutate(values))}
+      onSubmit={form.handleSubmit((values) => {
+        if (!add.isPending) add.mutate(values);
+      })}
     >
       <FieldGroup>
         <Field data-invalid={!!errors.body}>

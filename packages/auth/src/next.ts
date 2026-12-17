@@ -15,6 +15,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import {
   BackendError,
   confirmPasswordReset,
+  isStillRunning,
   linkTokenOf,
   mfaPendingOf,
   oauthLink,
@@ -212,7 +213,7 @@ export async function handleSignUp(
     await signUp(config, request.headers, values.data);
   } catch (error) {
     const status = error instanceof BackendError ? error.status : 0;
-    const code = SIGN_UP_ERRORS[status];
+    const code = isStillRunning(error) ? 'in_progress' : SIGN_UP_ERRORS[status];
     if (code) {
       return refusal(code, status, error);
     }

@@ -143,7 +143,20 @@ describe('postSignUp', () => {
     expect(await postSignUp(values)).toEqual({ signedIn: false });
   });
 
+  it('sends the submission key', async () => {
+    const fetch = vi.fn(
+      async (_url: string, _init: RequestInit) =>
+        new Response(null, { status: 204 }),
+    );
+    vi.stubGlobal('fetch', fetch);
+    await postSignUp(values, 'k1');
+    expect(fetch.mock.calls[0]?.[1].headers).toMatchObject({
+      'idempotency-key': '"k1"',
+    });
+  });
+
   it.each([
+    [409, 'in_progress', '가입을 처리하고 있습니다.'],
     [409, 'email_taken', '이미 가입된 이메일입니다.'],
     [400, 'invalid_request', '입력한 내용을 확인해 주세요.'],
     [429, 'too_many_requests', '가입 요청이 많습니다.'],

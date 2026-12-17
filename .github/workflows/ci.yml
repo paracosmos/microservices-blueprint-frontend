@@ -27,6 +27,12 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+      # The types are generated from the committed OpenAPI documents (packages/api-contract).
+      - name: API types are current
+        run: |
+          pnpm --filter @blueprint/api-contract generate
+          git status --porcelain -- packages/api-contract
+          test -z "$(git status --porcelain -- packages/api-contract)"
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm check-types
