@@ -267,17 +267,25 @@ const dayStart = (raw) => {
   const ms = /^\d{4}-\d{2}-\d{2}$/.test(raw)
     ? Date.parse(`${raw}T00:00:00Z`)
     : Number.NaN;
-  if (Number.isNaN(ms) || !new Date(ms).toISOString().startsWith(raw)) {
+  if (
+    raw === '9999-12-31' ||
+    Number.isNaN(ms) ||
+    !new Date(ms).toISOString().startsWith(raw)
+  ) {
     throw new BadQuery('dates use YYYY-MM-DD');
   }
   return ms;
 };
 
 const checkPage = (url) => {
-  if (Number(url.searchParams.get('page') ?? 0) > PAGE_MAX)
-    throw new BadQuery(`page must be between 0 and ${PAGE_MAX}`);
-  if (Number(url.searchParams.get('size') ?? 0) > SIZE_MAX)
-    throw new BadQuery(`size must be between 0 and ${SIZE_MAX}`);
+  for (const [name, max] of [
+    ['page', PAGE_MAX],
+    ['size', SIZE_MAX],
+  ]) {
+    const raw = url.searchParams.get(name) ?? '0';
+    if (!/^\d+$/.test(raw) || Number(raw) > max)
+      throw new BadQuery(`${name} must be between 0 and ${max}`);
+  }
 };
 
 /** Posts created on the days from `from` to `to`, both included. */

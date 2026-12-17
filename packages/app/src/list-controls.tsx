@@ -1,6 +1,13 @@
 'use client';
 
-import { useId, useState, type ReactNode, type SubmitEvent } from 'react';
+import { useSearchParams } from 'next/navigation';
+import {
+  useId,
+  useState,
+  type ReactNode,
+  type Ref,
+  type SubmitEvent,
+} from 'react';
 
 import { Button } from '@blueprint/ui/components/button';
 import { Input } from '@blueprint/ui/components/input';
@@ -12,12 +19,13 @@ import {
 
 import { LAST_DATE } from './list-query';
 
-/** An editable copy of a value; a new value from outside replaces the edit. */
+/** An editable copy of a value; any change of the address drops the edit. */
 const useDraft = (value: string) => {
   const [draft, setDraft] = useState(value);
-  const [seen, setSeen] = useState(value);
-  if (seen !== value) {
-    setSeen(value);
+  const address = useSearchParams().toString();
+  const [seen, setSeen] = useState(address);
+  if (seen !== address) {
+    setSeen(address);
     setDraft(value);
   }
   return [draft, setDraft] as const;
@@ -27,10 +35,16 @@ interface SearchBoxProps {
   label: string;
   value: string;
   onSearch: (q: string) => void;
+  inputRef?: Ref<HTMLInputElement>;
 }
 
 /** Searches on submit, not on every key: search is limited per minute. */
-export const SearchBox = ({ label, value, onSearch }: SearchBoxProps) => {
+export const SearchBox = ({
+  label,
+  value,
+  onSearch,
+  inputRef,
+}: SearchBoxProps) => {
   const [draft, setDraft] = useDraft(value);
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -39,6 +53,7 @@ export const SearchBox = ({ label, value, onSearch }: SearchBoxProps) => {
   return (
     <form role="search" onSubmit={submit} className="flex gap-2">
       <Input
+        ref={inputRef}
         type="search"
         aria-label={label}
         placeholder={label}

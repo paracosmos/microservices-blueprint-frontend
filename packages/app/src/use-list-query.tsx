@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 
 import {
   parseListQuery,
@@ -15,22 +15,33 @@ import {
  * `useSearchParams` requires.
  */
 export const useListQuery = (rules: ListRules) => {
-  const router = useRouter();
-  const pathname = usePathname();
   const query = parseListQuery(useSearchParams(), rules);
 
-  const href = (next: ListQuery) => {
-    const params = toSearchParams(next, rules).toString();
-    return params ? `${pathname}?${params}` : pathname;
+  // The history API changes the address at once and asks the server nothing.
+  // Starting from the live address keeps a change made just before this one.
+  const go = (
+    change: Partial<ListQuery>,
+    method: 'pushState' | 'replaceState',
+  ) => {
+    const { pathname, search } = window.location;
+    const current = parseListQuery(new URLSearchParams(search), rules);
+    const params = toSearchParams({ ...current, ...change }, rules).toString();
+    if (params !== toSearchParams(current, rules).toString()) {
+      window.history[method](
+        null,
+        '',
+        params ? `${pathname}?${params}` : pathname,
+      );
+    }
   };
 
   return {
     query,
     /** Changes the conditions and goes back to the first page. */
     setFilter: (change: Partial<Omit<ListQuery, 'page'>>) =>
-      router.push(href({ ...query, ...change, page: 0 })),
-    setPage: (page: number) => router.push(href({ ...query, page })),
+      go({ ...change, page: 0 }, 'pushState'),
+    setPage: (page: number) => go({ page }, 'pushState'),
     /** Corrects the page without adding to the history. */
-    replacePage: (page: number) => router.replace(href({ ...query, page })),
+    replacePage: (page: number) => go({ page }, 'replaceState'),
   };
 };

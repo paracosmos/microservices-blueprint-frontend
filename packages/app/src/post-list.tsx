@@ -1,12 +1,8 @@
 'use client';
 
-import {
-  keepPreviousData,
-  useQuery,
-  type UseQueryResult,
-} from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import type { PostPage } from '@blueprint/schema';
 import { Button } from '@blueprint/ui/components/button';
@@ -31,7 +27,12 @@ import {
   SearchBox,
   SelectFilter,
 } from './list-controls';
-import { isFiltered, isPeriodReversed, type ListRules } from './list-query';
+import {
+  isFiltered,
+  isPeriodReversed,
+  isSameList,
+  type ListRules,
+} from './list-query';
 import { useListQuery } from './use-list-query';
 
 const SORTS = [
@@ -60,12 +61,20 @@ interface PostListProps {
 export const PostList = ({ basePath, searchable = false }: PostListProps) => {
   const rules = rulesOf(searchable);
   const { query, setFilter, setPage, replacePage } = useListQuery(rules);
+  const searchBox = useRef<HTMLInputElement>(null);
   const reversed = isPeriodReversed(query);
+  const queryKey = boardKeys.list(query);
   const posts = useQuery({
-    queryKey: boardKeys.list(query),
+    queryKey,
     queryFn: () => (query.q ? searchPosts(query) : fetchPosts(query)),
     enabled: !reversed,
-    placeholderData: keepPreviousData,
+    // Rows stay while paging; under other conditions they would be wrong.
+    placeholderData: (shown, last) => {
+      const before = last?.queryKey.at(-1);
+      return typeof before === 'object' && isSameList(before, query)
+        ? shown
+        : undefined;
+    },
     retry: retryList,
   });
 
@@ -74,10 +83,10 @@ export const PostList = ({ basePath, searchable = false }: PostListProps) => {
     Math.max(0, Math.ceil(total / PAGE_SIZE) - 1),
     rules.maxPage(query.q),
   );
-  // Posts removed elsewhere can leave this page empty. The count of a
-  // placeholder belongs to the conditions before.
+  // Posts removed elsewhere can leave this page empty; a placeholder may be old.
   const pastEnd =
     posts.isSuccess && !posts.isPlaceholderData && query.page > lastPage;
+  const settled = !reversed && posts.isSuccess && !pastEnd;
   useEffect(() => {
     if (pastEnd) {
       replacePage(lastPage);
@@ -91,6 +100,7 @@ export const PostList = ({ basePath, searchable = false }: PostListProps) => {
           <SearchBox
             label="게시글 검색"
             value={query.q}
+            inputRef={searchBox}
             onSearch={(q) => setFilter({ q })}
           />
         )}
@@ -114,15 +124,22 @@ export const PostList = ({ basePath, searchable = false }: PostListProps) => {
           basePath={basePath}
           searching={query.q !== ''}
           filtered={isFiltered(query)}
-          onClearSearch={() => setFilter({ q: '' })}
+          loading={posts.isPending || pastEnd}
+          onClearSearch={() => {
+            setFilter({ q: '' });
+            searchBox.current?.focus();
+          }}
         />
       )}
-      {!reversed && posts.isSuccess && (
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>게시글 {total}개</span>
+      <div className="flex items-center justify-between text-sm text-muted-foreground">
+        <span role="status">
+          {settled &&
+            `게시글 ${total}개 · ${posts.data.page + 1}/${lastPage + 1}쪽`}
+        </span>
+        {settled && (
           <Pager page={query.page} lastPage={lastPage} onPage={setPage} />
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 };
@@ -132,6 +149,7 @@ interface PostRowsProps {
   basePath?: string;
   searching: boolean;
   filtered: boolean;
+  loading: boolean;
   onClearSearch: () => void;
 }
 
@@ -140,9 +158,10 @@ const PostRows = ({
   basePath,
   searching,
   filtered,
+  loading,
   onClearSearch,
 }: PostRowsProps) => {
-  if (posts.isPending) {
+  if (loading || posts.isPending) {
     return <Skeleton className="h-24 w-full" />;
   }
   if (posts.isError) {
@@ -183,7 +202,11 @@ const PostRows = ({
     );
   }
   return (
-    <ul className="divide-y rounded-lg border" data-testid="post-list">
+    <ul
+      className="divide-y rounded-lg border aria-busy:opacity-60"
+      aria-busy={posts.isPlaceholderData}
+      data-testid="post-list"
+    >
       {posts.data.items.map((post) => (
         <li key={post.id} className="flex flex-col gap-1 px-4 py-3">
           {basePath ? (
