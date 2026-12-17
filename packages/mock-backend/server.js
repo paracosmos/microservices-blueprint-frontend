@@ -194,6 +194,11 @@ const TITLE_MAX = 200;
 const CONTENT_MAX = 20_000;
 const COMMENT_MAX = 2_000;
 const DEFAULT_PAGE_SIZE = 20;
+const SEARCH_WINDOW = 1_000;
+const QUERY_MAX = 100;
+const PAGE_MAX = 1_000;
+const SIZE_MAX = 100;
+const DAY_MS = 86_400_000;
 const POST_PATH = /^\/api\/v1\/posts(?:\/([^/]+)(\/comments)?)?$/;
 
 const paged = (all, url) => {
@@ -254,9 +259,80 @@ const deletePost = ({ response, sub, id, post }) => {
   return send(response, 204);
 };
 
-// Keyed by method and resource: list, post or comments.
+class BadQuery extends Error {}
+
+/** Start of a UTC day in milliseconds, or null without a date. */
+const dayStart = (raw) => {
+  if (!raw) return null;
+  const ms = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+    ? Date.parse(`${raw}T00:00:00Z`)
+    : Number.NaN;
+  if (Number.isNaN(ms) || !new Date(ms).toISOString().startsWith(raw)) {
+    throw new BadQuery('dates use YYYY-MM-DD');
+  }
+  return ms;
+};
+
+const checkPage = (url) => {
+  if (Number(url.searchParams.get('page') ?? 0) > PAGE_MAX)
+    throw new BadQuery(`page must be between 0 and ${PAGE_MAX}`);
+  if (Number(url.searchParams.get('size') ?? 0) > SIZE_MAX)
+    throw new BadQuery(`size must be between 0 and ${SIZE_MAX}`);
+};
+
+/** Posts created on the days from `from` to `to`, both included. */
+const inPeriod = (url) => {
+  const from = dayStart(url.searchParams.get('from'));
+  const to = dayStart(url.searchParams.get('to'));
+  if (from !== null && to !== null && from > to)
+    throw new BadQuery('from must not be after to');
+  return posts.filter(
+    ({ createdAt }) =>
+      (from === null || createdAt >= from) &&
+      (to === null || createdAt < to + DAY_MS),
+  );
+};
+
+/** Answers 400 with the reason when the query is refused. */
+const checked = (handler) => (context) => {
+  try {
+    return handler(context);
+  } catch (error) {
+    if (!(error instanceof BadQuery)) throw error;
+    return send(context.response, 400, { status: 400, detail: error.message });
+  }
+};
+
+const listPosts = checked(({ response, url }) => {
+  const sort = url.searchParams.get('sort') || 'createdAt,desc';
+  if (!['createdAt,desc', 'createdAt,asc'].includes(sort))
+    throw new BadQuery(
+      'sort must be <field>,asc or <field>,desc; fields: createdAt',
+    );
+  checkPage(url);
+  const found = inPeriod(url);
+  if (sort === 'createdAt,asc') found.reverse();
+  return send(response, 200, paged(found, url));
+});
+
+const searchPosts = checked(({ response, url }) => {
+  const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
+  if (q.length < 1 || [...q].length > QUERY_MAX)
+    throw new BadQuery(`q must be 1 to ${QUERY_MAX} characters`);
+  checkPage(url);
+  const found = inPeriod(url).filter((post) =>
+    `${post.title} ${post.content}`.toLowerCase().includes(q),
+  );
+  const page = paged(found, url);
+  if ((page.page + 1) * page.size > SEARCH_WINDOW)
+    throw new BadQuery(`only the first ${SEARCH_WINDOW} results can be paged`);
+  return send(response, 200, page);
+});
+
+// Keyed by method and resource: list, search, post or comments.
 const boardHandlers = {
-  'GET list': ({ response, url }) => send(response, 200, paged(posts, url)),
+  'GET list': listPosts,
+  'GET search': searchPosts,
   'POST list': createPost,
   'GET post': ({ response, post }) => send(response, 200, post),
   'DELETE post': deletePost,
@@ -267,13 +343,15 @@ const boardHandlers = {
 
 const resourceOf = (id, commentPath) => {
   if (!id) return 'list';
+  if (id === 'search' && !commentPath) return 'search';
   return commentPath ? 'comments' : 'post';
 };
 
 const board = async (request, response, url, [, id, commentPath]) => {
-  const handler =
-    boardHandlers[`${request.method} ${resourceOf(id, commentPath)}`];
+  const resource = resourceOf(id, commentPath);
+  const handler = boardHandlers[`${request.method} ${resource}`];
   if (!handler) return send(response, 405, { status: 405 });
+  if (resource === 'search') return handler({ response, url });
   const post = id ? posts.find((p) => p.id === id) : undefined;
   if (id && !post)
     return send(response, 404, { title: 'Not Found', status: 404 });

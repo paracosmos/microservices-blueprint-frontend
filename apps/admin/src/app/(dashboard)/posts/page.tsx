@@ -1,7 +1,9 @@
 import Link from 'next/link';
+import { Suspense } from 'react';
 
 import { PostList } from '@blueprint/app/post-list';
 import { buttonVariants } from '@blueprint/ui/components/button';
+import { Skeleton } from '@blueprint/ui/components/skeleton';
 
 import { verifyAdmin } from '@/lib/dal';
 import { NEW_POST_PATH, POSTS_PATH } from '@/lib/routes';
@@ -22,7 +24,12 @@ export default async function PostsPage() {
         게시판의 모든 게시글입니다. 관리 기능은 백엔드 관리자 API와 함께 제공될
         예정이며, 지금은 작성자만 글을 삭제할 수 있습니다.
       </p>
-      <PostList basePath={POSTS_PATH} />
+      <Suspense fallback={<Skeleton className="h-24 w-full" />}>
+        <PostList
+          basePath={POSTS_PATH}
+          searchable={process.env.BOARD_SEARCH_ENABLED === 'true'}
+        />
+      </Suspense>
     </>
   );
 }

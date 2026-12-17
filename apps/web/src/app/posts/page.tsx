@@ -1,8 +1,10 @@
 import { getSession } from '@blueprint/auth/next';
 import Link from 'next/link';
+import { Suspense } from 'react';
 
 import { PostList } from '@blueprint/app/post-list';
 import { buttonVariants } from '@blueprint/ui/components/button';
+import { Skeleton } from '@blueprint/ui/components/skeleton';
 
 import { SiteHeader } from '@/components/site-header';
 import { NEW_POST_PATH, POSTS_PATH, signInHref } from '@/lib/routes';
@@ -25,7 +27,12 @@ export default async function PostsPage() {
             새 글
           </Link>
         </div>
-        <PostList basePath={POSTS_PATH} />
+        <Suspense fallback={<Skeleton className="h-24 w-full" />}>
+          <PostList
+            basePath={POSTS_PATH}
+            searchable={process.env.BOARD_SEARCH_ENABLED === 'true'}
+          />
+        </Suspense>
       </main>
     </>
   );

@@ -78,6 +78,7 @@ To run the end-to-end tests against a real backend instead, set
 | `AUTH_PUBLIC_ORIGIN`      | the request's origin                    | user app: origin registered with the OAuth providers            |
 | `WEB_PUSH_PUBLIC_KEY`     | none (off)                              | user app: the backend's VAPID public key, shows notifications   |
 | `PASSWORD_RESET_ENABLED`  | off                                     | user app: only `true` opens the password reset by mail          |
+| `BOARD_SEARCH_ENABLED`    | off                                     | only `true` shows post search; the backend needs its engine     |
 | `EDGE_CLIENT_SECRET`      | none (off)                              | the edge's secret, so its rate limits count per visitor         |
 | `CLIENT_IP_HEADER`        | `x-real-ip`                             | request header with the visitor's address, set by your proxy    |
 
@@ -209,6 +210,10 @@ write and comment, and only the author deletes a post. The proxy lists the
 board pages and its backend paths in `publicReadPaths`, which open GET and HEAD
 to visitors while every other method still needs a session; the backend checks
 membership and authorship again. The admin app lists the posts at `/posts`.
+The search text, the UTC date range, the sort and the page of a list live in
+the address (`useListQuery` in `packages/app`), so a reload, the back button and
+a shared link show the same list. A new list screen gives that hook its rules and
+puts the controls of `list-controls` above its rows, as `post-list` does.
 Both backends serve the same contract under `/api/v1/posts`.
 
 ## Theme

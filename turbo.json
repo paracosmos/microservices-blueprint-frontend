@@ -10,6 +10,7 @@
       "env": [
         "API_BASE_URL",
         "AUTH_*",
+        "BOARD_SEARCH_ENABLED",
         "CLIENT_IP_HEADER",
         "EDGE_CLIENT_SECRET",
         "PASSWORD_RESET_ENABLED",
@@ -33,6 +34,7 @@
       "env": [
         "API_BASE_URL",
         "AUTH_*",
+        "BOARD_SEARCH_ENABLED",
         "CLIENT_IP_HEADER",
         "EDGE_CLIENT_SECRET",
         "PASSWORD_RESET_ENABLED",
@@ -49,6 +51,7 @@
       "env": [
         "API_BASE_URL",
         "AUTH_*",
+        "BOARD_SEARCH_ENABLED",
         "CLIENT_IP_HEADER",
         "EDGE_CLIENT_SECRET",
         "PASSWORD_RESET_ENABLED",
