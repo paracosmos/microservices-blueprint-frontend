@@ -1,4 +1,10 @@
-import { ApiError, call, json, request } from '@blueprint/app/api-error';
+import {
+  ApiError,
+  call,
+  json,
+  request,
+  retryList,
+} from '@blueprint/app/api-error';
 import { boardKeys, listParams, PAGE_SIZE } from '@blueprint/app/board-api';
 import type { ListQuery } from '@blueprint/app/list-query';
 import {
@@ -37,6 +43,13 @@ export const adminKeys = {
     log,
     query,
   ],
+};
+
+/** How one item is read: coming back to the window must not take an open dialog away. */
+export const ITEM_READS = {
+  retry: retryList,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
 };
 
 /** Reads again whatever an administrator's change may have touched. */

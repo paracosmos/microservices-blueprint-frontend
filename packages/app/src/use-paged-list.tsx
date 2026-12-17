@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { retryList } from './api-error';
 import { PAGE_SIZE } from './board-api';
 import {
+  BAD_ID,
   hasBadId,
   isPeriodReversed,
   isSameList,
@@ -29,13 +30,15 @@ interface PagedListOptions<T> {
   fetchPage: (query: ListQuery) => Promise<Page<T>>;
   /** Search text kept out of the address. */
   privateSearch?: string;
+  /** Whether coming back to the window reads the rows again. */
+  refetchOnReturn?: boolean;
 }
 
 const refusalOf = (query: ListQuery, rules: ListRules) => {
   if (isPeriodReversed(query)) {
     return '시작일이 종료일보다 늦습니다.';
   }
-  return hasBadId(query, rules) ? 'id 형식이 아닙니다.' : null;
+  return hasBadId(query, rules) ? BAD_ID : null;
 };
 
 /** One page of a list whose conditions live in the address. */
@@ -44,6 +47,7 @@ export const usePagedList = <T,>({
   keyOf,
   fetchPage,
   privateSearch,
+  refetchOnReturn = true,
 }: PagedListOptions<T>) => {
   const address = useListQuery(rules);
   const { replacePage } = address;
@@ -62,6 +66,8 @@ export const usePagedList = <T,>({
       return before && isSameList(before, query) ? shown : undefined;
     },
     retry: retryList,
+    refetchOnWindowFocus: refetchOnReturn,
+    refetchOnReconnect: refetchOnReturn,
   });
 
   const total = rows.data?.totalElements ?? 0;

@@ -4,20 +4,20 @@ import type { AdminMember } from '@blueprint/schema';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
-import { retryList } from '@blueprint/app/api-error';
 import { Skeleton } from '@blueprint/ui/components/skeleton';
 
 import { AuditTrail } from '@/components/audit/audit-trail';
 import { PageHeader } from '@/components/page-header';
+import { QueryError } from '@/components/query-error';
 import { ReasonButton } from '@/components/reason-dialog';
 import { StatusBadge } from '@/components/status-badge';
 import {
   adminKeys,
   changeMember,
   fetchMember,
+  ITEM_READS,
   type MemberAction,
 } from '@/lib/admin-api';
-import { readErrorMessage } from '@/lib/admin-errors';
 import { formatTime, NONE } from '@/lib/format';
 
 const WITHDRAW_ACTIVE =
@@ -127,22 +127,19 @@ export const MemberDetail = ({ id, viewerId }: MemberDetailProps) => {
   const found = useQuery({
     queryKey: adminKeys.member(id),
     queryFn: () => fetchMember(id),
-    retry: retryList,
+    ...ITEM_READS,
   });
   if (found.isPending) {
     return <Skeleton className="h-40 w-full" />;
   }
-  if (found.isError) {
-    return (
-      <p role="alert" className="text-sm text-destructive">
-        {readErrorMessage(found.error)}
-      </p>
-    );
+  if (found.isLoadingError) {
+    return <QueryError query={found} />;
   }
   const member = found.data;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={member.nickname} />
+      {found.isRefetchError && <QueryError query={found} />}
       <dl className="grid gap-4 sm:grid-cols-3">
         <Fact name="상태">
           <StatusBadge status={member.status} />

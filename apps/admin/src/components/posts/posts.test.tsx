@@ -51,6 +51,20 @@ it('does not read the whole list for something that is no id', async () => {
   expect(backend.calls).toEqual([]);
 });
 
+it('keeps an email typed as an id out of the address', async () => {
+  const backend = stubBackend({ 'GET /posts': () => pageOf([]) });
+  renderScreen(<AdminPostList />);
+  await userEvent.type(
+    screen.getByRole('textbox', { name: '작성자 id' }),
+    'kim@example.com{Enter}',
+  );
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'id 형식이 아닙니다.',
+  );
+  expect(window.location.search).toBe('');
+  expect(backend.calls).toHaveLength(1);
+});
+
 it.each([
   ['visible', {}, ['숨김: Hello', '삭제: Hello']],
   ['hidden', { hiddenAt: 1 }, ['숨김 해제: Hello', '삭제: Hello']],

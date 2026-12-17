@@ -56,6 +56,17 @@ it('links a stored file and shows its size', async () => {
   expect(screen.getByRole('cell', { name: '1.5 KB' })).toBeVisible();
 });
 
+it('does not link an upload that was never confirmed', async () => {
+  const url = 'https://files.test/f1';
+  stubBackend({
+    'GET /files': () =>
+      pageOf([{ ...bare, fileName: 'cat.png', status: 'pending', url }]),
+  });
+  renderScreen(<FileList />);
+  expect(await screen.findByRole('cell', { name: 'cat.png' })).toBeVisible();
+  expect(screen.queryByRole('link')).not.toBeInTheDocument();
+});
+
 it('deletes a deleted file again and reads the list again', async () => {
   const backend = stubBackend({
     'GET /files': () => pageOf([bare]),

@@ -116,6 +116,27 @@ describe('MemberDetail', () => {
       expect(backend.of('GET /members/u-kim')).toHaveLength(2),
     );
     expect(backend.of('GET /audit/members')).toHaveLength(2);
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'kim' })).toHaveFocus(),
+    );
+  });
+
+  it('keeps the member and says so when reading again fails', async () => {
+    let reads = 0;
+    stubBackend({
+      'GET /members/u-kim': () =>
+        reads++ === 0 ? Response.json(member) : refused(403),
+      'GET /audit/members': () => pageOf([]),
+      'POST /members/u-kim/suspend': done,
+    });
+    renderScreen(<MemberDetail id="u-kim" viewerId="u-admin" />);
+    const dialog = await askToSuspend();
+    await userEvent.click(dialog.getByRole('button', { name: '정지' }));
+    expect(
+      await screen.findByText('관리자 권한이 없거나 해제되었습니다.'),
+    ).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'kim' })).toBeVisible();
+    expect(screen.getByRole('button', { name: '다시 시도' })).toBeVisible();
   });
 
   it('cannot be sent twice or closed while it runs', async () => {

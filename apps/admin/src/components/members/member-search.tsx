@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, use, useState, type ReactNode } from 'react';
+import { createContext, use, useMemo, useState, type ReactNode } from 'react';
 
 interface MemberSearch {
   value: string;
@@ -14,12 +14,9 @@ const MemberSearchContext = createContext<MemberSearch | null>(null);
  * email, so it never goes to the address and its history and logs.
  */
 export const MemberSearchProvider = ({ children }: { children: ReactNode }) => {
-  const [value, onSearch] = useState('');
-  return (
-    <MemberSearchContext value={{ value, onSearch }}>
-      {children}
-    </MemberSearchContext>
-  );
+  const [value, setValue] = useState('');
+  const search = useMemo(() => ({ value, onSearch: setValue }), [value]);
+  return <MemberSearchContext value={search}>{children}</MemberSearchContext>;
 };
 
 export const useMemberSearch = () => {

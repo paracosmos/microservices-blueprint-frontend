@@ -2,7 +2,6 @@
 
 import {
   IdFilter,
-  ListError,
   ListFooter,
   PeriodFilter,
   SearchBox,
@@ -11,12 +10,12 @@ import {
 import type { ListQuery, ListRules } from '@blueprint/app/list-query';
 import { usePagedList, type Page } from '@blueprint/app/use-paged-list';
 import type { QueryKey } from '@tanstack/react-query';
+import { startTransition } from 'react';
 
-import { Button } from '@blueprint/ui/components/button';
 import { Skeleton } from '@blueprint/ui/components/skeleton';
 
 import { DataTable, type Column } from '@/components/data-table';
-import { readErrorMessage } from '@/lib/admin-errors';
+import { QueryError } from '@/components/query-error';
 
 const SORTS = [
   { value: 'createdAt,desc', label: '최신순' },
@@ -80,12 +79,16 @@ export const AdminList = <T extends { id: string }>({
     keyOf,
     fetchPage,
     privateSearch: privateSearch?.value,
+    // A row that moved away would take its open dialog along.
+    refetchOnReturn: false,
   });
   const { query, setFilter } = list;
-  const search = (q: string) => {
-    privateSearch?.onSearch(q);
-    setFilter(privateSearch ? {} : { q });
-  };
+  // The router takes the address in a transition; the text has to arrive with it.
+  const search = (q: string) =>
+    startTransition(() => {
+      privateSearch?.onSearch(q);
+      setFilter(privateSearch ? {} : { q });
+    });
   const setOne = (name: string, value: string) =>
     setFilter({ filters: { [name]: value } });
 
@@ -152,27 +155,21 @@ const Rows = <T extends { id: string }>({
       </p>
     );
   }
-  if (rows.isError) {
-    return (
-      <ListError
-        message={readErrorMessage(rows.error)}
-        action={
-          <Button variant="outline" size="sm" onClick={() => rows.refetch()}>
-            다시 시도
-          </Button>
-        }
-      />
-    );
+  if (rows.isLoadingError) {
+    return <QueryError query={rows} />;
   }
   if (loading || rows.isPending) {
     return <Skeleton className="h-24 w-full" />;
   }
   return (
-    <DataTable
-      label={`${noun} 목록`}
-      columns={columns}
-      rows={rows.data.items}
-      stale={rows.isPlaceholderData}
-    />
+    <>
+      {rows.isRefetchError && <QueryError query={rows} />}
+      <DataTable
+        label={`${noun} 목록`}
+        columns={columns}
+        rows={rows.data.items}
+        stale={rows.isPlaceholderData}
+      />
+    </>
   );
 };

@@ -2,7 +2,12 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { PeriodFilter, SearchBox, SelectFilter } from './list-controls';
+import {
+  IdFilter,
+  PeriodFilter,
+  SearchBox,
+  SelectFilter,
+} from './list-controls';
 
 const address = vi.hoisted(() => ({ search: '' }));
 vi.mock('next/navigation', () => ({
@@ -51,6 +56,20 @@ describe('list controls', () => {
     await userEvent.type(screen.getByRole('searchbox'), 's{Enter}');
     fireEvent.popState(window);
     expect(screen.getByRole('searchbox')).toHaveValue('cat');
+  });
+
+  it('refuses what is no id, until the text is dropped', async () => {
+    const onApply = vi.fn();
+    const control = <IdFilter label="작성자 id" value="" onApply={onApply} />;
+    const { rerender } = render(control);
+    await userEvent.type(screen.getByRole('textbox'), 'a@b.c{Enter}');
+    expect(screen.getByRole('alert')).toHaveTextContent('id 형식이 아닙니다.');
+    expect(onApply).not.toHaveBeenCalled();
+
+    address.search = 'page=1';
+    rerender(<IdFilter label="작성자 id" value="" onApply={onApply} />);
+    expect(screen.getByRole('textbox')).toHaveValue('');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('applies both dates together', async () => {

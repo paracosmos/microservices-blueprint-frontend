@@ -68,6 +68,8 @@ it('keeps the search text out of every address and starts at the first page', as
     }),
   );
   expect(window.location.search).toBe('');
+  // The new text never goes out with the page of the old one.
+  expect(backend.calls).toHaveLength(2);
   expect(backend.calls.every(({ search }) => search === '')).toBe(true);
 });
 

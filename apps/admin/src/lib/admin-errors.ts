@@ -13,15 +13,14 @@ const CONFLICTS: Record<string, string> = {
     '같은 시각에 시행되는 버전이 있습니다. 시행 시각을 바꿔 주세요.',
 };
 
-const invalid = (detail?: string) =>
-  `입력한 값을 확인하세요.${detail ? ` (${detail})` : ''}`;
+const INVALID = '입력한 값을 확인하세요.';
 
 /** What a refusal means, wherever it came from; undefined for a failure. */
 const refusalMessage = ({ status, detail }: ApiError): string | undefined => {
   switch (status) {
     case 400:
     case 422:
-      return invalid(detail);
+      return detail ? `${INVALID} (${detail})` : INVALID;
     case 403:
       return '관리자 권한이 없거나 해제되었습니다.';
     case 404:

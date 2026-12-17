@@ -23,8 +23,9 @@ const RULES = rulesOf(FILTERS);
 const COLUMNS: Column<AdminFile>[] = [
   {
     header: '이름',
-    cell: ({ fileName, url }) =>
-      url ? (
+    cell: ({ fileName, url, status }) =>
+      // A pending upload has an address too, but nothing confirmed behind it.
+      url && status === 'active' ? (
         <a
           href={url}
           target="_blank"

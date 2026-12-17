@@ -13,6 +13,9 @@ import { adminKeys, fetchAdminComments, removeContent } from '@/lib/admin-api';
 import { formatTime } from '@/lib/format';
 import { POSTS_PATH } from '@/lib/routes';
 
+/** Enough of a comment to tell its button apart. */
+const LABEL_LENGTH = 30;
+
 const FILTERS = [
   {
     name: 'status',
@@ -62,7 +65,7 @@ const COLUMNS: Column<AdminComment>[] = [
         <ActionButton
           destructive
           label="삭제"
-          accessibleLabel={`삭제: ${body}`}
+          accessibleLabel={`삭제: ${body.slice(0, LABEL_LENGTH)}`}
           title="이 댓글을 삭제할까요?"
           description="되돌릴 수 없습니다."
           action={() => removeContent('comments', id)}
