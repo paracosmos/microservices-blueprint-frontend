@@ -1,0 +1,29 @@
+{
+  "name": "@blueprint/flags",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "check-types": "tsc --noEmit",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@openfeature/core": "catalog:",
+    "@openfeature/flagd-core": "catalog:",
+    "@openfeature/server-sdk": "catalog:",
+    "server-only": "catalog:"
+  },
+  "devDependencies": {
+    "@blueprint/config": "workspace:*",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
