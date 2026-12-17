@@ -1,15 +1,19 @@
+import { Suspense } from 'react';
+
+import { Skeleton } from '@blueprint/ui/components/skeleton';
+
+import { MemberList } from '@/components/members/member-list';
+import { PageHeader } from '@/components/page-header';
 import { verifyAdmin } from '@/lib/dal';
 
 export default async function MembersPage() {
   await verifyAdmin();
   return (
     <>
-      <h1 className="font-heading text-2xl font-semibold tracking-tight">
-        회원
-      </h1>
-      <p className="text-muted-foreground">
-        회원 관리는 백엔드 관리자 API와 함께 제공될 예정입니다.
-      </p>
+      <PageHeader title="회원" />
+      <Suspense fallback={<Skeleton className="h-24 w-full" />}>
+        <MemberList />
+      </Suspense>
     </>
   );
 }
