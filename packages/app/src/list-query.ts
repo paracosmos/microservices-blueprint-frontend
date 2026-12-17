@@ -73,6 +73,10 @@ export const toSearchParams = (
   return params;
 };
 
+/** Whether two queries differ by their page only. */
+export const isSameList = (a: ListQuery, b: ListQuery) =>
+  a.q === b.q && a.from === b.from && a.to === b.to && a.sort === b.sort;
+
 /** Both dates are set and the first comes after the last. */
 export const isPeriodReversed = ({
   from,

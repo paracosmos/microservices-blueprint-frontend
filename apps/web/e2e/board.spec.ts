@@ -88,6 +88,7 @@ test('a member posts, comments and deletes', async ({ page }) => {
 test('a search stays in the address and the back button restores it', async ({
   page,
 }) => {
+  test.skip(!!process.env.E2E_API_BASE_URL, 'needs the search of the mock');
   await page.goto('/posts');
   const box = page.getByRole('searchbox', { name: '게시글 검색' });
   await box.fill('no such post');

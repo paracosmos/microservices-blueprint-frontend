@@ -6,14 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PostList } from './post-list';
 
-// An address bar: push and replace change what `useSearchParams` reads.
+// Next passes a change of the address on later, so the tests do it by hand.
 const address = vi.hoisted(() => {
-  let search = '';
   const listeners = new Set<() => void>();
+  let seen = '';
   return {
-    get: () => search,
-    go: (url: string) => {
-      search = url.split('?')[1] ?? '';
+    seen: () => seen,
+    sync: () => {
+      seen = window.location.search;
       listeners.forEach((listener) => listener());
     },
     listen: (listener: () => void) => {
@@ -22,14 +22,19 @@ const address = vi.hoisted(() => {
     },
   };
 });
-const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => router,
-  usePathname: () => '/posts',
   useSearchParams: () =>
-    new URLSearchParams(useSyncExternalStore(address.listen, address.get)),
+    new URLSearchParams(useSyncExternalStore(address.listen, address.seen)),
 }));
+
+const real = {
+  pushState: window.history.pushState.bind(window.history),
+  replaceState: window.history.replaceState.bind(window.history),
+};
+const push = vi.spyOn(window.history, 'pushState');
+const replace = vi.spyOn(window.history, 'replaceState');
+const visited = (spy: typeof push) => spy.mock.calls.map(([, , url]) => url);
 
 const post = (n: number) => ({
   id: `p${n}`,
@@ -55,7 +60,8 @@ const renderList = (
   props: { basePath?: string; searchable?: boolean } = {},
   search = '',
 ) => {
-  address.go(`/posts?${search}`);
+  real.replaceState(null, '', `/posts?${search}`);
+  address.sync();
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <PostList {...props} />
@@ -64,8 +70,14 @@ const renderList = (
 };
 
 beforeEach(() => {
-  router.push.mockImplementation(address.go);
-  router.replace.mockImplementation(address.go);
+  push.mockImplementation((...args) => {
+    real.pushState(...args);
+    address.sync();
+  });
+  replace.mockImplementation((...args) => {
+    real.replaceState(...args);
+    address.sync();
+  });
 });
 
 afterEach(() => {
@@ -85,7 +97,7 @@ describe('PostList', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: '다음' }));
     expect(await screen.findByRole('link', { name: 'Post 21' })).toBeVisible();
-    expect(router.push).toHaveBeenCalledExactlyOnceWith('/posts?page=1');
+    expect(visited(push)).toEqual(['/posts?page=1']);
     expect(screen.getByRole('button', { name: '다음' })).toBeDisabled();
   });
 
@@ -109,7 +121,7 @@ describe('PostList', () => {
 
     await userEvent.type(screen.getByRole('searchbox'), 'cat{Enter}');
 
-    expect(router.push).toHaveBeenCalledExactlyOnceWith('/posts?q=cat');
+    expect(visited(push)).toEqual(['/posts?q=cat']);
     await waitFor(() =>
       expect(requested(fetchMock)).toContain(
         '/posts/search?page=0&size=20&q=cat',
@@ -194,6 +206,7 @@ describe('PostList', () => {
 
     expect(await screen.findByText('Post 1')).toBeVisible();
     expect(screen.getByRole('searchbox')).toHaveValue('');
+    expect(screen.getByRole('searchbox')).toHaveFocus();
   });
 
   it('moves back from a page past the end without adding to the history', async () => {
@@ -204,11 +217,11 @@ describe('PostList', () => {
     renderList({}, 'page=5');
 
     expect(await screen.findByText('Post 21')).toBeVisible();
-    expect(router.replace).toHaveBeenCalledWith('/posts?page=1');
-    expect(router.push).not.toHaveBeenCalled();
+    expect(visited(replace)).toEqual(['/posts?page=1']);
+    expect(push).not.toHaveBeenCalled();
   });
 
-  it('does not correct the page by the count of the conditions before', async () => {
+  it('does not correct the page by a count that may be old', async () => {
     let answer: (response: Response) => void = () => {};
     stubFetch((url) =>
       url.includes('page=3')
@@ -220,12 +233,75 @@ describe('PostList', () => {
     renderList();
     await screen.findByText('Post 1');
 
-    act(() => address.go('/posts?sort=createdAt,asc&page=3'));
+    act(() => window.history.pushState(null, '', '/posts?page=3'));
     expect(screen.getByText('Post 1')).toBeVisible();
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
     await act(async () => answer(page([post(61)], 61)));
 
     expect(await screen.findByText('Post 61')).toBeVisible();
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('keeps a change made before the address reached the screen', async () => {
+    stubFetch(() => page([post(1)], 100));
+    renderList({ searchable: true });
+    await screen.findByText('Post 1');
+    push.mockImplementation(real.pushState);
+
+    await userEvent.type(screen.getByRole('searchbox'), 'cat{Enter}');
+    await userEvent.type(screen.getByLabelText('시작일(UTC)'), '2026-01-01');
+    await userEvent.click(screen.getByRole('button', { name: '기간 적용' }));
+
+    expect(window.location.search).toBe('?q=cat&from=2026-01-01');
+    act(address.sync);
+  });
+
+  it('keeps every condition while paging, and adds no entry for the same search', async () => {
+    stubFetch(() => page([post(1)], 100));
+    renderList({ searchable: true }, 'q=cat&from=2026-01-01&to=2026-01-31');
+    await screen.findByText('Post 1');
+
+    await userEvent.type(screen.getByRole('searchbox'), '{Enter}');
+    await userEvent.click(screen.getByRole('button', { name: '다음' }));
+
+    expect(visited(push)).toEqual([
+      '/posts?q=cat&from=2026-01-01&to=2026-01-31&page=1',
+    ]);
+  });
+
+  it('does not show old rows under new conditions', async () => {
+    stubFetch((url) =>
+      url.includes('/search')
+        ? new Promise<Response>(() => {})
+        : page([post(1)], 1),
+    );
+    renderList({ searchable: true });
+    await screen.findByText('Post 1');
+    expect(screen.getByRole('status')).toHaveTextContent('게시글 1개 · 1/1쪽');
+
+    await userEvent.type(screen.getByRole('searchbox'), 'cat{Enter}');
+
+    expect(screen.queryByText('Post 1')).toBeNull();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('ends a search at the last page the API serves', async () => {
+    stubFetch(() => page([post(1)], 5000));
+
+    renderList({ searchable: true }, 'q=cat&page=49');
+
+    await screen.findByText('Post 1');
+    expect(screen.getByRole('button', { name: '다음' })).toBeDisabled();
+  });
+
+  it('tells a list that is down from a search that is down', async () => {
+    stubFetch(() => new Response(null, { status: 503 }));
+
+    renderList({ searchable: true });
+
+    expect(
+      await screen.findByText('게시글을 불러오지 못했습니다.'),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: '다시 시도' })).toBeVisible();
   });
 });

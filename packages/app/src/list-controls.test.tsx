@@ -1,8 +1,17 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PeriodFilter, SearchBox, SelectFilter } from './list-controls';
+
+const address = vi.hoisted(() => ({ search: '' }));
+vi.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(address.search),
+}));
+
+afterEach(() => {
+  address.search = '';
+});
 
 describe('list controls', () => {
   it('searches on submit only, with the text trimmed', async () => {
@@ -16,16 +25,25 @@ describe('list controls', () => {
     expect(onSearch).toHaveBeenCalledExactlyOnceWith('cat');
   });
 
-  it('shows the value again when the address changes', async () => {
-    const box = (value: string) => (
-      <SearchBox label="검색어" value={value} onSearch={vi.fn()} />
+  it('drops unsent edits when the address changes, even to the same values', async () => {
+    const controls = () => (
+      <>
+        <SearchBox label="검색어" value="cat" onSearch={vi.fn()} />
+        <PeriodFilter from="" to="2026-01-31" onApply={vi.fn()} />
+      </>
     );
-    const { rerender } = render(box('cat'));
+    const { rerender } = render(controls());
     await userEvent.type(screen.getByRole('searchbox'), 's and dogs');
+    await userEvent.type(screen.getByLabelText('시작일(UTC)'), '2026-01-01');
+    rerender(controls());
+    expect(screen.getByRole('searchbox')).toHaveValue('cats and dogs');
 
-    rerender(box(''));
+    address.search = 'page=1';
+    rerender(controls());
 
-    expect(screen.getByRole('searchbox')).toHaveValue('');
+    expect(screen.getByRole('searchbox')).toHaveValue('cat');
+    expect(screen.getByLabelText('시작일(UTC)')).toHaveValue('');
+    expect(screen.getByLabelText('종료일(UTC)')).toHaveValue('2026-01-31');
   });
 
   it('applies both dates together', async () => {
