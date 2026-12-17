@@ -2,6 +2,7 @@
 
 import { useSearchParams } from 'next/navigation';
 import {
+  useEffect,
   useId,
   useState,
   type ReactNode,
@@ -21,14 +22,20 @@ import { LAST_DATE } from './list-query';
 
 /** An editable copy of a value; any change of the address drops the edit. */
 const useDraft = (value: string) => {
-  const [draft, setDraft] = useState(value);
   const address = useSearchParams().toString();
-  const [seen, setSeen] = useState(address);
-  if (seen !== address) {
-    setSeen(address);
-    setDraft(value);
+  const [edit, setEdit] = useState<{ address: string; text: string }>();
+  const isCurrent = edit?.address === address;
+  if (edit && !isCurrent) {
+    setEdit(undefined);
   }
-  return [draft, setDraft] as const;
+  useEffect(() => {
+    // Going back at once can skip the address just left, so no change is seen above.
+    const drop = () => setEdit(undefined);
+    window.addEventListener('popstate', drop);
+    return () => window.removeEventListener('popstate', drop);
+  }, []);
+  const setDraft = (text: string) => setEdit({ address, text });
+  return [isCurrent ? edit.text : value, setDraft] as const;
 };
 
 interface SearchBoxProps {
