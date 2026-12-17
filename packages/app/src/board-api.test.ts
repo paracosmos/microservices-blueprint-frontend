@@ -6,6 +6,7 @@ import {
   createPost,
   deletePost,
   fetchPosts,
+  formatDate,
   isNotFound,
   postHref,
   uploadImage,
@@ -65,6 +66,12 @@ describe('board api', () => {
     expect(error).toBeInstanceOf(BoardError);
     expect(isNotFound(error)).toBe(true);
     expect(isNotFound(new Error('x'))).toBe(false);
+  });
+
+  it('shows dates in UTC, as labelled', () => {
+    const midnight = formatDate(Date.UTC(2026, 0, 2));
+    expect(midnight).toMatch(/2026\. 1\. 2\..*12:00 UTC$/);
+    expect(formatDate(Date.UTC(2026, 0, 2) - 1)).toContain('2026. 1. 1.');
   });
 
   it('builds links and labels', () => {
