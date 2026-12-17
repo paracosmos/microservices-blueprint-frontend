@@ -115,7 +115,7 @@ export const authorLabel = (authorId: string, nickname?: string | null) =>
 const dateFormat = new Intl.DateTimeFormat('ko-KR', {
   dateStyle: 'medium',
   timeStyle: 'short',
-  timeZone: 'Asia/Seoul',
+  timeZone: 'UTC',
 });
 
 /** Dates show in UTC so the server and browser render the same text. */
