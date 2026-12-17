@@ -2,7 +2,7 @@
 // Implements the slice of the backend API the front ends use, with the same
 // paths, payloads and RS256 tokens, plus a refresh endpoint and a role claim.
 // The board follows the Rust board service: reads are public, writes need a
-// member, and only the author deletes a post.
+// member, and only the author deletes a post or a comment.
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 
@@ -231,7 +231,7 @@ const QUERY_MAX = 100;
 const PAGE_MAX = 1_000;
 const SIZE_MAX = 100;
 const DAY_MS = 86_400_000;
-const POST_PATH = /^\/api\/v1\/posts(?:\/([^/]+)(\/comments)?)?$/;
+const POST_PATH = /^\/api\/v1\/posts(?:\/([^/]+)(\/comments(?:\/([^/]+))?)?)?$/;
 
 const paged = (all, url) => {
   const page = Number(url.searchParams.get('page') ?? 0);
@@ -282,6 +282,16 @@ const addComment = async ({ request, response, sub, id }) => {
   };
   comments.set(id, [...(comments.get(id) ?? []), created]);
   return send(response, 201, created);
+};
+
+const deleteComment = ({ response, sub, id, commentId }) => {
+  const comment = (comments.get(id) ?? []).find(
+    (item) => item.id === commentId && isShown(item),
+  );
+  if (!comment) return send(response, 404, { status: 404 });
+  if (comment.authorId !== sub) return send(response, 403, { status: 403 });
+  comment.deletedAt = Date.now();
+  return send(response, 204);
 };
 
 const deletePost = ({ response, sub, post }) => {
@@ -382,16 +392,23 @@ const boardHandlers = {
   'GET comments': ({ response, url, id }) =>
     send(response, 200, paged((comments.get(id) ?? []).filter(isShown), url)),
   'POST comments': addComment,
+  'DELETE comment': deleteComment,
 };
 
-const resourceOf = (id, commentPath) => {
+const resourceOf = (id, commentPath, commentId) => {
+  if (commentId) return 'comment';
   if (!id) return 'list';
   if (id === 'search' && !commentPath) return 'search';
   return commentPath ? 'comments' : 'post';
 };
 
-const board = async (request, response, url, [, id, commentPath]) => {
-  const resource = resourceOf(id, commentPath);
+const board = async (
+  request,
+  response,
+  url,
+  [, id, commentPath, commentId],
+) => {
+  const resource = resourceOf(id, commentPath, commentId);
   const handler = boardHandlers[`${request.method} ${resource}`];
   if (!handler) return send(response, 405, { status: 405 });
   if (resource === 'search') return handler({ response, url });
@@ -400,7 +417,7 @@ const board = async (request, response, url, [, id, commentPath]) => {
     return send(response, 404, { title: 'Not Found', status: 404 });
   const sub = request.method === 'GET' ? null : await memberId(request);
   if (request.method !== 'GET' && !sub) return unauthorized(response);
-  return handler({ request, response, url, sub, id, post });
+  return handler({ request, response, url, sub, id, post, commentId });
 };
 
 // Files follow the presigned flow of both backends; /storage stands in for the

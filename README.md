@@ -217,7 +217,7 @@ a change is a new version, with an optional time to take effect.
 ## Board
 
 The user app has a board at `/posts`: anyone reads posts and comments, members
-write and comment, and only the author deletes a post. The proxy lists the
+write and comment, and only the author deletes a post or a comment. The proxy lists the
 board pages and its backend paths in `publicReadPaths`, which open GET and HEAD
 to visitors while every other method still needs a session; the backend checks
 membership and authorship again.

@@ -78,6 +78,10 @@ test('a member posts, comments and deletes', async ({ page }) => {
   await page.getByLabel('댓글 쓰기').fill('First comment');
   await page.getByRole('button', { name: '등록' }).click();
   await expect(page.getByTestId('comments')).toContainText('First comment');
+  await page.getByRole('button', { name: '댓글 삭제: First comment' }).click();
+  await page.getByRole('button', { name: '삭제', exact: true }).click();
+  await expect(page.getByTestId('comments')).not.toContainText('First comment');
+  await expect(page.getByRole('heading', { name: '댓글' })).toBeFocused();
 
   await page.getByRole('button', { name: '게시글 삭제' }).click();
   await page.getByRole('button', { name: '삭제', exact: true }).click();
