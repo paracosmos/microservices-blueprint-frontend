@@ -95,6 +95,18 @@ export const deletePost = async (id: string): Promise<void> => {
   );
 };
 
+/** Deletes a comment; the backend refuses anyone but its author. */
+export const deleteComment = async (
+  postId: string,
+  commentId: string,
+): Promise<void> => {
+  await request(
+    'DELETE /api/v1/posts/{id}/comments/{commentId}',
+    `${BASE}/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}`,
+    { method: 'DELETE' },
+  );
+};
+
 /** Page of one post under the screen's base path. */
 export const postHref = (basePath: string, id: string) =>
   `${basePath}/${encodeURIComponent(id)}`;
