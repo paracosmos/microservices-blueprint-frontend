@@ -10,7 +10,7 @@ import {
 } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { PostContent } from '@blueprint/editor/post-content';
@@ -38,15 +38,16 @@ import {
   AlertDialogTrigger,
 } from '@blueprint/ui/components/alert-dialog';
 
+import { isNotFound } from '@blueprint/app/api-error';
 import {
   addComment,
   authorLabel,
   boardKeys,
+  deleteComment,
   deletePost,
   fetchComments,
   fetchPost,
   formatDate,
-  isNotFound,
   PAGE_SIZE,
 } from '@blueprint/app/board-api';
 
@@ -165,11 +166,18 @@ const Comments = ({
         ? last.page + 1
         : undefined,
   });
+  const heading = useRef<HTMLHeadingElement>(null);
   const items = comments.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="font-heading text-xl font-semibold">댓글</h2>
+      <h2
+        ref={heading}
+        tabIndex={-1}
+        className="font-heading text-xl font-semibold outline-none"
+      >
+        댓글
+      </h2>
       {comments.isError ? (
         <p role="alert" className="text-sm text-destructive">
           댓글을 불러오지 못했습니다.
@@ -189,6 +197,14 @@ const Comments = ({
               {authorLabel(comment.authorId, comment.authorNickname)} ·{' '}
               {formatDate(comment.createdAt)}
             </p>
+            {viewerId === comment.authorId ? (
+              <DeleteComment
+                postId={id}
+                id={comment.id}
+                body={comment.body}
+                heading={heading}
+              />
+            ) : null}
           </li>
         ))}
       </ul>
@@ -212,6 +228,73 @@ const Comments = ({
         </Link>
       )}
     </section>
+  );
+};
+
+/** Enough of a comment to tell its button apart. */
+const LABEL_LENGTH = 30;
+
+interface DeleteCommentProps {
+  postId: string;
+  id: string;
+  body: string;
+  /** Takes the focus once the comment and its button are gone. */
+  heading: RefObject<HTMLHeadingElement | null>;
+}
+
+const DeleteComment = ({ postId, id, body, heading }: DeleteCommentProps) => {
+  const queryClient = useQueryClient();
+  const [isConfirming, setIsConfirming] = useState(false);
+  const remove = useMutation({
+    mutationFn: () => deleteComment(postId, id),
+    onSuccess: async () => {
+      setIsConfirming(false);
+      await queryClient.invalidateQueries({
+        queryKey: boardKeys.comments(postId),
+      });
+      heading.current?.focus();
+    },
+    onError: () => setIsConfirming(false),
+  });
+
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <AlertDialog open={isConfirming} onOpenChange={setIsConfirming}>
+        <AlertDialogTrigger
+          aria-label={`댓글 삭제: ${body.slice(0, LABEL_LENGTH)}`}
+          render={
+            <Button
+              variant="destructive"
+              size="sm"
+              disabled={remove.isPending}
+            />
+          }
+        >
+          삭제
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>이 댓글을 삭제할까요?</AlertDialogTitle>
+            <AlertDialogDescription>되돌릴 수 없습니다.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>취소</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={remove.isPending}
+              onClick={() => remove.mutate()}
+            >
+              삭제
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      {remove.isError ? (
+        <p role="alert" className="text-sm text-destructive">
+          댓글을 삭제하지 못했습니다. 다시 시도해 주세요.
+        </p>
+      ) : null}
+    </div>
   );
 };
 

@@ -7,7 +7,6 @@ const nextConfig: NextConfig = {
     '@blueprint/ui',
     '@blueprint/auth',
     '@blueprint/editor',
-    '@blueprint/flags',
     '@blueprint/schema',
   ],
 };

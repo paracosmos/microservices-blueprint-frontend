@@ -25,7 +25,9 @@ export const useListQuery = (rules: ListRules) => {
   ) => {
     const { pathname, search } = window.location;
     const current = parseListQuery(new URLSearchParams(search), rules);
-    const params = toSearchParams({ ...current, ...change }, rules).toString();
+    const filters = { ...current.filters, ...change.filters };
+    const next = { ...current, ...change, filters };
+    const params = toSearchParams(next, rules).toString();
     if (params !== toSearchParams(current, rules).toString()) {
       window.history[method](
         null,
@@ -37,7 +39,7 @@ export const useListQuery = (rules: ListRules) => {
 
   return {
     query,
-    /** Changes the conditions and goes back to the first page. */
+    /** Changes the conditions given, keeps the others and goes to the first page. */
     setFilter: (change: Partial<Omit<ListQuery, 'page'>>) =>
       go({ ...change, page: 0 }, 'pushState'),
     setPage: (page: number) => go({ page }, 'pushState'),

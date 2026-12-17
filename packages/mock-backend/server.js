@@ -2,7 +2,7 @@
 // Implements the slice of the backend API the front ends use, with the same
 // paths, payloads and RS256 tokens, plus a refresh endpoint and a role claim.
 // The board follows the Rust board service: reads are public, writes need a
-// member, and only the author deletes a post.
+// member, and only the author deletes a post or a comment.
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 
@@ -14,18 +14,27 @@ import {
   createLocalJWKSet,
 } from 'jose';
 
+import { createAdminApi } from './admin.js';
+
 const port = Number(process.env.MOCK_BACKEND_PORT ?? 4010);
 const accessTtl = Number(process.env.MOCK_ACCESS_TTL_SECS ?? 900);
 const REFRESH_TTL_SECS = 1_209_600;
 const issuer = 'blueprint-auth';
 const audience = 'blueprint';
 
+const FOUNDED_AT = '2026-01-01T00:00:00Z';
+const seeded = (id, nickname, more) => ({
+  id,
+  nickname,
+  emailVerified: true,
+  createdAt: FOUNDED_AT,
+  ...more,
+});
 const users = new Map([
-  ['kim@example.com', { id: 'u-kim', nickname: 'kim', emailVerified: true }],
-  [
-    'admin@example.com',
-    { id: 'u-admin', nickname: 'admin', role: 'admin', emailVerified: true },
-  ],
+  ['kim@example.com', seeded('u-kim', 'kim')],
+  ['admin@example.com', seeded('u-admin', 'admin', { role: 'admin' })],
+  // Only the admin tests suspend this one, so no other test loses its member.
+  ['suspend@example.com', seeded('u-suspend', 'suspend')],
 ]);
 // Test-only credential of the accounts above; members who sign up bring their own.
 const knownSecret = 'correct-horse-battery';
@@ -38,7 +47,8 @@ const terms = [
     content: '1. 목적\n이 약관은 예제 서비스의 이용 조건을 정합니다.',
     contentUrl: null,
     required: true,
-    effectiveAt: '2026-01-01T00:00:00Z',
+    effectiveAt: FOUNDED_AT,
+    createdAt: FOUNDED_AT,
   },
   {
     id: 'terms-marketing-1',
@@ -48,7 +58,8 @@ const terms = [
     content: '새 소식을 이메일로 보냅니다.',
     contentUrl: null,
     required: false,
-    effectiveAt: '2026-01-01T00:00:00Z',
+    effectiveAt: FOUNDED_AT,
+    createdAt: FOUNDED_AT,
   },
 ];
 const refreshTokens = new Map();
@@ -123,11 +134,27 @@ const PASSWORD_MIN = 15;
 const PASSWORD_MAX = 128;
 const NICKNAME_MAX = 50;
 
-const acceptsTerms = (ids) =>
-  Array.isArray(ids) &&
-  new Set(ids).size === ids.length &&
-  ids.every((id) => terms.some((item) => item.id === id)) &&
-  terms.every((item) => !item.required || ids.includes(item.id));
+/** The version of each kind that applies now. */
+const termsInEffect = () => {
+  const latest = new Map();
+  for (const item of terms) {
+    const at = Date.parse(item.effectiveAt);
+    const shown = latest.get(item.kind);
+    if (at <= Date.now() && (!shown || at > Date.parse(shown.effectiveAt)))
+      latest.set(item.kind, item);
+  }
+  return [...latest.values()];
+};
+
+const acceptsTerms = (ids) => {
+  const current = termsInEffect();
+  return (
+    Array.isArray(ids) &&
+    new Set(ids).size === ids.length &&
+    ids.every((id) => current.some((item) => item.id === id)) &&
+    current.every((item) => !item.required || ids.includes(item.id))
+  );
+};
 
 const signUp = async (request, response) => {
   const body = await readJson(request);
@@ -146,7 +173,12 @@ const signUp = async (request, response) => {
     return send(response, 409, { title: 'Conflict', status: 409 });
   }
   const id = randomUUID();
-  users.set(body.email, { id, nickname, secret: body.password });
+  users.set(body.email, {
+    id,
+    nickname,
+    secret: body.password,
+    createdAt: new Date().toISOString(),
+  });
   return send(response, 201, { id, email: body.email, nickname });
 };
 
@@ -199,7 +231,7 @@ const QUERY_MAX = 100;
 const PAGE_MAX = 1_000;
 const SIZE_MAX = 100;
 const DAY_MS = 86_400_000;
-const POST_PATH = /^\/api\/v1\/posts(?:\/([^/]+)(\/comments)?)?$/;
+const POST_PATH = /^\/api\/v1\/posts(?:\/([^/]+)(\/comments(?:\/([^/]+))?)?)?$/;
 
 const paged = (all, url) => {
   const page = Number(url.searchParams.get('page') ?? 0);
@@ -252,10 +284,19 @@ const addComment = async ({ request, response, sub, id }) => {
   return send(response, 201, created);
 };
 
-const deletePost = ({ response, sub, id, post }) => {
+const deleteComment = ({ response, sub, id, commentId }) => {
+  const comment = (comments.get(id) ?? []).find(
+    (item) => item.id === commentId && isShown(item),
+  );
+  if (!comment) return send(response, 404, { status: 404 });
+  if (comment.authorId !== sub) return send(response, 403, { status: 403 });
+  comment.deletedAt = Date.now();
+  return send(response, 204);
+};
+
+const deletePost = ({ response, sub, post }) => {
   if (post.authorId !== sub) return send(response, 403, { status: 403 });
-  posts.splice(posts.indexOf(post), 1);
-  comments.delete(id);
+  post.deletedAt = Date.now();
   return send(response, 204);
 };
 
@@ -288,6 +329,9 @@ const checkPage = (url) => {
   }
 };
 
+/** Whether the board still shows a post or comment. */
+const isShown = ({ hiddenAt, deletedAt }) => !hiddenAt && !deletedAt;
+
 /** Posts created on the days from `from` to `to`, both included. */
 const inPeriod = (url) => {
   const from = dayStart(url.searchParams.get('from'));
@@ -295,7 +339,8 @@ const inPeriod = (url) => {
   if (from !== null && to !== null && from > to)
     throw new BadQuery('from must not be after to');
   return posts.filter(
-    ({ createdAt }) =>
+    ({ createdAt, ...post }) =>
+      isShown(post) &&
       (from === null || createdAt >= from) &&
       (to === null || createdAt < to + DAY_MS),
   );
@@ -345,27 +390,34 @@ const boardHandlers = {
   'GET post': ({ response, post }) => send(response, 200, post),
   'DELETE post': deletePost,
   'GET comments': ({ response, url, id }) =>
-    send(response, 200, paged(comments.get(id) ?? [], url)),
+    send(response, 200, paged((comments.get(id) ?? []).filter(isShown), url)),
   'POST comments': addComment,
+  'DELETE comment': deleteComment,
 };
 
-const resourceOf = (id, commentPath) => {
+const resourceOf = (id, commentPath, commentId) => {
+  if (commentId) return 'comment';
   if (!id) return 'list';
   if (id === 'search' && !commentPath) return 'search';
   return commentPath ? 'comments' : 'post';
 };
 
-const board = async (request, response, url, [, id, commentPath]) => {
-  const resource = resourceOf(id, commentPath);
+const board = async (
+  request,
+  response,
+  url,
+  [, id, commentPath, commentId],
+) => {
+  const resource = resourceOf(id, commentPath, commentId);
   const handler = boardHandlers[`${request.method} ${resource}`];
   if (!handler) return send(response, 405, { status: 405 });
   if (resource === 'search') return handler({ response, url });
-  const post = id ? posts.find((p) => p.id === id) : undefined;
+  const post = id ? posts.find((p) => p.id === id && isShown(p)) : undefined;
   if (id && !post)
     return send(response, 404, { title: 'Not Found', status: 404 });
   const sub = request.method === 'GET' ? null : await memberId(request);
   if (request.method !== 'GET' && !sub) return unauthorized(response);
-  return handler({ request, response, url, sub, id, post });
+  return handler({ request, response, url, sub, id, post, commentId });
 };
 
 // Files follow the presigned flow of both backends; /storage stands in for the
@@ -423,6 +475,7 @@ const presign = async (request, response, sub) => {
     contentType: body.contentType,
     size: Number(body.size),
     bytes: null,
+    createdAt: Date.now(),
   });
   return send(response, 201, {
     fileId: id,
@@ -436,7 +489,7 @@ const presign = async (request, response, sub) => {
 
 const ownFile = (id, sub) => {
   const file = files.get(id);
-  return file?.owner === sub ? file : null;
+  return file?.owner === sub && !file.deletedAt ? file : null;
 };
 
 const fileApi = async (request, response, url) => {
@@ -448,10 +501,12 @@ const fileApi = async (request, response, url) => {
   const [, callbackId, fileId] = FILE_PATH.exec(url.pathname) ?? [];
   const file = ownFile(callbackId ?? fileId, sub);
   if (request.method === 'POST' && callbackId && file?.bytes) {
+    file.confirmed = true;
     return send(response, 200, fileView(callbackId, file));
   }
   if (request.method === 'DELETE' && fileId && file) {
-    files.delete(fileId);
+    file.bytes = null;
+    file.deletedAt = Date.now();
     return send(response, 204);
   }
   return send(response, 404, { title: 'Not Found', status: 404 });
@@ -459,7 +514,7 @@ const fileApi = async (request, response, url) => {
 
 const storage = async (request, response, id) => {
   const file = files.get(id);
-  if (request.method === 'PUT' && file && !file.bytes) {
+  if (request.method === 'PUT' && file && !file.bytes && !file.deletedAt) {
     file.bytes = await readBytes(request);
     response.writeHead(200, STORAGE_CORS);
     return response.end();
@@ -476,6 +531,19 @@ const storage = async (request, response, id) => {
   return response.end();
 };
 
+const adminApi = createAdminApi({
+  users,
+  terms,
+  posts,
+  comments,
+  files,
+  storageUrl,
+  signOut: (email) => {
+    for (const [token, owner] of refreshTokens)
+      if (owner === email) refreshTokens.delete(token);
+  },
+});
+
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, `http://localhost:${port}`);
   const route = `${request.method} ${url.pathname}`;
@@ -490,8 +558,18 @@ const server = createServer(async (request, response) => {
       return send(response, 429, { title: 'Too Many Requests', status: 429 });
     }
     const user = users.get(body?.email);
-    if (!user || body.password !== (user.secret ?? knownSecret)) {
+    if (
+      !user ||
+      user.withdrawnAt ||
+      body.password !== (user.secret ?? knownSecret)
+    ) {
       return send(response, 401, { title: 'Unauthorized', status: 401 });
+    }
+    if (user.suspendedAt) {
+      return send(response, 403, {
+        status: 403,
+        detail: 'the account is suspended',
+      });
     }
     return send(response, 200, await issueTokens(body.email));
   }
@@ -518,7 +596,8 @@ const server = createServer(async (request, response) => {
   if (route === 'POST /api/v1/users/password-reset/confirm') {
     return passwordReset(request, response, 'confirm');
   }
-  if (route === 'GET /api/v1/terms') return send(response, 200, terms);
+  if (route === 'GET /api/v1/terms')
+    return send(response, 200, termsInEffect());
 
   if (route === 'GET /api/v1/users/me') {
     const sub = await memberId(request);
@@ -569,6 +648,14 @@ const server = createServer(async (request, response) => {
       return send(response, 204);
     }
   }
+
+  const answer = await adminApi({
+    method: request.method,
+    url,
+    actor: await memberId(request),
+    readBody: () => readJson(request),
+  });
+  if (answer) return send(response, answer.status, answer.body);
 
   if (url.pathname.startsWith('/api/v1/files/')) {
     return fileApi(request, response, url);

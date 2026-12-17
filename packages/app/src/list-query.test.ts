@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  hasBadId,
   isFiltered,
   isPeriodReversed,
+  isSameList,
   parseListQuery,
   toSearchParams,
   type ListRules,
@@ -26,6 +28,7 @@ describe('list query', () => {
       to: '',
       sort: 'createdAt,desc',
       page: 0,
+      filters: {},
     });
     expect(toSearchParams(query, rules).toString()).toBe('');
     expect(isFiltered(query)).toBe(false);
@@ -38,6 +41,7 @@ describe('list query', () => {
       to: '2026-01-31',
       sort: 'createdAt,asc',
       page: 3,
+      filters: {},
     };
     expect(parse(toSearchParams(query, rules).toString())).toEqual(query);
     expect(isFiltered(query)).toBe(true);
@@ -75,6 +79,43 @@ describe('list query', () => {
     expect(parse('sort=title,asc').sort).toBe('createdAt,desc');
     const cats = '🐈'.repeat(101);
     expect(parse(`q=${encodeURIComponent(cats)}`).q).toBe('🐈'.repeat(100));
+  });
+
+  describe('further filters', () => {
+    const filtered: ListRules = {
+      ...rules,
+      filters: { status: ['active', 'suspended'], targetId: 'id' },
+    };
+    const read = (address: string) =>
+      parseListQuery(new URLSearchParams(address), filtered);
+
+    it('survive a round trip and make another list', () => {
+      const query = read('status=active&targetId=u-1&page=2');
+      expect(query.filters).toEqual({ status: 'active', targetId: 'u-1' });
+      expect(toSearchParams(query, filtered).toString()).toBe(
+        'status=active&targetId=u-1&page=2',
+      );
+      expect(isFiltered(query)).toBe(true);
+      expect(isSameList(query, { ...query, page: 0 })).toBe(true);
+      expect(isSameList(query, read('status=suspended&targetId=u-1'))).toBe(
+        false,
+      );
+    });
+
+    it('drop a value that is not offered and a name the list has not', () => {
+      expect(read('status=gone&role=admin').filters).toEqual({});
+    });
+
+    it.each([
+      ['0190b5a4-6e1c-7c3a-9a55-0f7c2f0f1f11', false],
+      ['01J2Z3NDEKTSV4RRFFQ69G5FAV', false],
+      ['kim@example.com', true],
+      ['0190b5a4-6e1c-7c3a-9a55-0f7c2f0f1f11-', true],
+    ])('keep the id %s and tell whether it is bad: %s', (id, bad) => {
+      const query = read(`targetId=${encodeURIComponent(id)}`);
+      expect(query.filters.targetId).toBe(id);
+      expect(hasBadId(query, filtered)).toBe(bad);
+    });
   });
 
   it('knows a reversed period', () => {

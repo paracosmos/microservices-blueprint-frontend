@@ -4,6 +4,8 @@ export interface ListRules {
   sorts: readonly string[];
   defaultSort: string;
   searchable: boolean;
+  /** Further filters by name: the values offered, or `id` for any member or resource id. */
+  filters?: Readonly<Record<string, readonly string[] | 'id'>>;
   /** The deepest page the API serves for this search text. */
   maxPage: (q: string) => number;
 }
@@ -15,6 +17,8 @@ export interface ListQuery {
   to: string;
   sort: string;
   page: number;
+  /** The further filters that are set. An id is kept as typed; see `hasBadId`. */
+  filters: Record<string, string>;
 }
 
 const SEARCH_MAX_CHARS = 100;
@@ -35,6 +39,20 @@ const date = (raw: string | null) => {
   return real ? raw : '';
 };
 
+const parseFilters = (
+  params: Pick<URLSearchParams, 'get'>,
+  { filters = {} }: ListRules,
+) => {
+  const set: Record<string, string> = {};
+  for (const [name, allowed] of Object.entries(filters)) {
+    const value = (params.get(name) ?? '').trim();
+    if (value && (allowed === 'id' || allowed.includes(value))) {
+      set[name] = value;
+    }
+  }
+  return set;
+};
+
 /** Reads an address; a value the list does not allow falls back to the default. */
 export const parseListQuery = (
   params: Pick<URLSearchParams, 'get'>,
@@ -50,6 +68,7 @@ export const parseListQuery = (
     to: date(params.get('to')),
     sort: rules.sorts.includes(sort) ? sort : rules.defaultSort,
     page: validPage ? Number(page) : 0,
+    filters: parseFilters(params, rules),
   };
 };
 
@@ -64,6 +83,11 @@ export const toSearchParams = (
       params.set(key, query[key]);
     }
   }
+  for (const [name, value] of Object.entries(query.filters)) {
+    if (value) {
+      params.set(name, value);
+    }
+  }
   if (query.sort !== rules.defaultSort) {
     params.set('sort', query.sort);
   }
@@ -75,7 +99,17 @@ export const toSearchParams = (
 
 /** Whether two queries differ by their page only. */
 export const isSameList = (a: ListQuery, b: ListQuery) =>
-  a.q === b.q && a.from === b.from && a.to === b.to && a.sort === b.sort;
+  JSON.stringify({ ...a, page: 0 }) === JSON.stringify({ ...b, page: 0 });
+
+export const BAD_ID = 'id 형식이 아닙니다.';
+/** The shape of every member or resource id. */
+export const isId = (value: string) => /^[0-9A-Za-z-]{1,36}$/.test(value);
+
+/** Whether an id filter holds no id: the list without it would be read as that id's. */
+export const hasBadId = (query: ListQuery, rules: ListRules) =>
+  Object.entries(query.filters).some(
+    ([name, value]) => rules.filters?.[name] === 'id' && !isId(value),
+  );
 
 /** Both dates are set and the first comes after the last. */
 export const isPeriodReversed = ({
@@ -84,5 +118,5 @@ export const isPeriodReversed = ({
 }: Pick<ListQuery, 'from' | 'to'>) => from !== '' && to !== '' && from > to;
 
 /** Whether anything narrows the list. */
-export const isFiltered = ({ q, from, to }: ListQuery) =>
-  q !== '' || from !== '' || to !== '';
+export const isFiltered = ({ q, from, to, filters }: ListQuery) =>
+  q !== '' || from !== '' || to !== '' || Object.keys(filters).length > 0;

@@ -58,7 +58,8 @@ both with password `correct-horse-battery`.
 
 To run the end-to-end tests against a real backend instead, set
 `E2E_API_BASE_URL` plus `E2E_EMAIL` and `E2E_PASSWORD` of an existing account
-(and `E2E_ADMIN_EMAIL` for an admin account).
+(and `E2E_ADMIN_EMAIL` for an admin account, and `E2E_SUSPEND_EMAIL` for a
+member the admin tests may suspend and release; all share the password).
 
 ## Configuration
 
@@ -204,13 +205,23 @@ holds to the backend again, so the two stay in step. The
 service worker shows `{"title","body","url"}` and opens `url`, a path on this
 origin, on click. The CSP allows the worker with `worker-src 'self'`.
 
+## Administration
+
+The admin app manages members, terms, posts, comments and files through the
+backend's `/api/v1/admin/*`, and shows the audit log those calls leave. The
+backend decides what is allowed; the app only hides what cannot work. Suspending
+or withdrawing a member and hiding a post ask for a reason, which goes to the
+audit log for good. The text of a member search can be an email, so it is sent
+in a POST body and never put in the address. Published terms cannot be changed:
+a change is a new version, with an optional time to take effect.
+
 ## Board
 
 The user app has a board at `/posts`: anyone reads posts and comments, members
-write and comment, and only the author deletes a post. The proxy lists the
+write and comment, and only the author deletes a post or a comment. The proxy lists the
 board pages and its backend paths in `publicReadPaths`, which open GET and HEAD
 to visitors while every other method still needs a session; the backend checks
-membership and authorship again. The admin app lists the posts at `/posts`.
+membership and authorship again.
 The search text, the UTC date range, the sort and the page of a list live in
 the address (`useListQuery` in `packages/app`), so a reload, the back button and
 a shared link show the same list. A new list screen gives that hook its rules and
