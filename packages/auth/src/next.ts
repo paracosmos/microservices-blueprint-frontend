@@ -2,6 +2,8 @@ import 'server-only';
 
 import {
   isOneTimeCode,
+  passwordResetConfirmSchema,
+  passwordResetRequestSchema,
   signInSchema,
   signUpSchema,
   type SessionClaims,
@@ -12,11 +14,13 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 import {
   BackendError,
+  confirmPasswordReset,
   linkTokenOf,
   mfaPendingOf,
   oauthLink,
   oauthSignIn,
   refreshTokens,
+  requestPasswordReset,
   signIn,
   signOut,
   signUp,
@@ -24,7 +28,11 @@ import {
   type MfaPending,
 } from './backend';
 import { safeNextPath } from './client';
-import { loadAuthConfig, type AuthConfig } from './config';
+import {
+  loadAuthConfig,
+  passwordResetEnabled,
+  type AuthConfig,
+} from './config';
 import {
   accessCookieName,
   clearedSessionCookies,
@@ -76,6 +84,15 @@ const forbidden = () =>
 
 const unauthenticated = () =>
   NextResponse.json({ error: 'unauthenticated' }, { status: 401 });
+
+/** A refusal of the backend or its edge, with the wait it asks for. */
+const refusal = (error: string, status: number, cause: unknown) => {
+  const wait = cause instanceof BackendError ? cause.retryAfter : undefined;
+  return NextResponse.json(
+    { error },
+    { status, headers: wait ? { 'retry-after': wait } : {} },
+  );
+};
 
 /** Claims of the signed-in member, for server components and route handlers. */
 export async function getSession(): Promise<SessionClaims | null> {
@@ -150,6 +167,9 @@ export async function handleSignIn(
         { status: 401 },
       );
     }
+    if (error instanceof BackendError && error.status === 429) {
+      return refusal('too_many_requests', 429, error);
+    }
     const mfa = mfaPendingOf(error);
     if (mfa) {
       // The backend keeps the link token with the pending sign-in and applies it after the code.
@@ -191,7 +211,7 @@ export async function handleSignUp(
     const status = error instanceof BackendError ? error.status : 0;
     const code = SIGN_UP_ERRORS[status];
     if (code) {
-      return NextResponse.json({ error: code }, { status });
+      return refusal(code, status, error);
     }
     console.error('sign-up failed', error);
     return NextResponse.json({ error: 'backend_unavailable' }, { status: 502 });
@@ -215,6 +235,65 @@ export async function handleSignUp(
     return NextResponse.json({ signedIn: false }, { status: 201 });
   }
 }
+
+/** One step of a password reset: its body, the backend call and the answers the form can explain. */
+interface PasswordResetStep<T> {
+  schema: {
+    safeParse: (
+      body: unknown,
+    ) => { success: true; data: T } | { success: false };
+  };
+  call: (config: AuthConfig, incoming: Headers, values: T) => Promise<void>;
+  success: number;
+  errors: Partial<Record<number, string>>;
+}
+
+const passwordResetHandler =
+  <T>({ schema, call, success, errors }: PasswordResetStep<T>) =>
+  async (request: NextRequest): Promise<NextResponse> => {
+    if (!isSameOrigin(request)) {
+      return forbiddenOrigin();
+    }
+    if (!passwordResetEnabled()) {
+      return NextResponse.json({ error: 'not_found' }, { status: 404 });
+    }
+    const values = schema.safeParse(await request.json().catch(() => null));
+    if (!values.success) {
+      return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
+    }
+    try {
+      await call(loadAuthConfig(), request.headers, values.data);
+      return new NextResponse(null, { status: success });
+    } catch (error) {
+      const status = error instanceof BackendError ? error.status : 0;
+      const code = errors[status];
+      if (code) {
+        return refusal(code, status, error);
+      }
+      console.error('password reset failed', error);
+      return NextResponse.json(
+        { error: 'backend_unavailable' },
+        { status: 502 },
+      );
+    }
+  };
+
+/** POST /api/auth/password-reset/request: has a code mailed, if the address has an account. */
+export const handlePasswordResetRequest = passwordResetHandler({
+  schema: passwordResetRequestSchema,
+  call: requestPasswordReset,
+  success: 202,
+  errors: { 400: 'invalid_request', 429: 'too_many_requests' },
+});
+
+/** POST /api/auth/password-reset/confirm: sets the new password; the member then signs in with it. */
+export const handlePasswordResetConfirm = passwordResetHandler({
+  schema: passwordResetConfirmSchema,
+  call: confirmPasswordReset,
+  success: 204,
+  // The password passed the same policy above, so a 400 is about the code.
+  errors: { 400: 'invalid_code', 409: 'conflict', 429: 'too_many_requests' },
+});
 
 const mfaCookie = (config: AuthConfig, { mfaToken, expiresIn }: MfaPending) =>
   cookie(config, mfaCookieName(config), mfaToken, expiresIn);
@@ -263,7 +342,7 @@ export async function handleMfaVerify(
       return NextResponse.json({ error: 'invalid_code' }, { status: 401 });
     }
     if (error instanceof BackendError && error.status === 429) {
-      return NextResponse.json({ error: 'too_many_attempts' }, { status: 429 });
+      return refusal('too_many_attempts', 429, error);
     }
     if (error instanceof BackendError && error.status === 401) {
       return setCookies(
@@ -484,6 +563,9 @@ const linkCallback = async (
     }
     if (error instanceof BackendError && error.status === 401) {
       return result('link_error', 'oauth');
+    }
+    if (error instanceof BackendError && error.status === 423) {
+      return result('link_error', 'held');
     }
     console.error('linking a provider failed', error);
     return result('link_error', 'unavailable');

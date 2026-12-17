@@ -13,6 +13,8 @@ import {
 import { UploadError } from '@blueprint/editor/image-tool';
 import type { z } from 'zod';
 
+import type { ListQuery } from './list-query';
+
 const BASE = '/api/backend/api/v1/posts';
 const FILES = '/api/backend/api/v1/files';
 
@@ -22,12 +24,16 @@ export const PAGE_SIZE = 20;
 export const boardKeys = {
   all: ['posts'],
   lists: () => [...boardKeys.all, 'list'],
-  list: (page: number) => [...boardKeys.lists(), page],
+  list: (query: ListQuery) => [...boardKeys.lists(), query],
   post: (id: string) => [...boardKeys.all, 'detail', id],
   comments: (id: string) => [...boardKeys.post(id), 'comments'],
 };
 const AUTHOR_LABEL_LENGTH = 8;
 const NOT_FOUND = 404;
+const TOO_MANY_REQUESTS = 429;
+const SERVER_ERROR = 500;
+const UNAVAILABLE = 503;
+const MAX_RETRIES = 3;
 
 /** A failed board call, keeping the status so screens can tell "not found" from "sign in". */
 export class BoardError extends Error {
@@ -59,12 +65,36 @@ const json = (body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
-export const fetchPosts = (page: number) =>
-  call(
-    'GET /api/v1/posts',
-    `${BASE}?page=${page}&size=${PAGE_SIZE}`,
+const listParams = ({ page, from, to }: ListQuery) => {
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(PAGE_SIZE),
+  });
+  if (from) {
+    params.set('from', from);
+  }
+  if (to) {
+    params.set('to', to);
+  }
+  return params;
+};
+
+export const fetchPosts = (query: ListQuery) => {
+  const params = listParams(query);
+  params.set('sort', query.sort);
+  return call('GET /api/v1/posts', `${BASE}?${params}`, postPageSchema);
+};
+
+/** Best match first, so the sort is not sent. */
+export const searchPosts = (query: ListQuery) => {
+  const params = listParams(query);
+  params.set('q', query.q);
+  return call(
+    'GET /api/v1/posts/search',
+    `${BASE}/search?${params}`,
     postPageSchema,
   );
+};
 
 export const fetchPost = (id: string) =>
   call(
@@ -108,6 +138,20 @@ export const postHref = (basePath: string, id: string) =>
 export const isNotFound = (error: unknown) =>
   error instanceof BoardError && error.status === NOT_FOUND;
 
+/** Whether the edge's rate limit refused the call. */
+export const isRateLimited = (error: unknown) =>
+  error instanceof BoardError && error.status === TOO_MANY_REQUESTS;
+
+/** Whether the backend does not offer this now, as search without its engine. */
+export const isUnavailable = (error: unknown) =>
+  error instanceof BoardError && error.status === UNAVAILABLE;
+
+/** Retries what may pass on its own; a refusal or a limit would only repeat. */
+export const retryList = (failures: number, error: Error) =>
+  failures < MAX_RETRIES &&
+  !isUnavailable(error) &&
+  !(error instanceof BoardError && error.status < SERVER_ERROR);
+
 /** The author's nickname, else a short, stable label from the author id. */
 export const authorLabel = (authorId: string, nickname?: string | null) =>
   nickname ?? `회원 ${authorId.slice(0, AUTHOR_LABEL_LENGTH)}`;
@@ -115,7 +159,7 @@ export const authorLabel = (authorId: string, nickname?: string | null) =>
 const dateFormat = new Intl.DateTimeFormat('ko-KR', {
   dateStyle: 'medium',
   timeStyle: 'short',
-  timeZone: 'Asia/Seoul',
+  timeZone: 'UTC',
 });
 
 /** Dates show in UTC so the server and browser render the same text. */

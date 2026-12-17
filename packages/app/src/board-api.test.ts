@@ -6,8 +6,11 @@ import {
   createPost,
   deletePost,
   fetchPosts,
+  formatDate,
   isNotFound,
   postHref,
+  retryList,
+  searchPosts,
   uploadImage,
 } from './board-api';
 
@@ -21,6 +24,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const query = {
+  q: '',
+  from: '',
+  to: '',
+  sort: 'createdAt,desc',
+  page: 0,
+};
+
 describe('board api', () => {
   it('reads a page of posts through the BFF', async () => {
     const fetchMock = vi
@@ -30,13 +41,44 @@ describe('board api', () => {
       );
     vi.stubGlobal('fetch', fetchMock);
 
-    const page = await fetchPosts(1);
+    const page = await fetchPosts({ ...query, page: 1 });
 
     expect(fetchMock).toHaveBeenCalledWith(
-      '/api/backend/api/v1/posts?page=1&size=20',
+      '/api/backend/api/v1/posts?page=1&size=20&sort=createdAt%2Cdesc',
       undefined,
     );
     expect(page.page).toBe(1);
+  });
+
+  it('searches posts by text and dates, without the sort', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        json({ items: [], page: 0, size: 20, totalElements: 0 }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await searchPosts({
+      ...query,
+      q: 'a&b',
+      from: '2026-01-01',
+      to: '2026-01-31',
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/posts/search?page=0&size=20&from=2026-01-01&to=2026-01-31&q=a%26b',
+      undefined,
+    );
+  });
+
+  it('retries a list only when the failure may pass', () => {
+    const failed = (status: number) => new BoardError(status, 'x');
+    expect(retryList(0, failed(502))).toBe(true);
+    expect(retryList(0, new TypeError('network'))).toBe(true);
+    expect(retryList(3, failed(502))).toBe(false);
+    for (const status of [400, 429, 503]) {
+      expect(retryList(0, failed(status))).toBe(false);
+    }
   });
 
   it('posts JSON and parses the created post', async () => {
@@ -65,6 +107,12 @@ describe('board api', () => {
     expect(error).toBeInstanceOf(BoardError);
     expect(isNotFound(error)).toBe(true);
     expect(isNotFound(new Error('x'))).toBe(false);
+  });
+
+  it('shows dates in UTC, as labelled', () => {
+    const midnight = formatDate(Date.UTC(2026, 0, 2));
+    expect(midnight).toMatch(/2026\. 1\. 2\..*12:00 UTC$/);
+    expect(formatDate(Date.UTC(2026, 0, 2) - 1)).toContain('2026. 1. 1.');
   });
 
   it('builds links and labels', () => {

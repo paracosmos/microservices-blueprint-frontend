@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { signInSchema, signUpSchema, tokenResponseSchema } from './auth';
+import {
+  passwordResetConfirmSchema,
+  passwordResetRequestSchema,
+  resetCodeSchema,
+  signInSchema,
+  signUpSchema,
+  tokenResponseSchema,
+} from './auth';
 
 describe('signInSchema', () => {
   it('accepts a valid email and password', () => {
@@ -66,6 +73,47 @@ describe('signUpSchema', () => {
     expect(accepts({ email: 'lee' })).toBe(false);
     expect(accepts({ agreedTermsIds: Array(16).fill('t') })).toBe(true);
     expect(accepts({ agreedTermsIds: Array(17).fill('t') })).toBe(false);
+  });
+});
+
+describe('resetCodeSchema', () => {
+  it.each([
+    ['ab12-cd34 ', 'AB12CD34'],
+    ['AB12 CD34', 'AB12CD34'],
+    ['abcdef', 'ABCDEF'],
+  ])('reads %j as %s', (typed, code) => {
+    expect(resetCodeSchema.parse(typed)).toBe(code);
+  });
+
+  it.each(['', 'AB12C', 'ABCDEFGU', 'ABCDEFGI', 'A'.repeat(33)])(
+    'refuses %j',
+    (typed) => {
+      expect(resetCodeSchema.safeParse(typed).success).toBe(false);
+    },
+  );
+});
+
+describe('password reset bodies', () => {
+  const confirm = (newPassword: string) =>
+    passwordResetConfirmSchema.safeParse({
+      email: 'kim@example.com',
+      code: 'AB12CD34',
+      newPassword,
+    }).success;
+
+  it.each([
+    [14, false],
+    [15, true],
+    [128, true],
+    [129, false],
+  ])('takes a new password of %i characters: %s', (length, expected) => {
+    expect(confirm('p'.repeat(length))).toBe(expected);
+  });
+
+  it('refuses a malformed email', () => {
+    expect(passwordResetRequestSchema.safeParse({ email: 'kim' }).success).toBe(
+      false,
+    );
   });
 });
 

@@ -84,3 +84,27 @@ test('a member posts, comments and deletes', async ({ page }) => {
   await expect(page).toHaveURL(/\/posts$/);
   await expect(page.getByRole('link', { name: title })).toHaveCount(0);
 });
+
+test('a search stays in the address and the back button restores it', async ({
+  page,
+}) => {
+  test.skip(!!process.env.E2E_API_BASE_URL, 'needs the search of the mock');
+  await page.goto('/posts');
+  const box = page.getByRole('searchbox', { name: '게시글 검색' });
+  await box.fill('no such post');
+  await box.press('Enter');
+  await expect(page).toHaveURL(/\/posts\?q=no\+such\+post$/);
+  await expect(page.getByText('조건에 맞는 게시글이 없습니다.')).toBeVisible();
+
+  await page.reload();
+  await expect(box).toHaveValue('no such post');
+
+  await box.fill('another');
+  await box.press('Enter');
+  await expect(page).toHaveURL(/\?q=another$/);
+  await page.goBack();
+  await expect(box).toHaveValue('no such post');
+  await page.goBack();
+  await expect(page).toHaveURL(/\/posts$/);
+  await expect(box).toHaveValue('');
+});

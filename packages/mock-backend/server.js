@@ -21,8 +21,11 @@ const issuer = 'blueprint-auth';
 const audience = 'blueprint';
 
 const users = new Map([
-  ['kim@example.com', { id: 'u-kim', nickname: 'kim', role: undefined }],
-  ['admin@example.com', { id: 'u-admin', nickname: 'admin', role: 'admin' }],
+  ['kim@example.com', { id: 'u-kim', nickname: 'kim', emailVerified: true }],
+  [
+    'admin@example.com',
+    { id: 'u-admin', nickname: 'admin', role: 'admin', emailVerified: true },
+  ],
 ]);
 // Test-only credential of the accounts above; members who sign up bring their own.
 const knownSecret = 'correct-horse-battery';
@@ -147,6 +150,43 @@ const signUp = async (request, response) => {
   return send(response, 201, { id, email: body.email, nickname });
 };
 
+// Codes the mock takes in a password reset. The right one leaves the password as it is, for the tests after it.
+const RESET_CODE = 'AB12CD34';
+const RESET_STATUS = new Map([
+  [RESET_CODE, 204],
+  ['C0NF11CT', 409],
+  ['T00MANY0', 429],
+]);
+
+const passwordReset = async (request, response, step) => {
+  const body = await readJson(request);
+  if (!body?.email?.includes('@')) return send(response, 400, { status: 400 });
+  if (step === 'request') return send(response, 202);
+  const length = body.newPassword?.length ?? 0;
+  const status =
+    length < PASSWORD_MIN || length > PASSWORD_MAX
+      ? 400
+      : (RESET_STATUS.get(body.code) ?? 400);
+  return send(response, status, status === 204 ? undefined : { status });
+};
+
+// Sends no mail: the token of a member's link is always "verify-<email>".
+const verifyEmail = async (request, response, confirm) => {
+  const sub = await memberId(request);
+  if (!sub) return unauthorized(response);
+  const [email, user] = [...users].find(([, u]) => u.id === sub);
+  if (!confirm) return send(response, user.emailVerified ? 409 : 202);
+  const body = await readJson(request);
+  if (!user.emailVerified && body?.token !== `verify-${email}`) {
+    return send(response, 400, { title: 'Bad Request', status: 400 });
+  }
+  user.emailVerified = true;
+  return send(response, 204);
+};
+
+// A sign-in with this address is always refused for its rate.
+const LIMITED_EMAIL = 'limited@example.com';
+
 const posts = [];
 const comments = new Map();
 // Limits of the Rust board domain.
@@ -154,6 +194,11 @@ const TITLE_MAX = 200;
 const CONTENT_MAX = 20_000;
 const COMMENT_MAX = 2_000;
 const DEFAULT_PAGE_SIZE = 20;
+const SEARCH_WINDOW = 1_000;
+const QUERY_MAX = 100;
+const PAGE_MAX = 1_000;
+const SIZE_MAX = 100;
+const DAY_MS = 86_400_000;
 const POST_PATH = /^\/api\/v1\/posts(?:\/([^/]+)(\/comments)?)?$/;
 
 const paged = (all, url) => {
@@ -214,9 +259,88 @@ const deletePost = ({ response, sub, id, post }) => {
   return send(response, 204);
 };
 
-// Keyed by method and resource: list, post or comments.
+class BadQuery extends Error {}
+
+/** Start of a UTC day in milliseconds, or null without a date. */
+const dayStart = (raw) => {
+  if (!raw) return null;
+  const ms = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+    ? Date.parse(`${raw}T00:00:00Z`)
+    : Number.NaN;
+  if (
+    raw === '9999-12-31' ||
+    Number.isNaN(ms) ||
+    !new Date(ms).toISOString().startsWith(raw)
+  ) {
+    throw new BadQuery('dates use YYYY-MM-DD');
+  }
+  return ms;
+};
+
+const checkPage = (url) => {
+  for (const [name, max] of [
+    ['page', PAGE_MAX],
+    ['size', SIZE_MAX],
+  ]) {
+    const raw = url.searchParams.get(name) ?? '0';
+    if (!/^\d+$/.test(raw) || Number(raw) > max)
+      throw new BadQuery(`${name} must be between 0 and ${max}`);
+  }
+};
+
+/** Posts created on the days from `from` to `to`, both included. */
+const inPeriod = (url) => {
+  const from = dayStart(url.searchParams.get('from'));
+  const to = dayStart(url.searchParams.get('to'));
+  if (from !== null && to !== null && from > to)
+    throw new BadQuery('from must not be after to');
+  return posts.filter(
+    ({ createdAt }) =>
+      (from === null || createdAt >= from) &&
+      (to === null || createdAt < to + DAY_MS),
+  );
+};
+
+/** Answers 400 with the reason when the query is refused. */
+const checked = (handler) => (context) => {
+  try {
+    return handler(context);
+  } catch (error) {
+    if (!(error instanceof BadQuery)) throw error;
+    return send(context.response, 400, { status: 400, detail: error.message });
+  }
+};
+
+const listPosts = checked(({ response, url }) => {
+  const sort = url.searchParams.get('sort') || 'createdAt,desc';
+  if (!['createdAt,desc', 'createdAt,asc'].includes(sort))
+    throw new BadQuery(
+      'sort must be <field>,asc or <field>,desc; fields: createdAt',
+    );
+  checkPage(url);
+  const found = inPeriod(url);
+  if (sort === 'createdAt,asc') found.reverse();
+  return send(response, 200, paged(found, url));
+});
+
+const searchPosts = checked(({ response, url }) => {
+  const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
+  if (q.length < 1 || [...q].length > QUERY_MAX)
+    throw new BadQuery(`q must be 1 to ${QUERY_MAX} characters`);
+  checkPage(url);
+  const found = inPeriod(url).filter((post) =>
+    `${post.title} ${post.content}`.toLowerCase().includes(q),
+  );
+  const page = paged(found, url);
+  if ((page.page + 1) * page.size > SEARCH_WINDOW)
+    throw new BadQuery(`only the first ${SEARCH_WINDOW} results can be paged`);
+  return send(response, 200, page);
+});
+
+// Keyed by method and resource: list, search, post or comments.
 const boardHandlers = {
-  'GET list': ({ response, url }) => send(response, 200, paged(posts, url)),
+  'GET list': listPosts,
+  'GET search': searchPosts,
   'POST list': createPost,
   'GET post': ({ response, post }) => send(response, 200, post),
   'DELETE post': deletePost,
@@ -227,13 +351,15 @@ const boardHandlers = {
 
 const resourceOf = (id, commentPath) => {
   if (!id) return 'list';
+  if (id === 'search' && !commentPath) return 'search';
   return commentPath ? 'comments' : 'post';
 };
 
 const board = async (request, response, url, [, id, commentPath]) => {
-  const handler =
-    boardHandlers[`${request.method} ${resourceOf(id, commentPath)}`];
+  const resource = resourceOf(id, commentPath);
+  const handler = boardHandlers[`${request.method} ${resource}`];
   if (!handler) return send(response, 405, { status: 405 });
+  if (resource === 'search') return handler({ response, url });
   const post = id ? posts.find((p) => p.id === id) : undefined;
   if (id && !post)
     return send(response, 404, { title: 'Not Found', status: 404 });
@@ -359,6 +485,10 @@ const server = createServer(async (request, response) => {
 
   if (route === 'POST /api/v1/auth/signin') {
     const body = await readJson(request);
+    if (body?.email === LIMITED_EMAIL) {
+      response.setHeader('retry-after', '1');
+      return send(response, 429, { title: 'Too Many Requests', status: 429 });
+    }
     const user = users.get(body?.email);
     if (!user || body.password !== (user.secret ?? knownSecret)) {
       return send(response, 401, { title: 'Unauthorized', status: 401 });
@@ -382,6 +512,12 @@ const server = createServer(async (request, response) => {
   }
 
   if (route === 'POST /api/v1/users') return signUp(request, response);
+  if (route === 'POST /api/v1/users/password-reset/request') {
+    return passwordReset(request, response, 'request');
+  }
+  if (route === 'POST /api/v1/users/password-reset/confirm') {
+    return passwordReset(request, response, 'confirm');
+  }
   if (route === 'GET /api/v1/terms') return send(response, 200, terms);
 
   if (route === 'GET /api/v1/users/me') {
@@ -395,7 +531,19 @@ const server = createServer(async (request, response) => {
   if (route === 'GET /api/v1/auth/identities') {
     const sub = await memberId(request);
     if (!sub) return unauthorized(response);
-    return send(response, 200, { password: true, providers: [] });
+    const user = [...users.values()].find((u) => u.id === sub);
+    return send(response, 200, {
+      password: true,
+      emailVerified: user.emailVerified === true,
+      providers: [],
+    });
+  }
+
+  if (route === 'POST /api/v1/users/me/email-verification') {
+    return verifyEmail(request, response, false);
+  }
+  if (route === 'POST /api/v1/users/me/email-verification/confirm') {
+    return verifyEmail(request, response, true);
   }
 
   // Web push: keeps the subscriptions; sends nothing.

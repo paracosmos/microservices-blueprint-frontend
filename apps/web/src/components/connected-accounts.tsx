@@ -13,17 +13,19 @@ import {
 } from '@blueprint/ui/components/card';
 
 import { ConfirmWithCode } from '@/components/confirm-with-code';
+import { UnverifiedEmail } from '@/components/unverified-email';
 import {
   fetchSignInMethods,
   IdentityError,
   METHODS_KEY,
   unlinkProvider,
 } from '@/lib/identities';
-import { codeErrorMessage } from '@/lib/mfa';
+import { codeErrorMessage, HELD_MESSAGE } from '@/lib/mfa';
 
 const LINK_ERRORS: Record<string, string> = {
   taken:
     '이 계정은 다른 회원에게 이미 연결되어 있거나, 같은 서비스의 다른 계정이 이미 연결되어 있습니다.',
+  held: HELD_MESSAGE,
   oauth: '연결을 완료하지 못했습니다. 다시 시도해 주세요.',
   unavailable: '지금은 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.',
 };
@@ -92,6 +94,9 @@ export function ConnectedAccounts({
           <p className="text-sm text-destructive">
             로그인 수단을 불러오지 못했습니다.
           </p>
+        ) : null}
+        {methods.data?.password && methods.data.emailVerified === false ? (
+          <UnverifiedEmail />
         ) : null}
         {methods.data
           ? providers.map(({ id, label, linkPath }) => {

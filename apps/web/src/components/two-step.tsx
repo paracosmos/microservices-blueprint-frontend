@@ -26,6 +26,7 @@ import {
   codeErrorMessage,
   disableTotp,
   regenerateRecoveryCodes,
+  setupErrorMessage,
   startTotpSetup,
 } from '@/lib/mfa';
 
@@ -212,7 +213,7 @@ export function TwoStep() {
         )}
         {setup.isError ? (
           <p role="alert" className="text-sm text-destructive">
-            설정을 시작하지 못했습니다. 다시 시도해 주세요.
+            {setupErrorMessage(setup.error)}
           </p>
         ) : null}
         <ConfirmWithCode

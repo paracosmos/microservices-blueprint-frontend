@@ -44,6 +44,19 @@ test('wrong credentials show an error', async ({ page }) => {
   ).toBeVisible();
 });
 
+test('a sign-in over the rate limit asks to wait', async ({ page }) => {
+  await page.goto('/signin');
+  await page.getByLabel('이메일').fill('limited@example.com');
+  await page.getByLabel('비밀번호').fill(password);
+  const answer = page.waitForResponse('**/api/auth/signin');
+  await page.getByRole('button', { name: '로그인' }).click();
+  expect((await answer).status()).toBe(429);
+  expect((await answer).headers()['retry-after']).toBe('1');
+  await expect(
+    page.getByText('로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.'),
+  ).toBeVisible();
+});
+
 test('an expired access token is refreshed on the server', async ({
   page,
   context,
@@ -192,4 +205,79 @@ test('sign-in confirms an account that was just created', async ({ page }) => {
   await expect(page.getByRole('status')).toHaveText(
     '가입되었습니다. 로그인해 주세요.',
   );
+});
+
+test('a member resets a forgotten password from the sign-in page', async ({
+  page,
+}) => {
+  test.skip(!!process.env.E2E_API_BASE_URL, 'needs the code of the mock');
+  await page.goto('/signin');
+  await page.getByRole('link', { name: '비밀번호를 잊으셨나요?' }).click();
+  await expect(page).toHaveURL(/\/password-reset$/);
+  await page.getByLabel('이메일').fill(email);
+  await page.getByRole('button', { name: '코드 받기' }).click();
+
+  const change = page.getByRole('button', { name: '비밀번호 바꾸기' });
+  await page.getByLabel('코드', { exact: true }).fill('ZZZZ-ZZZZ');
+  await page.getByLabel('새 비밀번호', { exact: true }).fill(password);
+  await page.getByLabel('새 비밀번호 확인').fill(password);
+  await change.click();
+  await expect(
+    page.getByText(/코드가 올바르지 않거나 만료되었습니다/),
+  ).toBeVisible();
+
+  await page.getByLabel('코드', { exact: true }).fill('ab12-cd34');
+  await change.click();
+  await expect(page).toHaveURL(/\/signin\?reset=1$/);
+  await expect(page.getByRole('status')).toHaveText(
+    '비밀번호를 바꿨습니다. 새 비밀번호로 로그인해 주세요.',
+  );
+});
+
+test('a new member verifies the email after signing in from the link', async ({
+  page,
+}) => {
+  test.skip(!!process.env.E2E_API_BASE_URL, 'needs the token of the mock');
+  const address = newEmail();
+  await page.goto('/signup');
+  await fillSignUp(page, address);
+  await agreeToAll(page);
+  await page.getByRole('button', { name: '가입하기' }).click();
+  await expect(page).toHaveURL(/\/me$/);
+  await expect(page.getByText('이메일 미인증')).toBeVisible();
+  await page.getByRole('button', { name: '인증 메일 보내기' }).click();
+  await expect(page.getByText(/메일을 보냈습니다/)).toBeVisible();
+  await page.getByRole('button', { name: '로그아웃' }).click();
+  await expect(page).toHaveURL(/\/signin$/);
+
+  await page.goto(`/verify-email#token=verify-${address}`);
+  await page.getByRole('link', { name: '로그인하고 인증하기' }).click();
+  await expect(page).toHaveURL(/\/signin\?next=%2Fverify-email$/);
+  await page.getByLabel('이메일').fill(address);
+  await page.getByLabel('비밀번호').fill(password);
+  await page.getByRole('button', { name: '로그인' }).click();
+  await expect(page).toHaveURL(/\/verify-email$/);
+  await page.getByRole('button', { name: '인증하기' }).click();
+  await expect(page.getByText('이메일이 인증되었습니다.')).toBeVisible();
+
+  await page.getByRole('link', { name: '내 계정으로 가기' }).click();
+  await expect(page).toHaveURL(/\/me$/);
+  await expect(page.getByText(/로그인할 수 있습니다/)).toBeVisible();
+  await expect(page.getByText('이메일 미인증')).toBeHidden();
+});
+
+test('a verification link leaves the address at once and renews the session', async ({
+  page,
+  context,
+}) => {
+  await signIn(page);
+  const access = (await context.cookies()).find((cookie) =>
+    cookie.name.endsWith('bp_access'),
+  );
+  await context.clearCookies({ name: access!.name });
+  await page.goto('/verify-email#token=unknown');
+  await expect(page.getByRole('button', { name: '인증하기' })).toBeVisible();
+  await expect(page).toHaveURL(/\/verify-email$/);
+  await page.reload();
+  await expect(page.getByRole('button', { name: '인증하기' })).toBeVisible();
 });

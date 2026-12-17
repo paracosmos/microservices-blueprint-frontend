@@ -2,6 +2,7 @@
 
 import { signInSchema, type SignIn } from '@blueprint/schema';
 import { zodResolver } from '@hookform/resolvers/zod';
+import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { Button } from '@blueprint/ui/components/button';
@@ -27,6 +28,8 @@ interface SignInFormProps {
   /** Error from the last attempt, shown above the submit button. */
   error?: string | null;
   pending?: boolean;
+  /** Shown under the password field, such as a link for a forgotten password. */
+  passwordHint?: ReactNode;
   onSubmit: (values: SignIn) => void;
 }
 
@@ -37,6 +40,7 @@ function SignInForm({
   defaultEmail = '',
   error,
   pending = false,
+  passwordHint,
   onSubmit,
 }: SignInFormProps) {
   const form = useForm<SignIn>({
@@ -52,7 +56,7 @@ function SignInForm({
         <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
+        <form method="post" noValidate onSubmit={form.handleSubmit(onSubmit)}>
           <FieldGroup>
             <Field data-invalid={!!errors.email}>
               <FieldLabel htmlFor="email">이메일</FieldLabel>
@@ -75,6 +79,7 @@ function SignInForm({
                 {...form.register('password')}
               />
               <FieldError errors={[errors.password]} />
+              {passwordHint}
             </Field>
             {error ? <FieldError>{error}</FieldError> : null}
             <Field>

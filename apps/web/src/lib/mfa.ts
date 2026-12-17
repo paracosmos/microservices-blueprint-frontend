@@ -58,11 +58,27 @@ export const disableTotp = async (code: string): Promise<void> => {
   await send(TOTP, { method: 'DELETE', headers: { [MFA_CODE_HEADER]: code } });
 };
 
+/** Why the backends refuse a new way to sign in (423) for a while after a password reset. */
+export const HELD_MESSAGE =
+  '비밀번호를 재설정한 직후에는 로그인 수단을 추가할 수 없습니다. 20분 뒤에 다시 시도해 주세요.';
+
+const isHeld = (error: unknown) =>
+  error instanceof IdentityError && error.status === 423;
+
+/** The message for a TOTP setup that did not start. */
+export const setupErrorMessage = (error: unknown): string =>
+  isHeld(error)
+    ? HELD_MESSAGE
+    : '설정을 시작하지 못했습니다. 다시 시도해 주세요.';
+
 /** The message for a failed code check, by the backend's status. */
 export const codeErrorMessage = (error: unknown): string => {
   const status = error instanceof IdentityError ? error.status : 0;
   if (status === 403 || status === 401) {
     return '코드가 틀렸거나 이미 사용되었습니다. 다음 코드를 입력해 주세요.';
+  }
+  if (isHeld(error)) {
+    return HELD_MESSAGE;
   }
   if (status === 429) {
     return '잘못된 코드를 너무 많이 입력했습니다. 잠시 후 다시 시도해 주세요.';

@@ -33,6 +33,18 @@ describe('SignInForm', () => {
     );
   });
 
+  it('keeps the values out of the address when sent before hydration', () => {
+    const { container } = render(<SignInForm onSubmit={vi.fn()} />);
+    expect(container.querySelector('form')).toHaveAttribute('method', 'post');
+  });
+
+  it('shows the password hint it is given', () => {
+    render(
+      <SignInForm onSubmit={vi.fn()} passwordHint={<a href="/help">도움</a>} />,
+    );
+    expect(screen.getByRole('link', { name: '도움' })).toBeInTheDocument();
+  });
+
   it('shows the server error it is given', () => {
     render(
       <SignInForm

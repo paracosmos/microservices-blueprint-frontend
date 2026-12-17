@@ -1,4 +1,4 @@
-import { enabledOAuthProviders } from '@blueprint/auth';
+import { enabledOAuthProviders, passwordResetEnabled } from '@blueprint/auth';
 import { safeNextPath } from '@blueprint/auth/client';
 import { SignInPage } from '@blueprint/app/sign-in-page';
 import Link from 'next/link';
@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { SignIn } from '@/components/sign-in';
 import { SocialSignIn } from '@/components/social-sign-in';
 import { PRIVACY_PATH, TERMS_PATH } from '@/lib/legal';
-import { ACCOUNT_PATH, signUpHref } from '@/lib/routes';
+import { ACCOUNT_PATH, PASSWORD_RESET_PATH, signUpHref } from '@/lib/routes';
 import { firstParam, type SearchParams } from '@/lib/search-params';
 
 export default async function Page({
@@ -22,7 +22,20 @@ export default async function Page({
             가입되었습니다. 로그인해 주세요.
           </p>
         ) : null}
-        <SignIn />
+        {firstParam(query.reset) === '1' ? (
+          <p role="status" className="text-sm">
+            비밀번호를 바꿨습니다. 새 비밀번호로 로그인해 주세요.
+          </p>
+        ) : null}
+        <SignIn
+          passwordHint={
+            passwordResetEnabled() ? (
+              <Link href={PASSWORD_RESET_PATH} className="text-sm underline">
+                비밀번호를 잊으셨나요?
+              </Link>
+            ) : null
+          }
+        />
         <SocialSignIn
           providers={enabledOAuthProviders()}
           next={next}
