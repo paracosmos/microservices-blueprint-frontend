@@ -11,6 +11,7 @@ import {
   postSignUp,
   safeNextPath,
   signInErrorMessage,
+  SignInError,
   signUpErrorMessage,
 } from './client';
 
@@ -92,7 +93,11 @@ describe('postSignIn and postMfaCode', () => {
 
   it.each([
     [401, 'invalid_credentials', '이메일 또는 비밀번호가 올바르지 않습니다.'],
-    [429, 'too_many_requests', '잠시 후 다시 시도해 주세요.'],
+    [
+      429,
+      'too_many_requests',
+      '로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.',
+    ],
     [502, 'backend_unavailable', '지금은 로그인할 수 없습니다.'],
   ])('explains a refused sign-in: %i %s', async (status, error, message) => {
     vi.stubGlobal('fetch', async () => Response.json({ error }, { status }));
@@ -110,6 +115,9 @@ describe('postSignIn and postMfaCode', () => {
     expect(isMfaExpired(error)).toBe(true);
     expect(mfaErrorMessage(error)).toBe(
       '로그인 시간이 만료되었습니다. 다시 로그인해 주세요.',
+    );
+    expect(mfaErrorMessage(new SignInError('too_many_attempts'))).toBe(
+      '시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.',
     );
     expect(mfaErrorMessage(new Error('x'))).toContain('로그인할 수 없습니다');
   });

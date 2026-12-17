@@ -549,6 +549,18 @@ describe('password reset', () => {
     },
   );
 
+  it('keeps the body of a backend error out of the log', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubGlobal('fetch', async () =>
+      Response.json({ code: 'AB12CD34' }, { status: 500 }),
+    );
+    await send('confirm', steps.confirm.body);
+    expect(log.mock.calls[0]?.[1]).toMatchObject({
+      status: 500,
+      body: undefined,
+    });
+  });
+
   it.each<Step>(['request', 'confirm'])(
     'refuses another origin, a bad body and a closed %s without calling the backend',
     async (step) => {

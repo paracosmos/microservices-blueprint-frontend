@@ -30,11 +30,12 @@ export class BackendError extends Error {
 const errorBody = (response: Response): Promise<unknown> =>
   response.json().catch(() => undefined);
 
-const failure = async (request: string, response: Response) =>
+/** Callers log the error, so `body` is passed only where it is read. */
+const failure = (request: string, response: Response, body?: unknown) =>
   new BackendError(
     response.status,
     `${request} returned ${response.status}`,
-    await errorBody(response),
+    body,
     response.headers.get('retry-after') ?? undefined,
   );
 
@@ -69,7 +70,7 @@ const requestTokens = async (
 ): Promise<TokenResponse> => {
   const response = await post(config, incoming, path, body);
   if (!response.ok) {
-    throw await failure(`POST ${path}`, response);
+    throw failure(`POST ${path}`, response, await errorBody(response));
   }
   return tokenResponseSchema.parse(await response.json());
 };
@@ -95,7 +96,11 @@ export const signUp = async (
 ): Promise<void> => {
   const response = await post(config, incoming, config.signUpPath, values);
   if (!response.ok) {
-    throw await failure(`POST ${config.signUpPath}`, response);
+    throw failure(
+      `POST ${config.signUpPath}`,
+      response,
+      await errorBody(response),
+    );
   }
 };
 
@@ -108,7 +113,7 @@ const postPasswordReset = async (
   const path = `/api/v1/users/password-reset/${step}`;
   const response = await post(config, incoming, path, body);
   if (!response.ok) {
-    throw await failure(`POST ${path}`, response);
+    throw failure(`POST ${path}`, response);
   }
 };
 
@@ -136,7 +141,7 @@ export const fetchTermsInEffect = async (
     signal: AbortSignal.timeout(config.timeoutMs),
   });
   if (!response.ok) {
-    throw await failure(`GET ${config.termsPath}`, response);
+    throw failure(`GET ${config.termsPath}`, response);
   }
   return termsListSchema.parse(await response.json());
 };
@@ -160,7 +165,7 @@ export const oauthLink = async (
     accessToken,
   );
   if (!response.ok) {
-    throw await failure(`POST ${path}`, response);
+    throw failure(`POST ${path}`, response, await errorBody(response));
   }
 };
 
@@ -247,6 +252,6 @@ export const signOut = async (
     refreshToken,
   });
   if (!response.ok) {
-    throw await failure(`POST ${config.signOutPath}`, response);
+    throw failure(`POST ${config.signOutPath}`, response);
   }
 };
