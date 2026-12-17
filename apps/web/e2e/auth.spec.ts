@@ -251,7 +251,7 @@ test('a new member verifies the email after signing in from the link', async ({
   await expect(page).toHaveURL(/\/signin$/);
 
   await page.goto(`/verify-email#token=verify-${address}`);
-  await page.getByRole('link', { name: '로그인' }).click();
+  await page.getByRole('link', { name: '로그인하고 인증하기' }).click();
   await expect(page).toHaveURL(/\/signin\?next=%2Fverify-email$/);
   await page.getByLabel('이메일').fill(address);
   await page.getByLabel('비밀번호').fill(password);

@@ -114,13 +114,13 @@ export function VerifyEmail({ signedIn }: Readonly<{ signedIn: boolean }>) {
       return (
         <Step
           replacesButton={failure === 401}
-          message="가입한 계정으로 로그인하면 인증을 마칠 수 있습니다."
+          message="아직 인증되지 않았습니다. 가입한 계정으로 로그인한 뒤 인증하기를 눌러 주세요."
         >
           <Link
             href={signInHref(VERIFY_EMAIL_PATH)}
             className={buttonVariants()}
           >
-            로그인
+            로그인하고 인증하기
           </Link>
         </Step>
       );
