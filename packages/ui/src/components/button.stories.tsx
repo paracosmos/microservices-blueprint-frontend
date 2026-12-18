@@ -28,3 +28,10 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const Outline: Story = { args: { variant: 'outline' } };
 export const Destructive: Story = { args: { variant: 'destructive' } };
+export const Loading: Story = { args: { loading: true, children: '저장' } };
+export const LocksUntilSettled: Story = {
+  args: {
+    children: '2초 걸리는 요청',
+    onClick: () => new Promise((resolve) => setTimeout(resolve, 2000)),
+  },
+};
