@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  adminTotpRequired,
   BackendError,
   fetchTermsInEffect,
   isStillRunning,
@@ -226,4 +227,27 @@ describe('every backend call', () => {
       expect(headers.has('x-edge-client-ip')).toBe(false);
     },
   );
+});
+
+describe('adminTotpRequired', () => {
+  it('reads the flag of the signed-in account', async () => {
+    const fetch = vi.fn(async () =>
+      Response.json({ password: true, adminTotpRequired: true }),
+    );
+    vi.stubGlobal('fetch', fetch);
+    await expect(adminTotpRequired(config, 'token')).resolves.toBe(true);
+    expect(fetch).toHaveBeenCalledWith(
+      'http://edge.test/api/v1/auth/identities',
+      expect.objectContaining({
+        headers: expect.objectContaining({ authorization: 'Bearer token' }),
+      }),
+    );
+  });
+
+  it('is false for a backend without the flag or a refused call', async () => {
+    vi.stubGlobal('fetch', async () => Response.json({ password: true }));
+    await expect(adminTotpRequired(config, 'token')).resolves.toBe(false);
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 401 }));
+    await expect(adminTotpRequired(config, 'token')).resolves.toBe(false);
+  });
 });
