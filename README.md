@@ -63,26 +63,27 @@ member the admin tests may suspend and release; all share the password).
 
 ## Configuration
 
-| Variable                  | Default                                 | What                                                            |
-| ------------------------- | --------------------------------------- | --------------------------------------------------------------- |
-| `API_BASE_URL`            | required                                | public edge of the backend, for example `http://localhost:8080` |
-| `AUTH_JWKS_URL`           | `${API_BASE_URL}/.well-known/jwks.json` | public keys for RS256 verification                              |
-| `AUTH_ISSUER`             | required                                | expected `iss` claim, `blueprint-auth` on both backends         |
-| `AUTH_AUDIENCE`           | required                                | expected `aud` claim, `blueprint` on both backends              |
-| `AUTH_SIGNIN_PATH`        | `/api/v1/auth/signin`                   | backend sign-in endpoint                                        |
-| `AUTH_REFRESH_PATH`       | `/api/v1/auth/refresh`                  | backend refresh endpoint                                        |
-| `AUTH_SIGNOUT_PATH`       | `/api/v1/auth/signout`                  | backend endpoint that revokes a refresh token                   |
-| `AUTH_SIGNUP_PATH`        | `/api/v1/users`                         | user app: backend sign-up endpoint                              |
-| `AUTH_TERMS_PATH`         | `/api/v1/terms`                         | user app: backend endpoint of the terms in effect               |
-| `AUTH_BACKEND_TIMEOUT_MS` | `10000`                                 | limit for one backend call, so a stopped backend fails fast     |
-| `AUTH_GOOGLE_CLIENT_ID`   | none (off)                              | user app: Google OAuth client ID, shows Google sign-in          |
-| `AUTH_GITHUB_CLIENT_ID`   | none (off)                              | user app: GitHub OAuth app client ID, shows GitHub sign-in      |
-| `AUTH_PUBLIC_ORIGIN`      | the request's origin                    | user app: origin registered with the OAuth providers            |
-| `WEB_PUSH_PUBLIC_KEY`     | none (off)                              | user app: the backend's VAPID public key, shows notifications   |
-| `PASSWORD_RESET_ENABLED`  | off                                     | user app: only `true` opens the password reset by mail          |
-| `FLAGS_FILE`              | the bundled `packages/flags/flags.json` | feature flag file (flagd schema), read again when it changes    |
-| `EDGE_CLIENT_SECRET`      | none (off)                              | the edge's secret, so its rate limits count per visitor         |
-| `CLIENT_IP_HEADER`        | `x-real-ip`                             | request header with the visitor's address, set by your proxy    |
+| Variable                  | Default                                 | What                                                                     |
+| ------------------------- | --------------------------------------- | ------------------------------------------------------------------------ |
+| `API_BASE_URL`            | required                                | public edge of the backend, for example `http://localhost:8080`          |
+| `AUTH_JWKS_URL`           | `${API_BASE_URL}/.well-known/jwks.json` | public keys for RS256 verification                                       |
+| `AUTH_ISSUER`             | required                                | expected `iss` claim, `blueprint-auth` on both backends                  |
+| `AUTH_AUDIENCE`           | required                                | expected `aud` claim, `blueprint` on both backends                       |
+| `AUTH_SIGNIN_PATH`        | `/api/v1/auth/signin`                   | backend sign-in endpoint                                                 |
+| `AUTH_REFRESH_PATH`       | `/api/v1/auth/refresh`                  | backend refresh endpoint                                                 |
+| `AUTH_SIGNOUT_PATH`       | `/api/v1/auth/signout`                  | backend endpoint that revokes a refresh token                            |
+| `AUTH_SIGNUP_PATH`        | `/api/v1/users`                         | user app: backend sign-up endpoint                                       |
+| `AUTH_TERMS_PATH`         | `/api/v1/terms`                         | user app: backend endpoint of the terms in effect                        |
+| `AUTH_BACKEND_TIMEOUT_MS` | `10000`                                 | limit for one backend call, so a stopped backend fails fast              |
+| `AUTH_GOOGLE_CLIENT_ID`   | none (off)                              | user app: Google OAuth client ID, shows Google sign-in                   |
+| `AUTH_GITHUB_CLIENT_ID`   | none (off)                              | user app: GitHub OAuth app client ID, shows GitHub sign-in               |
+| `AUTH_PUBLIC_ORIGIN`      | the request's origin                    | user app: origin registered with the OAuth providers                     |
+| `WEB_PUSH_PUBLIC_KEY`     | none (off)                              | user app: the backend's VAPID public key, shows notifications            |
+| `PASSWORD_RESET_ENABLED`  | off                                     | user app: only `true` opens the password reset by mail                   |
+| `FLAGS_FILE`              | the bundled `packages/flags/flags.json` | feature flag file (flagd schema), read again when it changes             |
+| `MEMBER_TOTP_SETUP_URL`   | none (text only)                        | admin app: member page that sets up TOTP, linked for an admin without it |
+| `EDGE_CLIENT_SECRET`      | none (off)                              | the edge's secret, so its rate limits count per visitor                  |
+| `CLIENT_IP_HEADER`        | `x-real-ip`                             | request header with the visitor's address, set by your proxy             |
 
 All of them are read on the server only; none reaches the browser, except
 `WEB_PUSH_PUBLIC_KEY`, which is public by design (RFC 8292) and handed to the

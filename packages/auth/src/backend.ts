@@ -278,3 +278,29 @@ export const signOut = async (
     throw failure(`POST ${config.signOutPath}`, response);
   }
 };
+
+/**
+ * Whether the account of `accessToken` holds the admin role but its tokens leave it out until
+ * two-step sign-in (TOTP) is on. False when the backend does not say so or cannot answer.
+ */
+export const adminTotpRequired = async (
+  config: AuthConfig,
+  accessToken: string,
+): Promise<boolean> => {
+  const response = await fetch(`${config.apiBaseUrl}/api/v1/auth/identities`, {
+    headers: {
+      accept: 'application/json',
+      authorization: `Bearer ${accessToken}`,
+    },
+    redirect: 'manual',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(config.timeoutMs),
+  });
+  if (!response.ok) {
+    return false;
+  }
+  const body = (await response.json().catch(() => null)) as {
+    adminTotpRequired?: unknown;
+  } | null;
+  return body?.adminTotpRequired === true;
+};

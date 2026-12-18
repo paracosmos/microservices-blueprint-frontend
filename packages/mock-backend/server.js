@@ -615,7 +615,36 @@ const server = createServer(async (request, response) => {
       password: true,
       emailVerified: user.emailVerified === true,
       providers: [],
+      adminTotpRequired: false,
     });
+  }
+
+  // Every mock account has a password, so there is no local sign-in to add.
+  if (
+    route === 'POST /api/v1/auth/identities/local/code' ||
+    route === 'POST /api/v1/auth/identities/local'
+  ) {
+    if (!(await memberId(request))) return unauthorized(response);
+    return send(response, 409, { title: 'Conflict', status: 409 });
+  }
+
+  // Checks the password and leaves it as it is, for the tests after it.
+  if (route === 'POST /api/v1/auth/password') {
+    const sub = await memberId(request);
+    if (!sub) return unauthorized(response);
+    const body = await readJson(request);
+    const user = [...users.values()].find((u) => u.id === sub);
+    if (body?.currentPassword !== (user.secret ?? knownSecret)) {
+      return send(response, 403, {
+        type: 'urn:blueprint:problem:wrong-password',
+        status: 403,
+      });
+    }
+    const length = body.newPassword?.length ?? 0;
+    if (length < PASSWORD_MIN || length > PASSWORD_MAX) {
+      return send(response, 400, { status: 400 });
+    }
+    return send(response, 204);
   }
 
   if (route === 'POST /api/v1/users/me/email-verification') {

@@ -13,6 +13,7 @@ import {
 } from '@blueprint/ui/components/card';
 
 import { ConfirmWithCode } from '@/components/confirm-with-code';
+import { LocalSignIn } from '@/components/local-sign-in';
 import { UnverifiedEmail } from '@/components/unverified-email';
 import {
   fetchSignInMethods,
@@ -97,6 +98,15 @@ export function ConnectedAccounts({
         ) : null}
         {methods.data?.password && methods.data.emailVerified === false ? (
           <UnverifiedEmail />
+        ) : null}
+        {methods.data?.password ? (
+          <span className="text-sm">
+            이메일·비밀번호
+            <span className="text-muted-foreground"> · 연결됨</span>
+          </span>
+        ) : null}
+        {methods.data && !methods.data.password ? (
+          <LocalSignIn needsCode={totpEnabled} />
         ) : null}
         {methods.data
           ? providers.map(({ id, label, linkPath }) => {

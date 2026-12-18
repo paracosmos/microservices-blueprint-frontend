@@ -9,6 +9,7 @@ import { redirect } from 'next/navigation';
 import { AccountCard } from '@blueprint/app/account-card';
 import { SignOutButton } from '@blueprint/app/sign-out-button';
 import { ConnectedAccounts } from '@/components/connected-accounts';
+import { PasswordChange } from '@/components/password-change';
 import { PushNotifications } from '@/components/push-notifications';
 import { SiteHeader } from '@/components/site-header';
 import { TwoStep } from '@/components/two-step';
@@ -47,6 +48,7 @@ export default async function MePage({
             linked={first(query.linked)}
             linkError={first(query.link_error)}
           />
+          <PasswordChange />
           <TwoStep />
           {vapidPublicKey ? (
             <PushNotifications vapidPublicKey={vapidPublicKey} />

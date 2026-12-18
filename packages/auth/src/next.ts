@@ -13,6 +13,7 @@ import { redirect } from 'next/navigation';
 import { NextResponse, type NextRequest } from 'next/server';
 
 import {
+  adminTotpRequired,
   BackendError,
   confirmPasswordReset,
   isStillRunning,
@@ -101,6 +102,22 @@ export async function getSession(): Promise<SessionClaims | null> {
   const config = loadAuthConfig();
   const token = store.get(accessCookieName(config))?.value;
   return token ? verifyAccessToken(token, config) : null;
+}
+
+/** Whether the signed-in account is an admin whose role waits for two-step sign-in (TOTP). */
+export async function needsAdminTotp(): Promise<boolean> {
+  const store = await cookies();
+  const config = loadAuthConfig();
+  const token = store.get(accessCookieName(config))?.value;
+  if (!token) {
+    return false;
+  }
+  try {
+    return await adminTotpRequired(config, token);
+  } catch (error) {
+    console.error('reading the sign-in methods failed', error);
+    return false;
+  }
 }
 
 export interface SessionRequirement {
