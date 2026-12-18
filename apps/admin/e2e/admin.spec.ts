@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { enterAdminCode } from './one-time-code';
+
 const password = process.env.E2E_PASSWORD ?? 'correct-horse-battery';
 const adminEmail = process.env.E2E_ADMIN_EMAIL ?? 'admin@example.com';
 const memberEmail = process.env.E2E_EMAIL ?? 'kim@example.com';
@@ -11,6 +13,9 @@ async function signIn(page: Page, email: string) {
   await page.getByLabel('이메일').fill(email);
   await page.getByLabel('비밀번호').fill(password);
   await page.getByRole('button', { name: '로그인' }).click();
+  if (email === adminEmail) {
+    await enterAdminCode(page);
+  }
 }
 
 test('an admin reaches the dashboard', async ({ page }) => {

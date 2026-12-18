@@ -60,6 +60,8 @@ To run the end-to-end tests against a real backend instead, set
 `E2E_API_BASE_URL` plus `E2E_EMAIL` and `E2E_PASSWORD` of an existing account
 (and `E2E_ADMIN_EMAIL` for an admin account, and `E2E_SUSPEND_EMAIL` for a
 member the admin tests may suspend and release; all share the password).
+When the backend asks admins for TOTP, also set `E2E_ADMIN_TOTP_SECRET` to the
+admin's base32 secret; admin sign-ins then run in one worker.
 
 ## Configuration
 

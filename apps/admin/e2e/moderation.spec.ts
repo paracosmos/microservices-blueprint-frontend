@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { enterAdminCode } from './one-time-code';
+
 const password = process.env.E2E_PASSWORD ?? 'correct-horse-battery';
 const adminEmail = process.env.E2E_ADMIN_EMAIL ?? 'admin@example.com';
 const suspendEmail = process.env.E2E_SUSPEND_EMAIL ?? 'suspend@example.com';
@@ -20,6 +22,7 @@ const signIn = async (page: Page, email: string) => {
 
 const signInAsAdmin = async (page: Page) => {
   await signIn(page, adminEmail);
+  await enterAdminCode(page);
   await expect(page.getByRole('heading', { name: '대시보드' })).toBeVisible();
 };
 
