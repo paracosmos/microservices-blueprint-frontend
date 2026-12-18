@@ -13,6 +13,7 @@ import {
   authorLabel,
   boardKeys,
   fetchPosts,
+  formatCount,
   formatDate,
   PAGE_SIZE,
   postHref,
@@ -188,7 +189,7 @@ const PostRows = ({
           )}
           <span className="text-xs text-muted-foreground">
             {authorLabel(post.authorId, post.authorNickname)} ·{' '}
-            {formatDate(post.createdAt)}
+            {formatDate(post.createdAt)} · 좋아요 {formatCount(post.likeCount)}
           </span>
         </li>
       ))}

@@ -6,11 +6,13 @@ import {
   createPost,
   deletePost,
   fetchComments,
+  fetchLiked,
   fetchPost,
   fetchPosts,
   formatDate,
   postHref,
   searchPosts,
+  setLiked,
   uploadImage,
 } from './board-api';
 
@@ -124,6 +126,7 @@ describe('board api', () => {
       title: 't',
       content: 'c',
       createdAt: 1,
+      likeCount: 0,
     };
     const fetchMock = vi.fn().mockResolvedValue(json(created, 201));
     vi.stubGlobal('fetch', fetchMock);
@@ -240,5 +243,50 @@ describe('uploadImage', () => {
     );
 
     await expect(uploadImage(png())).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+describe('likes', () => {
+  it('reads whether the member liked the post', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(json({ postIds: ['p 1'] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    expect(await fetchLiked('p 1')).toBe(true);
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/me/likes?postIds=p+1',
+      undefined,
+    );
+  });
+
+  it('is false when the post is not among the liked ones', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ postIds: [] })));
+
+    expect(await fetchLiked('p1')).toBe(false);
+  });
+
+  it('puts and deletes the like of the post', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(() =>
+        Promise.resolve(new Response(null, { status: 204 })),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await setLiked('p1', true);
+    await setLiked('p1', false);
+
+    expect(fetchMock.mock.calls).toEqual([
+      ['/api/backend/api/v1/posts/p1/like', { method: 'PUT' }],
+      ['/api/backend/api/v1/posts/p1/like', { method: 'DELETE' }],
+    ]);
+  });
+
+  it('throws the status of a busy post', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(null, { status: 503 })),
+    );
+
+    await expect(setLiked('p1', true)).rejects.toMatchObject({ status: 503 });
   });
 });

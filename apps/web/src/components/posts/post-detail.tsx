@@ -1,14 +1,20 @@
 'use client';
 
 import { createSubmissionKey } from '@blueprint/auth/client';
-import { newCommentSchema, type NewComment } from '@blueprint/schema';
+import {
+  newCommentSchema,
+  type NewComment,
+  type Post,
+} from '@blueprint/schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
+  type UseQueryResult,
 } from '@tanstack/react-query';
+import { HeartIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type RefObject } from 'react';
@@ -39,7 +45,12 @@ import {
   AlertDialogTrigger,
 } from '@blueprint/ui/components/alert-dialog';
 
-import { isNotFound } from '@blueprint/app/api-error';
+import {
+  isNotFound,
+  isRateLimited,
+  isUnavailable,
+  retryList,
+} from '@blueprint/app/api-error';
 import {
   addComment,
   authorLabel,
@@ -47,9 +58,12 @@ import {
   deleteComment,
   deletePost,
   fetchComments,
+  fetchLiked,
   fetchPost,
+  formatCount,
   formatDate,
   PAGE_SIZE,
+  setLiked,
 } from '@blueprint/app/board-api';
 
 interface PostDetailProps {
@@ -75,6 +89,12 @@ export const PostDetail = ({
   const post = useQuery({
     queryKey: boardKeys.post(id),
     queryFn: () => fetchPost(id, viewerId !== null),
+  });
+  const liked = useQuery({
+    queryKey: boardKeys.liked(id),
+    queryFn: () => fetchLiked(id),
+    enabled: viewerId !== null,
+    retry: retryList,
   });
   const remove = useMutation({
     mutationFn: () => deletePost(id),
@@ -111,6 +131,13 @@ export const PostDetail = ({
         </p>
       </header>
       <PostContent markdown={post.data.content} />
+      <LikeButton
+        id={id}
+        count={post.data.likeCount}
+        viewerId={viewerId}
+        signInHref={signInHref}
+        liked={liked}
+      />
       {viewerId === post.data.authorId ? (
         <div className="flex flex-col gap-2">
           <AlertDialog open={isConfirming} onOpenChange={setIsConfirming}>
@@ -150,6 +177,114 @@ export const PostDetail = ({
       <Separator />
       <Comments id={id} viewerId={viewerId} signInHref={signInHref} />
     </article>
+  );
+};
+
+interface LikeButtonProps extends Pick<
+  PostDetailProps,
+  'id' | 'viewerId' | 'signInHref'
+> {
+  count: number;
+  /** Whether the member liked the post; started next to the post read. */
+  liked: UseQueryResult<boolean>;
+}
+
+const likeFailure = (error: Error) => {
+  if (isRateLimited(error)) {
+    return '요청이 많습니다. 잠시 뒤 다시 시도해 주세요.';
+  }
+  if (isUnavailable(error)) {
+    return '지금은 좋아요를 반영할 수 없습니다. 잠시 뒤 다시 시도해 주세요.';
+  }
+  return '좋아요를 반영하지 못했습니다.';
+};
+
+/** The like count; a member toggles their like at once and gets it back if the call fails. */
+const LikeButton = ({
+  id,
+  count,
+  viewerId,
+  signInHref,
+  liked,
+}: LikeButtonProps) => {
+  const queryClient = useQueryClient();
+  const toggle = useMutation({
+    mutationFn: (next: boolean) => setLiked(id, next),
+    onMutate: async (next) => {
+      await queryClient.cancelQueries({ queryKey: boardKeys.liked(id) });
+      await queryClient.cancelQueries({
+        queryKey: boardKeys.post(id),
+        exact: true,
+      });
+      const before = queryClient.getQueryData<Post>(boardKeys.post(id));
+      queryClient.setQueryData(boardKeys.liked(id), next);
+      queryClient.setQueryData<Post>(
+        boardKeys.post(id),
+        (current) =>
+          current && {
+            ...current,
+            likeCount: Math.max(0, current.likeCount + (next ? 1 : -1)),
+          },
+      );
+      return { before };
+    },
+    onError: (_error, next, context) => {
+      queryClient.setQueryData(boardKeys.liked(id), !next);
+      queryClient.setQueryData(boardKeys.post(id), context?.before);
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: boardKeys.lists() }),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: boardKeys.post(id),
+          exact: true,
+        }),
+        queryClient.invalidateQueries({ queryKey: boardKeys.liked(id) }),
+      ]),
+  });
+  const label = `좋아요 ${formatCount(count)}`;
+
+  if (viewerId === null) {
+    return (
+      <Link
+        href={signInHref}
+        className={buttonVariants({ variant: 'outline', className: 'w-fit' })}
+        aria-label={`${label}, 로그인하고 좋아요 누르기`}
+      >
+        <HeartIcon data-icon="inline-start" aria-hidden />
+        {label}
+      </Link>
+    );
+  }
+  const isLiked = liked.data === true;
+  return (
+    <div className="flex flex-col gap-2">
+      <Button
+        variant={isLiked ? 'default' : 'outline'}
+        className="w-fit"
+        aria-pressed={isLiked}
+        disabled={liked.isPending}
+        aria-disabled={toggle.isPending}
+        onClick={() => {
+          if (!toggle.isPending) {
+            toggle.mutate(!isLiked);
+          }
+        }}
+      >
+        <HeartIcon
+          data-icon="inline-start"
+          aria-hidden
+          className={isLiked ? 'fill-current' : ''}
+        />
+        {label}
+      </Button>
+      {toggle.isError ? (
+        <p role="alert" className="text-sm text-destructive">
+          {likeFailure(toggle.error)}
+        </p>
+      ) : null}
+    </div>
   );
 };
 

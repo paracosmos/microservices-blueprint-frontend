@@ -5,6 +5,7 @@ import {
   storedFileSchema,
   commentPageSchema,
   commentSchema,
+  likedPostsSchema,
   postPageSchema,
   postSchema,
   type NewComment,
@@ -19,6 +20,7 @@ import type { ListQuery } from './list-query';
 
 const BASE = '/api/backend/api/v1/posts';
 const FILES = '/api/backend/api/v1/files';
+const LIKES = '/api/backend/api/v1/me/likes';
 
 export const PAGE_SIZE = 20;
 
@@ -29,6 +31,7 @@ export const boardKeys = {
   list: (query: ListQuery) => [...boardKeys.lists(), query],
   post: (id: string) => [...boardKeys.all, 'detail', id],
   comments: (id: string) => [...boardKeys.post(id), 'comments'],
+  liked: (id: string) => [...boardKeys.post(id), 'liked'],
 };
 const AUTHOR_LABEL_LENGTH = 8;
 
@@ -131,6 +134,26 @@ export const deleteComment = async (
   );
 };
 
+/** Whether the member liked the post. */
+export const fetchLiked = async (id: string): Promise<boolean> => {
+  const liked = await call(
+    'GET /api/v1/me/likes',
+    `${LIKES}?${new URLSearchParams({ postIds: id })}`,
+    likedPostsSchema,
+  );
+  return liked.postIds.includes(id);
+};
+
+/** Adds or takes back the member's like; repeating either changes nothing. */
+export const setLiked = async (id: string, liked: boolean): Promise<void> => {
+  const method = liked ? 'PUT' : 'DELETE';
+  await request(
+    `${method} /api/v1/posts/{id}/like`,
+    `${BASE}/${encodeURIComponent(id)}/like`,
+    { method },
+  );
+};
+
 /** Page of one post under the screen's base path. */
 export const postHref = (basePath: string, id: string) =>
   `${basePath}/${encodeURIComponent(id)}`;
@@ -144,6 +167,11 @@ const dateFormat = new Intl.DateTimeFormat('ko-KR', {
   timeStyle: 'short',
   timeZone: 'UTC',
 });
+
+const countFormat = new Intl.NumberFormat('ko-KR');
+
+/** A count with digit grouping, as 1,200. */
+export const formatCount = (n: number) => countFormat.format(n);
 
 /** Dates show in UTC so the server and browser render the same text. */
 export const formatDate = (ms: number) => `${dateFormat.format(ms)} UTC`;

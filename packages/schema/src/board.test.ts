@@ -43,5 +43,25 @@ describe('postPageSchema', () => {
       totalElements: 1,
     });
     expect(page.items[0]?.title).toBe('t');
+    expect(page.items[0]?.likeCount).toBe(0);
+  });
+
+  it('reads the like count when the backend sends it', () => {
+    const page = postPageSchema.parse({
+      items: [
+        {
+          id: 'p1',
+          authorId: 'u1',
+          title: 't',
+          content: 'c',
+          createdAt: 1,
+          likeCount: 3,
+        },
+      ],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+    });
+    expect(page.items[0]?.likeCount).toBe(3);
   });
 });
