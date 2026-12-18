@@ -5,6 +5,8 @@ import {
   authorLabel,
   createPost,
   deletePost,
+  fetchComments,
+  fetchPost,
   fetchPosts,
   formatDate,
   postHref,
@@ -40,13 +42,48 @@ describe('board api', () => {
       );
     vi.stubGlobal('fetch', fetchMock);
 
-    const page = await fetchPosts({ ...query, page: 1 });
+    const page = await fetchPosts({ ...query, page: 1 }, false);
 
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/backend/api/v1/posts?page=1&size=20&sort=createdAt%2Cdesc',
       undefined,
     );
     expect(page.page).toBe(1);
+  });
+
+  it('marks the reads of a member so the CDN keeps them apart', async () => {
+    const fetchMock = vi.fn<
+      (url: string, init?: RequestInit) => Promise<Response>
+    >((url) =>
+      Promise.resolve(
+        json(
+          url.endsWith('/p1')
+            ? {
+                id: 'p1',
+                authorId: 'u1',
+                title: 't',
+                content: 'c',
+                createdAt: 1,
+              }
+            : { items: [], page: 0, size: 20, totalElements: 0 },
+        ),
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const reads = (signedIn: boolean) => [
+      fetchPosts(query, signedIn),
+      fetchPost('p1', signedIn),
+      fetchComments('p1', 0, signedIn),
+    ];
+
+    await Promise.all(reads(true));
+    await Promise.all(reads(false));
+
+    const inits = fetchMock.mock.calls.map(([, init]) => init);
+    expect(inits.slice(0, 3)).toEqual(
+      Array(3).fill({ headers: { 'x-blueprint-viewer': 'member' } }),
+    );
+    expect(inits.slice(3)).toEqual(Array(3).fill(undefined));
   });
 
   it('searches posts by text and dates, without the sort', async () => {

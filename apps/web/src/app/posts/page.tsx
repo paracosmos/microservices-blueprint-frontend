@@ -34,7 +34,11 @@ export default async function PostsPage() {
           </Link>
         </div>
         <Suspense fallback={<Skeleton className="h-24 w-full" />}>
-          <PostList basePath={POSTS_PATH} searchable={searchable} />
+          <PostList
+            basePath={POSTS_PATH}
+            searchable={searchable}
+            signedIn={session !== null}
+          />
         </Suspense>
       </main>
     </>

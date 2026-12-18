@@ -48,16 +48,23 @@ interface PostListProps {
   basePath?: string;
   /** Whether the backend has its search engine on. */
   searchable?: boolean;
+  /** Whether the reader has a session, as the server page saw it. */
+  signedIn: boolean;
 }
 
 /** Posts one page at a time; the address holds the search, dates, sort and page. */
-export const PostList = ({ basePath, searchable = false }: PostListProps) => {
+export const PostList = ({
+  basePath,
+  searchable = false,
+  signedIn,
+}: PostListProps) => {
   const rules = rulesOf(searchable);
   const searchBox = useRef<HTMLInputElement>(null);
   const list = usePagedList({
     rules,
     keyOf: boardKeys.list,
-    fetchPage: (query) => (query.q ? searchPosts(query) : fetchPosts(query)),
+    fetchPage: (query) =>
+      query.q ? searchPosts(query) : fetchPosts(query, signedIn),
   });
   const { query, setFilter } = list;
 

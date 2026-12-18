@@ -6,6 +6,7 @@ import type {
 } from '@blueprint/schema';
 
 import { idempotencyHeader } from './idempotency';
+export { VIEWER_HEADER, viewerInit } from './viewer';
 
 export {
   createSubmissionKey,
