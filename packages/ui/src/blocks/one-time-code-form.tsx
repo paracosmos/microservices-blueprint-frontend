@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 
 import {
   cleanCodeInput,
@@ -58,7 +58,7 @@ function OneTimeCodeForm({
       <CardContent>
         <form
           noValidate
-          onSubmit={lock.guard((event: FormEvent<HTMLFormElement>) => {
+          onSubmit={lock.guard((event: SubmitEvent<HTMLFormElement>) => {
             event.preventDefault();
             return complete ? onSubmit(code.trim()) : undefined;
           })}

@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toDataURL } from 'qrcode';
-import { useState, type FormEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 
 import { Button } from '@blueprint/ui/components/button';
 import { Input } from '@blueprint/ui/components/input';
@@ -129,10 +129,12 @@ export function TwoStep() {
         <form
           noValidate
           className="flex flex-col gap-3"
-          onSubmit={activateLock.guard((event: FormEvent<HTMLFormElement>) => {
-            event.preventDefault();
-            return activate.mutateAsync(code);
-          })}
+          onSubmit={activateLock.guard(
+            (event: SubmitEvent<HTMLFormElement>) => {
+              event.preventDefault();
+              return activate.mutateAsync(code);
+            },
+          )}
         >
           <p className="text-sm">
             인증 앱으로 QR 코드를 스캔한 뒤 앱에 표시된 6자리 코드를 입력해

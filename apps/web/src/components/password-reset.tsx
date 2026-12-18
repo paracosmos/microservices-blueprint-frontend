@@ -320,9 +320,9 @@ export function PasswordReset({
       request.reset();
       setResent(false);
       setStep('password');
-    } else {
-      return request.mutateAsync(values);
+      return;
     }
+    return request.mutateAsync(values);
   };
   const failed = request.error ?? confirm.error;
   const error = failed ? passwordResetErrorMessage(failed) : null;

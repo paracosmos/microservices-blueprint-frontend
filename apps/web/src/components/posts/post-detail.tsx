@@ -269,6 +269,7 @@ const LikeButton = ({
         className="w-fit"
         aria-pressed={isLiked}
         disabled={liked.isPending}
+        // Locked without a spinner: the count already shows the change.
         aria-disabled={lock.pending}
         onClick={lock.guard(() => toggle.mutateAsync(!isLiked))}
       >

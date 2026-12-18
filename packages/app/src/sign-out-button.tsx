@@ -27,15 +27,18 @@ export function SignOutButton() {
   }
 
   return (
-    <>
+    <span className="relative inline-flex">
       <Button variant="outline" loading={state === 'leaving'} onClick={signOut}>
         로그아웃
       </Button>
       {state === 'failed' ? (
-        <p role="alert" className="text-sm text-destructive">
+        <p
+          role="alert"
+          className="absolute top-full right-0 z-10 mt-1 w-max max-w-64 rounded-md border bg-popover px-2 py-1 text-sm text-destructive shadow-sm"
+        >
           로그아웃하지 못했습니다. 다시 시도해 주세요.
         </p>
       ) : null}
-    </>
+    </span>
   );
 }
