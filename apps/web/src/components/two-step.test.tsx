@@ -9,6 +9,8 @@ import {
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { SECTION, SettingsAccordion } from './settings-section';
+
 import { TwoStep } from './two-step';
 
 vi.mock('qrcode', () => ({
@@ -19,7 +21,9 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider
     client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
   >
-    {children}
+    <SettingsAccordion initial={Object.values(SECTION)}>
+      {children}
+    </SettingsAccordion>
   </QueryClientProvider>
 );
 
@@ -44,7 +48,7 @@ describe('TwoStep', () => {
     vi.stubGlobal('fetch', fetch);
     const { container } = render(<TwoStep />, { wrapper });
     await waitFor(() => expect(fetch).toHaveBeenCalled());
-    expect(container).toBeEmptyDOMElement();
+    expect(container.querySelector('[data-slot="accordion-item"]')).toBeNull();
   });
 
   it('sets up with a QR code, turns on with the first code and shows the recovery codes once', async () => {

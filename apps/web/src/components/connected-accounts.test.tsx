@@ -9,6 +9,8 @@ import {
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { SECTION, SettingsAccordion } from './settings-section';
+
 import { ConnectedAccounts } from './connected-accounts';
 
 const providers = [
@@ -20,7 +22,9 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider
     client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
   >
-    {children}
+    <SettingsAccordion initial={Object.values(SECTION)}>
+      {children}
+    </SettingsAccordion>
   </QueryClientProvider>
 );
 

@@ -262,6 +262,7 @@ test('a new member verifies the email after signing in from the link', async ({
 
   await page.getByRole('link', { name: '내 계정으로 가기' }).click();
   await expect(page).toHaveURL(/\/me$/);
+  await page.getByRole('button', { name: '로그인 수단' }).click();
   await expect(page.getByText(/로그인할 수 있습니다/)).toBeVisible();
   await expect(page.getByText('이메일 미인증')).toBeHidden();
 });

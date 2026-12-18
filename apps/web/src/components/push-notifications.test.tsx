@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { SECTION, SettingsAccordion } from './settings-section';
+
 import * as push from '@/lib/push';
 
 import { PushNotifications } from './push-notifications';
@@ -16,7 +18,9 @@ function renderWith(status: push.PushStatus) {
   vi.mocked(push.pushStatus).mockResolvedValue(status);
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <PushNotifications vapidPublicKey="k" />
+      <SettingsAccordion initial={Object.values(SECTION)}>
+        <PushNotifications vapidPublicKey="k" />
+      </SettingsAccordion>
     </QueryClientProvider>,
   );
 }

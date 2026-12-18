@@ -4,17 +4,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { Button, buttonVariants } from '@blueprint/ui/components/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@blueprint/ui/components/card';
 
 import { ConfirmWithCode } from '@/components/confirm-with-code';
 import { LocalSignIn } from '@/components/local-sign-in';
 import { UnverifiedEmail } from '@/components/unverified-email';
+import { SECTION, SettingsSection } from '@/components/settings-section';
 import {
   fetchSignInMethods,
   IdentityError,
@@ -106,103 +100,103 @@ export function ConnectedAccounts({
   });
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>로그인 수단</CardTitle>
-        <CardDescription>
-          {methods.data?.password
-            ? '비밀번호와 연결된 계정으로 로그인할 수 있습니다.'
-            : '아래 연결된 계정으로 로그인합니다.'}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        {methods.isError ? (
-          <p className="text-sm text-destructive">
-            로그인 수단을 불러오지 못했습니다.
-          </p>
-        ) : null}
-        {methods.data?.password && methods.data.emailVerified === false ? (
-          <UnverifiedEmail />
-        ) : null}
-        {methods.data?.password ? (
-          <span className="text-sm">
-            이메일·비밀번호
-            <span className="text-muted-foreground"> · 연결됨</span>
-          </span>
-        ) : null}
-        {methods.data && !methods.data.password ? (
-          <LocalSignIn
-            needsCode={totpEnabled}
-            onLinked={() => setLocalLinked(true)}
-          />
-        ) : null}
-        {methods.data
-          ? providers.map(({ id, label, linkPath }) => {
-              const connected = methods.data.providers.includes(id);
-              return (
-                <div
-                  key={id}
-                  className="flex items-center justify-between gap-3"
-                >
-                  <span className="text-sm">
-                    {label}
-                    <span className="text-muted-foreground">
-                      {connected ? ' · 연결됨' : ' · 연결 안 됨'}
-                    </span>
-                  </span>
-                  {connected ? (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={unlink.isPending}
-                      onClick={() => {
-                        unlink.reset();
-                        setConfirming({ id, label, linkPath });
-                      }}
-                    >
-                      연결 해제
-                    </Button>
-                  ) : (
-                    <a
-                      href={linkPath}
-                      className={buttonVariants({
-                        variant: 'outline',
-                        size: 'sm',
-                      })}
-                    >
-                      연결
-                    </a>
-                  )}
-                </div>
-              );
-            })
-          : null}
-        {notice ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            {notice}
-          </p>
-        ) : null}
-        <ConfirmWithCode
-          open={confirming !== null && !lastWay}
-          onOpenChange={(open) => {
-            if (!open) {
-              setConfirming(null);
-            }
-          }}
-          title={`${confirming?.label ?? ''} 연결을 해제할까요?`}
-          description="이 계정으로는 더 이상 로그인할 수 없습니다."
-          confirmLabel="연결 해제"
+    <SettingsSection
+      value={SECTION.signIn}
+      title="로그인 수단"
+      attention={
+        methods.isError ||
+        (methods.data?.password === true &&
+          methods.data.emailVerified === false)
+      }
+      description={
+        methods.data?.password
+          ? '비밀번호와 연결된 계정으로 로그인할 수 있습니다.'
+          : '아래 연결된 계정으로 로그인합니다.'
+      }
+    >
+      {methods.isError ? (
+        <p className="text-sm text-destructive">
+          로그인 수단을 불러오지 못했습니다.
+        </p>
+      ) : null}
+      {methods.data?.password && methods.data.emailVerified === false ? (
+        <UnverifiedEmail />
+      ) : null}
+      {methods.data?.password ? (
+        <span className="text-sm">
+          이메일·비밀번호
+          <span className="text-muted-foreground"> · 연결됨</span>
+        </span>
+      ) : null}
+      {methods.data && !methods.data.password ? (
+        <LocalSignIn
           needsCode={totpEnabled}
-          offerSetup={methods.data?.totpAvailable === true}
-          pending={unlink.isPending}
-          error={
-            unlink.isError && !lastWay ? codeErrorMessage(unlink.error) : null
-          }
-          onConfirm={(code) =>
-            confirming && unlink.mutate({ provider: confirming.id, code })
-          }
+          onLinked={() => setLocalLinked(true)}
         />
-      </CardContent>
-    </Card>
+      ) : null}
+      {methods.data
+        ? providers.map(({ id, label, linkPath }) => {
+            const connected = methods.data.providers.includes(id);
+            return (
+              <div key={id} className="flex items-center justify-between gap-3">
+                <span className="text-sm">
+                  {label}
+                  <span className="text-muted-foreground">
+                    {connected ? ' · 연결됨' : ' · 연결 안 됨'}
+                  </span>
+                </span>
+                {connected ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={unlink.isPending}
+                    onClick={() => {
+                      unlink.reset();
+                      setConfirming({ id, label, linkPath });
+                    }}
+                  >
+                    연결 해제
+                  </Button>
+                ) : (
+                  <a
+                    href={linkPath}
+                    className={buttonVariants({
+                      variant: 'outline',
+                      size: 'sm',
+                    })}
+                  >
+                    연결
+                  </a>
+                )}
+              </div>
+            );
+          })
+        : null}
+      {notice ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          {notice}
+        </p>
+      ) : null}
+      <ConfirmWithCode
+        open={confirming !== null && !lastWay}
+        onOpenChange={(open) => {
+          if (!open) {
+            setConfirming(null);
+          }
+        }}
+        title={`${confirming?.label ?? ''} 연결을 해제할까요?`}
+        description="이 계정으로는 더 이상 로그인할 수 없습니다."
+        confirmLabel="연결 해제"
+        needsCode={totpEnabled}
+        offerSetup={methods.data?.totpAvailable === true}
+        pending={unlink.isPending}
+        error={
+          unlink.isError && !lastWay ? codeErrorMessage(unlink.error) : null
+        }
+        onConfirm={(code) =>
+          confirming && unlink.mutate({ provider: confirming.id, code })
+        }
+      />
+    </SettingsSection>
   );
 }
