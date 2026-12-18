@@ -28,10 +28,16 @@ export const postSchema = z.object({
   title: z.string(),
   content: z.string(),
   createdAt: z.number(),
+  /** Absent from older backends. */
+  likeCount: z.number().int().nonnegative().default(0),
 });
 export type Post = z.infer<typeof postSchema>;
 export const postPageSchema = pageSchema(postSchema);
 export type PostPage = z.infer<typeof postPageSchema>;
+
+/** Answer of GET /api/v1/me/likes: the asked posts the member liked. */
+export const likedPostsSchema = z.object({ postIds: z.array(z.string()) });
+export type LikedPosts = z.infer<typeof likedPostsSchema>;
 
 export const commentSchema = z.object({
   id: z.string(),

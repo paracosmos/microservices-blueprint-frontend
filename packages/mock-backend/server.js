@@ -231,7 +231,12 @@ const QUERY_MAX = 100;
 const PAGE_MAX = 1_000;
 const SIZE_MAX = 100;
 const DAY_MS = 86_400_000;
-const POST_PATH = /^\/api\/v1\/posts(?:\/([^/]+)(\/comments(?:\/([^/]+))?)?)?$/;
+const POST_PATH =
+  /^\/api\/v1\/posts(?:\/([^/]+)(\/comments(?:\/([^/]+))?|\/like)?)?$/;
+const LIKED_PATH = '/api/v1/me/likes';
+const LIKED_QUERY_MAX = 50;
+// Members who liked each post, by post id.
+const likes = new Map();
 
 const paged = (all, url) => {
   const page = Number(url.searchParams.get('page') ?? 0);
@@ -265,6 +270,7 @@ const createPost = async ({ request, response, sub }) => {
     title,
     content,
     createdAt: Date.now(),
+    likeCount: 0,
   };
   posts.unshift(created);
   return send(response, 201, created);
@@ -292,6 +298,35 @@ const deleteComment = ({ response, sub, id, commentId }) => {
   if (comment.authorId !== sub) return send(response, 403, { status: 403 });
   comment.deletedAt = Date.now();
   return send(response, 204);
+};
+
+/** Idempotent like or unlike; the count is the number of members who like it. */
+const setLike = (response, sub, id, post, liked) => {
+  const members = likes.get(id) ?? new Set();
+  if (liked) members.add(sub);
+  else members.delete(sub);
+  likes.set(id, members);
+  post.likeCount = members.size;
+  return send(response, 204);
+};
+
+/** Which of the asked posts the member liked, in the order asked. */
+const likedPosts = async (request, response, url) => {
+  if (request.method !== 'GET') return send(response, 405, { status: 405 });
+  const sub = await memberId(request);
+  if (!sub) return unauthorized(response);
+  const asked = [
+    ...new Set((url.searchParams.get('postIds') ?? '').split(',')),
+  ].filter(Boolean);
+  if (asked.length === 0 || asked.length > LIKED_QUERY_MAX) {
+    return send(response, 400, { title: 'Bad Request', status: 400 });
+  }
+  const postIds = asked.filter(
+    (id) =>
+      likes.get(id)?.has(sub) &&
+      posts.some((post) => post.id === id && isShown(post)),
+  );
+  return send(response, 200, { postIds });
 };
 
 const deletePost = ({ response, sub, post }) => {
@@ -393,9 +428,14 @@ const boardHandlers = {
     send(response, 200, paged((comments.get(id) ?? []).filter(isShown), url)),
   'POST comments': addComment,
   'DELETE comment': deleteComment,
+  'PUT like': ({ response, sub, id, post }) =>
+    setLike(response, sub, id, post, true),
+  'DELETE like': ({ response, sub, id, post }) =>
+    setLike(response, sub, id, post, false),
 };
 
 const resourceOf = (id, commentPath, commentId) => {
+  if (commentPath === '/like') return 'like';
   if (commentId) return 'comment';
   if (!id) return 'list';
   if (id === 'search' && !commentPath) return 'search';
@@ -692,6 +732,7 @@ const server = createServer(async (request, response) => {
   const storagePath = STORAGE_PATH.exec(url.pathname);
   if (storagePath) return storage(request, response, storagePath[1]);
 
+  if (url.pathname === LIKED_PATH) return likedPosts(request, response, url);
   const postPath = POST_PATH.exec(url.pathname);
   if (postPath) return board(request, response, url, postPath);
 

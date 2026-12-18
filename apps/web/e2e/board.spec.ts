@@ -108,6 +108,39 @@ test('a member posts, comments and deletes', async ({ page }) => {
   await expect(page.getByRole('link', { name: title })).toHaveCount(0);
 });
 
+test('a member likes a post and takes the like back', async ({ page }) => {
+  const title = `E2E like ${Date.now()}`;
+
+  await page.goto('/signin?next=%2Fposts%2Fnew');
+  await page.getByLabel('이메일').fill(email);
+  await page.getByLabel('비밀번호').fill(password);
+  await page.getByRole('button', { name: '로그인' }).click();
+  await expect(page).toHaveURL(/\/posts\/new$/);
+  await page.getByLabel('제목', { exact: true }).fill(title);
+  const content = page.getByRole('textbox', { name: '내용' });
+  await content.click();
+  await content.pressSequentially('Liked once.');
+  await page.getByRole('button', { name: '등록' }).click();
+  await expect(page.getByRole('heading', { name: title })).toBeVisible();
+
+  const like = page.getByRole('button', { name: /^좋아요 \d/ });
+  await expect(like).toHaveText('좋아요 0');
+  await expect(like).toBeEnabled();
+  await like.click();
+  await expect(like).toHaveText('좋아요 1');
+  await expect(like).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(like).toHaveText('좋아요 1');
+  await expect(like).toHaveAttribute('aria-pressed', 'true');
+  await like.click();
+  await expect(like).toHaveText('좋아요 0');
+  await expect(like).toHaveAttribute('aria-pressed', 'false');
+
+  await page.getByRole('button', { name: '게시글 삭제' }).click();
+  await page.getByRole('button', { name: '삭제', exact: true }).click();
+  await expect(page).toHaveURL(/\/posts$/);
+});
+
 test('a search stays in the address and the back button restores it', async ({
   page,
 }) => {

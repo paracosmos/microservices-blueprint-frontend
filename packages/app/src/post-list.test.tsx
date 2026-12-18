@@ -112,6 +112,15 @@ describe('PostList', () => {
     expect(viewer()).toEqual([null, 'member']);
   });
 
+  it('shows the like count of each post', async () => {
+    stubFetch(() => page([{ ...post(1), likeCount: 1200 }, post(2)], 2));
+
+    renderList({ basePath: '/posts' });
+
+    expect(await screen.findByText(/좋아요 1,200/)).toBeVisible();
+    expect(screen.getByText(/좋아요 0/)).toBeVisible();
+  });
+
   it('links each post and pages forward in the address', async () => {
     stubFetch((url) => page([post(url.includes('page=1') ? 21 : 1)], 21));
 
