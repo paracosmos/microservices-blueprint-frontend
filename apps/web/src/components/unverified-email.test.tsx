@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { SECTION, SettingsAccordion } from './settings-section';
+
 import { ConnectedAccounts } from './connected-accounts';
 
 const MAIL = '/api/backend/api/v1/users/me/email-verification';
@@ -15,7 +17,9 @@ const open = (methods: object, mail?: Response) => {
   vi.stubGlobal('fetch', fetch);
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <ConnectedAccounts providers={[]} />
+      <SettingsAccordion initial={Object.values(SECTION)}>
+        <ConnectedAccounts providers={[]} />
+      </SettingsAccordion>
     </QueryClientProvider>,
   );
   return { state, fetch };

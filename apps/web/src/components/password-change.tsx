@@ -15,13 +15,6 @@ import { z } from 'zod';
 
 import { Button } from '@blueprint/ui/components/button';
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@blueprint/ui/components/card';
-import {
   Field,
   FieldDescription,
   FieldError,
@@ -30,6 +23,7 @@ import {
 } from '@blueprint/ui/components/field';
 import { Input } from '@blueprint/ui/components/input';
 
+import { SECTION, SettingsSection } from '@/components/settings-section';
 import {
   changePassword,
   fetchSignInMethods,
@@ -106,98 +100,96 @@ export function PasswordChange() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>비밀번호 변경</CardTitle>
-        <CardDescription>바꾸면 모든 기기에서 로그아웃됩니다.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form
-          method="post"
-          noValidate
-          aria-label="비밀번호 변경"
-          onSubmit={form.handleSubmit((values) => {
-            if (needsCode && !isOneTimeCode(values.mfaCode)) {
-              form.setError('mfaCode', { message: CODE_NEEDED_MESSAGE });
-              return;
-            }
-            change.mutate({
-              currentPassword: values.currentPassword,
-              newPassword: values.newPassword,
-              mfaCode: needsCode ? values.mfaCode.trim() : undefined,
-            });
-          })}
-        >
-          <FieldGroup>
-            <Field data-invalid={!!errors.currentPassword}>
-              <FieldLabel htmlFor="current-password">현재 비밀번호</FieldLabel>
+    <SettingsSection
+      value={SECTION.password}
+      title="비밀번호 변경"
+      description="바꾸면 모든 기기에서 로그아웃됩니다."
+    >
+      <form
+        method="post"
+        noValidate
+        aria-label="비밀번호 변경"
+        onSubmit={form.handleSubmit((values) => {
+          if (needsCode && !isOneTimeCode(values.mfaCode)) {
+            form.setError('mfaCode', { message: CODE_NEEDED_MESSAGE });
+            return;
+          }
+          change.mutate({
+            currentPassword: values.currentPassword,
+            newPassword: values.newPassword,
+            mfaCode: needsCode ? values.mfaCode.trim() : undefined,
+          });
+        })}
+      >
+        <FieldGroup>
+          <Field data-invalid={!!errors.currentPassword}>
+            <FieldLabel htmlFor="current-password">현재 비밀번호</FieldLabel>
+            <Input
+              id="current-password"
+              type="password"
+              autoComplete="current-password"
+              aria-invalid={!!errors.currentPassword}
+              {...form.register('currentPassword')}
+            />
+            <FieldError errors={[errors.currentPassword]} />
+          </Field>
+          <Field data-invalid={!!errors.newPassword}>
+            <FieldLabel htmlFor="new-password">새 비밀번호</FieldLabel>
+            <Input
+              id="new-password"
+              type="password"
+              autoComplete="new-password"
+              aria-invalid={!!errors.newPassword}
+              {...form.register('newPassword')}
+            />
+            <FieldDescription>{PASSWORD_MIN_LENGTH}자 이상</FieldDescription>
+            <FieldError errors={[errors.newPassword]} />
+          </Field>
+          <Field data-invalid={!!errors.confirmation}>
+            <FieldLabel htmlFor="new-password-confirmation">
+              새 비밀번호 확인
+            </FieldLabel>
+            <Input
+              id="new-password-confirmation"
+              type="password"
+              autoComplete="new-password"
+              aria-invalid={!!errors.confirmation}
+              {...form.register('confirmation')}
+            />
+            <FieldError errors={[errors.confirmation]} />
+          </Field>
+          {needsCode ? (
+            <Field data-invalid={!!errors.mfaCode}>
+              <FieldLabel htmlFor="change-mfa-code">인증 앱 코드</FieldLabel>
               <Input
-                id="current-password"
-                type="password"
-                autoComplete="current-password"
-                aria-invalid={!!errors.currentPassword}
-                {...form.register('currentPassword')}
+                id="change-mfa-code"
+                autoComplete="one-time-code"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={ONE_TIME_CODE_MAX_LENGTH}
+                aria-invalid={!!errors.mfaCode}
+                {...form.register('mfaCode', {
+                  setValueAs: (value: string) => cleanCodeInput(value),
+                })}
               />
-              <FieldError errors={[errors.currentPassword]} />
+              <FieldError errors={[errors.mfaCode]} />
             </Field>
-            <Field data-invalid={!!errors.newPassword}>
-              <FieldLabel htmlFor="new-password">새 비밀번호</FieldLabel>
-              <Input
-                id="new-password"
-                type="password"
-                autoComplete="new-password"
-                aria-invalid={!!errors.newPassword}
-                {...form.register('newPassword')}
-              />
-              <FieldDescription>{PASSWORD_MIN_LENGTH}자 이상</FieldDescription>
-              <FieldError errors={[errors.newPassword]} />
-            </Field>
-            <Field data-invalid={!!errors.confirmation}>
-              <FieldLabel htmlFor="new-password-confirmation">
-                새 비밀번호 확인
-              </FieldLabel>
-              <Input
-                id="new-password-confirmation"
-                type="password"
-                autoComplete="new-password"
-                aria-invalid={!!errors.confirmation}
-                {...form.register('confirmation')}
-              />
-              <FieldError errors={[errors.confirmation]} />
-            </Field>
-            {needsCode ? (
-              <Field data-invalid={!!errors.mfaCode}>
-                <FieldLabel htmlFor="change-mfa-code">인증 앱 코드</FieldLabel>
-                <Input
-                  id="change-mfa-code"
-                  autoComplete="one-time-code"
-                  autoCapitalize="characters"
-                  spellCheck={false}
-                  maxLength={ONE_TIME_CODE_MAX_LENGTH}
-                  aria-invalid={!!errors.mfaCode}
-                  {...form.register('mfaCode', {
-                    setValueAs: (value: string) => cleanCodeInput(value),
-                  })}
-                />
-                <FieldError errors={[errors.mfaCode]} />
-              </Field>
-            ) : null}
-            {change.isError ? (
-              <FieldError>{changeErrorMessage(change.error)}</FieldError>
-            ) : null}
-            {change.isSuccess ? (
-              <p role="status" className="text-sm text-muted-foreground">
-                비밀번호를 바꿨습니다. 새 비밀번호로 다시 로그인해 주세요.
-              </p>
-            ) : null}
-            <Field>
-              <Button type="submit" disabled={change.isPending}>
-                {change.isPending ? '바꾸는 중...' : '비밀번호 변경'}
-              </Button>
-            </Field>
-          </FieldGroup>
-        </form>
-      </CardContent>
-    </Card>
+          ) : null}
+          {change.isError ? (
+            <FieldError>{changeErrorMessage(change.error)}</FieldError>
+          ) : null}
+          {change.isSuccess ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              비밀번호를 바꿨습니다. 새 비밀번호로 다시 로그인해 주세요.
+            </p>
+          ) : null}
+          <Field>
+            <Button type="submit" disabled={change.isPending}>
+              {change.isPending ? '바꾸는 중...' : '비밀번호 변경'}
+            </Button>
+          </Field>
+        </FieldGroup>
+      </form>
+    </SettingsSection>
   );
 }

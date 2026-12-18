@@ -1,7 +1,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { SECTION, SettingsAccordion } from './settings-section';
 
 import { PasswordChange } from './password-change';
 
@@ -9,7 +17,9 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider
     client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
   >
-    {children}
+    <SettingsAccordion initial={Object.values(SECTION)}>
+      {children}
+    </SettingsAccordion>
   </QueryClientProvider>
 );
 
@@ -29,7 +39,11 @@ describe('PasswordChange', () => {
       Response.json({ password: false, providers: ['google'] }),
     );
     const { container } = render(<PasswordChange />, { wrapper });
-    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    await waitFor(() =>
+      expect(
+        container.querySelector('[data-slot="accordion-item"]'),
+      ).toBeNull(),
+    );
   });
 
   it('sends a one-time code when two-step sign-in is on', async () => {
@@ -45,7 +59,12 @@ describe('PasswordChange', () => {
     fill('새 비밀번호', NEW);
     fill('새 비밀번호 확인', NEW);
     fill('인증 앱 코드', '654321');
-    fireEvent.click(screen.getByRole('button', { name: '비밀번호 변경' }));
+    fireEvent.click(
+      within(screen.getByRole('form', { name: '비밀번호 변경' })).getByRole(
+        'button',
+        { name: '비밀번호 변경' },
+      ),
+    );
     await waitFor(() =>
       expect(fetch).toHaveBeenCalledWith(
         '/api/backend/api/v1/auth/password',
@@ -77,7 +96,12 @@ describe('PasswordChange', () => {
     fill('현재 비밀번호', 'wrong');
     fill('새 비밀번호', NEW);
     fill('새 비밀번호 확인', NEW);
-    fireEvent.click(screen.getByRole('button', { name: '비밀번호 변경' }));
+    fireEvent.click(
+      within(screen.getByRole('form', { name: '비밀번호 변경' })).getByRole(
+        'button',
+        { name: '비밀번호 변경' },
+      ),
+    );
     expect(
       await screen.findByText('현재 비밀번호가 틀렸습니다.'),
     ).toBeInTheDocument();
