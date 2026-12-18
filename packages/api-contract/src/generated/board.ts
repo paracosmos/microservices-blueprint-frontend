@@ -1461,7 +1461,10 @@ export interface operations {
                 /** @description `<field>,asc` or `<field>,desc`. */
                 sort?: string;
             };
-            header?: never;
+            header?: {
+                /** @description ETag of a cached copy; a match answers 304 */
+                "If-None-Match"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1470,11 +1473,26 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    /** @description public for guests, private for members */
+                    "Cache-Control"?: string;
+                    /** @description weak tag of the body */
+                    ETag?: string;
+                    Vary?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["PageResponse_PostResponse"];
                 };
+            };
+            /** @description Not Modified: the cached copy is current */
+            304: {
+                headers: {
+                    "Cache-Control"?: string;
+                    ETag?: string;
+                    Vary?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {
@@ -1606,9 +1624,11 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description search is off, switched off by its flag, or the engine does not answer */
+            /** @description search is off, switched off by its flag, or the engine does not answer; while the search circuit is open, Retry-After gives the seconds until it is tried again */
             503: {
                 headers: {
+                    /** @description Seconds until the search circuit lets a call through */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -1620,7 +1640,10 @@ export interface operations {
     get_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description ETag of a cached copy; a match answers 304 */
+                "If-None-Match"?: string;
+            };
             path: {
                 /** @description post id */
                 id: string;
@@ -1632,11 +1655,26 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    /** @description public for guests, private for members */
+                    "Cache-Control"?: string;
+                    /** @description weak tag of the body */
+                    ETag?: string;
+                    Vary?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["PostResponse"];
                 };
+            };
+            /** @description Not Modified: the cached copy is current */
+            304: {
+                headers: {
+                    "Cache-Control"?: string;
+                    ETag?: string;
+                    Vary?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Not Found */
             404: {
@@ -1788,7 +1826,10 @@ export interface operations {
                 /** @description `<field>,asc` or `<field>,desc`. */
                 sort?: string;
             };
-            header?: never;
+            header?: {
+                /** @description ETag of a cached copy; a match answers 304 */
+                "If-None-Match"?: string;
+            };
             path: {
                 /** @description post id */
                 id: string;
@@ -1800,11 +1841,26 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    /** @description public for guests, private for members */
+                    "Cache-Control"?: string;
+                    /** @description weak tag of the body */
+                    ETag?: string;
+                    Vary?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["PageResponse_CommentResponse"];
                 };
+            };
+            /** @description Not Modified: the cached copy is current */
+            304: {
+                headers: {
+                    "Cache-Control"?: string;
+                    ETag?: string;
+                    Vary?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {

@@ -127,10 +127,44 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The member's ways to sign in: a password, linked providers, TOTP. */
+        /** @description The member's ways to sign in: email and password (`password`), linked providers, TOTP. */
         get: operations["sign_in_methods"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/identities/local": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Links an email and password sign-in with the mailed code. A member with TOTP on sends a fresh code in X-MFA-Code. Sessions are kept. */
+        post: operations["link_local"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/identities/local/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Mails a code to the account address, to link an email and password sign-in. */
+        post: operations["send_local_link_code"];
         delete?: never;
         options?: never;
         head?: never;
@@ -319,7 +353,7 @@ export interface paths {
         /**
          * Ends every refresh session of the member after the change (OWASP
          *     Session Management); issued access tokens live until they expire.
-         * @description Changes the password and ends every refresh session of the member.
+         * @description Changes the password and ends every refresh session of the member. A member with TOTP on sends a fresh code in X-MFA-Code.
          */
         post: operations["change_password"];
         delete?: never;
@@ -731,6 +765,12 @@ export interface components {
             title: string;
             type: string;
         };
+        LocalLinkRequest: {
+            /** @description From the mail of `POST /api/v1/auth/identities/local/code`. */
+            code: string;
+            /** @description 15 to 128 characters. */
+            password: string;
+        };
         MemberSearchRequest: {
             /** @description First day of sign-up, `YYYY-MM-DD` (UTC), inclusive. */
             from?: string | null;
@@ -925,6 +965,11 @@ export interface components {
         };
         /** @description How the member signs in. */
         SignInMethodsResponse: {
+            /**
+             * @description The account holds the admin role, but its tokens leave the role out
+             *     until TOTP is on.
+             */
+            adminTotpRequired: boolean;
             /** @description Whether the account email is verified. */
             emailVerified: boolean;
             /** @description Whether the account has a password. */
@@ -1557,6 +1602,157 @@ export interface operations {
             };
         };
     };
+    link_local: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Six digits from the authenticator app or a recovery code; required when TOTP is on */
+                "X-MFA-Code"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocalLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description a password outside the length policy, or a wrong or expired code */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description TOTP is on and the one-time code is missing, wrong or used */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description an email and password sign-in is already linked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description the password was just reset; see Retry-After */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description too many wrong one-time codes; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description a store does not answer; nothing was linked */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    send_local_link_code: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted; the mail was sent */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description the account has no email */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description an email and password sign-in is already linked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description a code was sent a moment ago, or its attempts are used up */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description the code or the mail could not be handled; nothing was sent */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     unlink_provider: {
         parameters: {
             query?: never;
@@ -2121,7 +2317,10 @@ export interface operations {
     change_password: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Six digits from the authenticator app or a recovery code; required when TOTP is on */
+                "X-MFA-Code"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -2156,7 +2355,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description wrong current password */
+            /** @description wrong current password (type urn:blueprint:problem:wrong-password), or TOTP is on and the one-time code is missing (urn:blueprint:problem:mfa-code-required), wrong or used (urn:blueprint:problem:mfa-code-wrong) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2174,7 +2373,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description too many wrong attempts; see Retry-After */
+            /** @description too many wrong passwords or one-time codes; see Retry-After */
             429: {
                 headers: {
                     [name: string]: unknown;
