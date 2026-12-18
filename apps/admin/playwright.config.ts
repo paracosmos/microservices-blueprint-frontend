@@ -6,10 +6,14 @@ const mockPort = 4011;
 const apiBaseUrl =
   process.env.E2E_API_BASE_URL ?? `http://localhost:${mockPort}`;
 const useMock = !process.env.E2E_API_BASE_URL;
+// A TOTP step is taken once, so admin sign-ins run in one worker and may wait for the next step.
+const hasAdminTotp = !!process.env.E2E_ADMIN_TOTP_SECRET;
 
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
+  ...(hasAdminTotp ? { workers: 1, timeout: 120_000 } : {}),
+  ...(useMock ? {} : { expect: { timeout: 15_000 } }),
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
