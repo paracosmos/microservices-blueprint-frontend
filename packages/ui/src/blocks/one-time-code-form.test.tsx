@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -46,5 +46,22 @@ describe('OneTimeCodeForm', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('That code is wrong.');
     await userEvent.click(screen.getByRole('button', { name: '다시 로그인' }));
     expect(onCancel).toHaveBeenCalled();
+  });
+
+  it('sends a code once when submitted twice before the request ends', async () => {
+    const onSubmit = vi.fn(() => new Promise<void>(() => {}));
+    const { container } = render(<OneTimeCodeForm onSubmit={onSubmit} />);
+    await userEvent.type(screen.getByLabelText('인증 코드'), '123456');
+    const form = container.querySelector('form')!;
+
+    act(() => {
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+    });
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: '확인' })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
   });
 });

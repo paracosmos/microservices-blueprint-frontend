@@ -37,7 +37,8 @@ interface ConfirmWithCodeProps {
   offerSetup?: boolean;
   pending?: boolean;
   error?: string | null;
-  onConfirm: (code?: string) => void;
+  /** A returned promise keeps the confirm button locked until it settles. */
+  onConfirm: (code?: string) => unknown;
 }
 
 /**
@@ -117,7 +118,8 @@ export function ConfirmWithCode({
           <AlertDialogCancel>취소</AlertDialogCancel>
           <AlertDialogAction
             variant={destructive ? 'destructive' : 'default'}
-            disabled={pending || !ready}
+            loading={pending}
+            disabled={!ready}
             onClick={() => onConfirm(needsCode ? code.trim() : undefined)}
           >
             {confirmLabel}

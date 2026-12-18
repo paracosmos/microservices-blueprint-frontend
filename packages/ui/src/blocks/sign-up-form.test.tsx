@@ -1,5 +1,11 @@
 import type { Terms } from '@blueprint/schema';
-import { render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -182,6 +188,21 @@ describe('SignUpForm', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       '이미 가입된 이메일입니다.',
     );
-    expect(screen.getByRole('button', { name: '가입 중...' })).toBeDisabled();
+    const submit = screen.getByRole('button', { name: '가입하기' });
+    expect(submit).toHaveAttribute('aria-busy', 'true');
+    expect(submit).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('signs up once when submitted twice before the request ends', async () => {
+    const onSubmit = vi.fn(() => new Promise<void>(() => {}));
+    const { container } = render(<SignUpForm onSubmit={onSubmit} />);
+    await fill();
+    const form = container.querySelector('form')!;
+
+    await act(async () => {
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+    });
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 });

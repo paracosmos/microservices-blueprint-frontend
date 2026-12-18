@@ -37,7 +37,7 @@ export function SignUp({ terms }: Readonly<{ terms: Terms[] }>) {
       terms={terms}
       pending={signUp.isPending || signUp.isSuccess}
       error={signUp.isError ? signUpErrorMessage(signUp.error) : null}
-      onSubmit={(values) => signUp.mutate(values)}
+      onSubmit={(values) => signUp.mutateAsync(values)}
     />
   );
 }

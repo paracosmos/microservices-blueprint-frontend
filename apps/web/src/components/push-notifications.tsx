@@ -51,7 +51,6 @@ export function PushNotifications({
     : action.isSuccess
       ? DONE[action.variables]
       : null;
-  const busy = action.isPending;
 
   return (
     <SettingsSection
@@ -71,11 +70,7 @@ export function PushNotifications({
         </p>
       ) : null}
       {status.data === 'off' || status.isError ? (
-        <Button
-          onClick={() => action.mutate('on')}
-          disabled={busy}
-          className="self-start"
-        >
+        <Button onClick={() => action.mutateAsync('on')} className="self-start">
           알림 켜기
         </Button>
       ) : null}
@@ -88,8 +83,7 @@ export function PushNotifications({
         <Button
           variant="outline"
           className="self-start"
-          onClick={() => action.mutate('off')}
-          disabled={busy}
+          onClick={() => action.mutateAsync('off')}
         >
           알림 끄기
         </Button>

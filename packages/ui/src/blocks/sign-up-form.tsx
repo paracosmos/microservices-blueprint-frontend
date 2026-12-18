@@ -28,6 +28,7 @@ import {
   FieldSet,
 } from '@blueprint/ui/components/field';
 import { Input } from '@blueprint/ui/components/input';
+import { useInFlight } from '@blueprint/ui/hooks/use-in-flight';
 
 interface SignUpFormProps {
   /** Terms versions in effect; without any, the form asks for no agreement. */
@@ -35,7 +36,8 @@ interface SignUpFormProps {
   /** Error from the last attempt, shown above the submit button. */
   error?: string | null;
   pending?: boolean;
-  onSubmit: (values: SignUp) => void;
+  /** A returned promise keeps the form locked until it settles. */
+  onSubmit: (values: SignUp) => unknown;
 }
 
 const withRequiredTerms = (terms: Terms[]) =>
@@ -148,6 +150,7 @@ function SignUpForm({
     },
   });
   const { errors } = form.formState;
+  const lock = useInFlight();
 
   return (
     <Card className="w-full max-w-sm">
@@ -158,7 +161,11 @@ function SignUpForm({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form method="post" noValidate onSubmit={form.handleSubmit(onSubmit)}>
+        <form
+          method="post"
+          noValidate
+          onSubmit={lock.guard(form.handleSubmit(onSubmit))}
+        >
           <FieldGroup>
             <Field data-invalid={!!errors.email}>
               <FieldLabel htmlFor="email">이메일</FieldLabel>
@@ -222,8 +229,8 @@ function SignUpForm({
             ) : null}
             {error ? <FieldError>{error}</FieldError> : null}
             <Field>
-              <Button type="submit" disabled={pending}>
-                {pending ? '가입 중...' : '가입하기'}
+              <Button type="submit" loading={pending || lock.pending}>
+                가입하기
               </Button>
             </Field>
           </FieldGroup>

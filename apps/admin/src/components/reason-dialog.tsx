@@ -134,10 +134,11 @@ export const ConfirmDialog = ({
           </AlertDialogCancel>
           <AlertDialogAction
             variant={destructive ? 'destructive' : 'default'}
-            disabled={change.isPending || (withReason && !isReason(reason))}
-            onClick={() => change.mutate()}
+            loading={change.isPending || (onDone != null && change.isSuccess)}
+            disabled={withReason && !isReason(reason)}
+            onClick={() => change.mutateAsync()}
           >
-            {change.isPending ? '처리 중...' : confirmLabel}
+            {confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

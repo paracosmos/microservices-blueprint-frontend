@@ -150,9 +150,9 @@ describe('MemberDetail', () => {
     );
     const dialog = await askToSuspend();
     await userEvent.click(dialog.getByRole('button', { name: '정지' }));
-    expect(
-      await dialog.findByRole('button', { name: '처리 중...' }),
-    ).toBeDisabled();
+    const confirm = dialog.getByRole('button', { name: '정지' });
+    expect(confirm).toHaveAttribute('aria-busy', 'true');
+    expect(confirm).toHaveAttribute('aria-disabled', 'true');
     await userEvent.keyboard('{Escape}');
     expect(screen.getByRole('alertdialog')).toBeVisible();
     answer(done());

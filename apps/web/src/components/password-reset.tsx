@@ -35,6 +35,7 @@ import {
   FieldLabel,
 } from '@blueprint/ui/components/field';
 import { Input } from '@blueprint/ui/components/input';
+import { useInFlight } from '@blueprint/ui/hooks/use-in-flight';
 
 import { PASSWORD_CHANGED_PATH } from '@/lib/routes';
 
@@ -82,7 +83,7 @@ interface EmailStepProps {
   hasSocialSignIn: boolean;
   error: string | null;
   pending: boolean;
-  onSubmit: (values: PasswordResetRequest) => void;
+  onSubmit: (values: PasswordResetRequest) => unknown;
 }
 
 function EmailStep({
@@ -97,6 +98,7 @@ function EmailStep({
     defaultValues: { email: defaultEmail },
   });
   const { errors } = form.formState;
+  const lock = useInFlight();
 
   return (
     <Card className="w-full max-w-sm">
@@ -110,7 +112,11 @@ function EmailStep({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form method="post" noValidate onSubmit={form.handleSubmit(onSubmit)}>
+        <form
+          method="post"
+          noValidate
+          onSubmit={lock.guard(form.handleSubmit(onSubmit))}
+        >
           <FieldGroup>
             <Field data-invalid={!!errors.email}>
               <FieldLabel htmlFor="email">이메일</FieldLabel>
@@ -128,8 +134,8 @@ function EmailStep({
             </Field>
             {error ? <FieldError>{error}</FieldError> : null}
             <Field>
-              <Button type="submit" disabled={pending}>
-                {pending ? '보내는 중...' : '코드 받기'}
+              <Button type="submit" loading={pending || lock.pending}>
+                코드 받기
               </Button>
             </Field>
           </FieldGroup>
@@ -147,8 +153,8 @@ interface NewPasswordStepProps {
   resending: boolean;
   /** Another code was asked for since this step opened. */
   resent: boolean;
-  onSubmit: (values: NewPasswordForm) => void;
-  onResend: () => void;
+  onSubmit: (values: NewPasswordForm) => unknown;
+  onResend: () => unknown;
   onBack: () => void;
 }
 
@@ -167,6 +173,7 @@ function NewPasswordStep({
     defaultValues: { code: '', newPassword: '', confirmation: '' },
   });
   const { errors } = form.formState;
+  const lock = useInFlight();
   const secondsLeft = useSecondsUntil(resendAt);
   const busy = pending || resending;
   const sent = resent ? '다시 보냈습니다' : '보냈습니다';
@@ -182,7 +189,11 @@ function NewPasswordStep({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form method="post" noValidate onSubmit={form.handleSubmit(onSubmit)}>
+        <form
+          method="post"
+          noValidate
+          onSubmit={lock.guard(form.handleSubmit(onSubmit))}
+        >
           <FieldGroup>
             <Field data-invalid={!!errors.code}>
               <FieldLabel htmlFor="code">코드</FieldLabel>
@@ -241,13 +252,18 @@ function NewPasswordStep({
             </Field>
             {error ? <FieldError>{error}</FieldError> : null}
             <Field>
-              <Button type="submit" disabled={busy}>
-                {pending ? '바꾸는 중...' : '비밀번호 바꾸기'}
+              <Button
+                type="submit"
+                loading={pending || lock.pending}
+                disabled={resending}
+              >
+                비밀번호 바꾸기
               </Button>
               <Button
                 type="button"
                 variant="outline"
-                disabled={busy || secondsLeft > 0}
+                loading={resending}
+                disabled={pending || secondsLeft > 0}
                 onClick={onResend}
               >
                 {secondsLeft > 0
@@ -305,7 +321,7 @@ export function PasswordReset({
       setResent(false);
       setStep('password');
     } else {
-      request.mutate(values);
+      return request.mutateAsync(values);
     }
   };
   const failed = request.error ?? confirm.error;
@@ -331,7 +347,7 @@ export function PasswordReset({
       error={error}
       onSubmit={({ code, newPassword }) => {
         request.reset();
-        confirm.mutate({ email, code, newPassword });
+        return confirm.mutateAsync({ email, code, newPassword });
       }}
       onResend={() => askForCode({ email })}
       onBack={() => {

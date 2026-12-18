@@ -2,11 +2,12 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toDataURL } from 'qrcode';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 
 import { Button } from '@blueprint/ui/components/button';
 import { Input } from '@blueprint/ui/components/input';
 import { Label } from '@blueprint/ui/components/label';
+import { useInFlight } from '@blueprint/ui/hooks/use-in-flight';
 
 import { ConfirmWithCode } from '@/components/confirm-with-code';
 import { RecoveryCodes } from '@/components/recovery-codes';
@@ -37,6 +38,7 @@ export function TwoStep() {
   const [turningOff, setTurningOff] = useState(false);
   const [renewing, setRenewing] = useState(false);
   const [shownCodes, setShownCodes] = useState<string[] | null>(null);
+  const activateLock = useInFlight();
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: METHODS_KEY });
 
@@ -127,10 +129,10 @@ export function TwoStep() {
         <form
           noValidate
           className="flex flex-col gap-3"
-          onSubmit={(event) => {
+          onSubmit={activateLock.guard((event: FormEvent<HTMLFormElement>) => {
             event.preventDefault();
-            activate.mutate(code);
-          }}
+            return activate.mutateAsync(code);
+          })}
         >
           <p className="text-sm">
             인증 앱으로 QR 코드를 스캔한 뒤 앱에 표시된 6자리 코드를 입력해
@@ -171,7 +173,8 @@ export function TwoStep() {
           <div className="flex gap-2">
             <Button
               type="submit"
-              disabled={activate.isPending || code.length !== 6}
+              loading={activateLock.pending}
+              disabled={code.length !== 6}
             >
               사용
             </Button>
@@ -192,8 +195,7 @@ export function TwoStep() {
         <Button
           variant="outline"
           className="self-start"
-          disabled={setup.isPending}
-          onClick={() => setup.mutate()}
+          onClick={() => setup.mutateAsync()}
         >
           설정
         </Button>
@@ -212,7 +214,7 @@ export function TwoStep() {
         needsCode
         pending={disable.isPending}
         error={disable.isError ? codeErrorMessage(disable.error) : null}
-        onConfirm={(value) => value && disable.mutate(value)}
+        onConfirm={(value) => value && disable.mutateAsync(value)}
       />
       <ConfirmWithCode
         open={renewing}
@@ -224,7 +226,7 @@ export function TwoStep() {
         needsCode
         pending={renew.isPending}
         error={renew.isError ? codeErrorMessage(renew.error) : null}
-        onConfirm={(value) => value && renew.mutate(value)}
+        onConfirm={(value) => value && renew.mutateAsync(value)}
       />
     </SettingsSection>
   );
