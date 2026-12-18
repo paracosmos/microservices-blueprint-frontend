@@ -19,6 +19,7 @@ import {
   FieldTitle,
 } from '@blueprint/ui/components/field';
 import { Input } from '@blueprint/ui/components/input';
+import { useInFlight } from '@blueprint/ui/hooks/use-in-flight';
 
 import { boardKeys, createPost, postHref, uploadImage } from './board-api';
 
@@ -31,6 +32,7 @@ export const PostForm = ({ basePath }: { basePath: string }) => {
     defaultValues: { title: '', content: '' },
   });
   const { errors } = form.formState;
+  const lock = useInFlight();
   const [submission] = useState(createSubmissionKey);
   const create = useMutation({
     mutationFn: (values: NewPost) =>
@@ -45,9 +47,9 @@ export const PostForm = ({ basePath }: { basePath: string }) => {
   return (
     <form
       noValidate
-      onSubmit={form.handleSubmit((values) => {
-        if (!create.isPending) create.mutate(values);
-      })}
+      onSubmit={lock.guard(
+        form.handleSubmit((values) => create.mutateAsync(values)),
+      )}
     >
       <FieldGroup>
         <Field data-invalid={!!errors.title}>
@@ -85,8 +87,9 @@ export const PostForm = ({ basePath }: { basePath: string }) => {
           </FieldError>
         ) : null}
         <Field>
-          <Button type="submit" disabled={create.isPending}>
-            {create.isPending ? '등록 중...' : '등록'}
+          {/* Stays busy after success until the post opens. */}
+          <Button type="submit" loading={lock.pending || create.isSuccess}>
+            등록
           </Button>
         </Field>
       </FieldGroup>

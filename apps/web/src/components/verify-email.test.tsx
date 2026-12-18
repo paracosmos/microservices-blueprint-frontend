@@ -126,13 +126,18 @@ describe('VerifyEmail', () => {
     open(true);
     await press('인증하기');
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: '인증하기' })).toBeDisabled(),
+      expect(screen.getByRole('button', { name: '인증하기' })).toHaveAttribute(
+        'aria-busy',
+        'true',
+      ),
     );
     window.location.hash = '#token=def';
     await waitFor(() => expect(window.location.hash).toBe(''));
     refuse(new Response(null, { status: 400 }));
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: '인증하기' })).toBeEnabled(),
+      expect(
+        screen.getByRole('button', { name: '인증하기' }),
+      ).not.toHaveAttribute('aria-busy'),
     );
     expect(sessionStorage.getItem('email-verification-token')).toBe('def');
   });

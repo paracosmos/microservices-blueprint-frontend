@@ -32,6 +32,7 @@ import {
 import { Separator } from '@blueprint/ui/components/separator';
 import { Skeleton } from '@blueprint/ui/components/skeleton';
 import { Textarea } from '@blueprint/ui/components/textarea';
+import { useInFlight } from '@blueprint/ui/hooks/use-in-flight';
 
 import {
   AlertDialog,
@@ -143,7 +144,10 @@ export const PostDetail = ({
           <AlertDialog open={isConfirming} onOpenChange={setIsConfirming}>
             <AlertDialogTrigger
               render={
-                <Button variant="destructive" disabled={remove.isPending} />
+                <Button
+                  variant="destructive"
+                  loading={remove.isPending || remove.isSuccess}
+                />
               }
             >
               게시글 삭제
@@ -159,8 +163,7 @@ export const PostDetail = ({
                 <AlertDialogCancel>취소</AlertDialogCancel>
                 <AlertDialogAction
                   variant="destructive"
-                  disabled={remove.isPending}
-                  onClick={() => remove.mutate()}
+                  onClick={() => remove.mutateAsync()}
                 >
                   삭제
                 </AlertDialogAction>
@@ -243,6 +246,7 @@ const LikeButton = ({
         queryClient.invalidateQueries({ queryKey: boardKeys.liked(id) }),
       ]),
   });
+  const lock = useInFlight();
   const label = `좋아요 ${formatCount(count)}`;
 
   if (viewerId === null) {
@@ -265,12 +269,9 @@ const LikeButton = ({
         className="w-fit"
         aria-pressed={isLiked}
         disabled={liked.isPending}
-        aria-disabled={toggle.isPending}
-        onClick={() => {
-          if (!toggle.isPending) {
-            toggle.mutate(!isLiked);
-          }
-        }}
+        // Locked without a spinner: the count already shows the change.
+        aria-disabled={lock.pending}
+        onClick={lock.guard(() => toggle.mutateAsync(!isLiked))}
       >
         <HeartIcon
           data-icon="inline-start"
@@ -345,11 +346,7 @@ const Comments = ({
         ))}
       </ul>
       {comments.hasNextPage ? (
-        <Button
-          variant="outline"
-          disabled={comments.isFetchingNextPage}
-          onClick={() => comments.fetchNextPage()}
-        >
+        <Button variant="outline" onClick={() => comments.fetchNextPage()}>
           댓글 더 보기
         </Button>
       ) : null}
@@ -402,7 +399,7 @@ const DeleteComment = ({ postId, id, body, heading }: DeleteCommentProps) => {
             <Button
               variant="destructive"
               size="sm"
-              disabled={remove.isPending}
+              loading={remove.isPending}
             />
           }
         >
@@ -417,8 +414,7 @@ const DeleteComment = ({ postId, id, body, heading }: DeleteCommentProps) => {
             <AlertDialogCancel>취소</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
-              disabled={remove.isPending}
-              onClick={() => remove.mutate()}
+              onClick={() => remove.mutateAsync()}
             >
               삭제
             </AlertDialogAction>
@@ -441,6 +437,7 @@ const CommentForm = ({ id }: { id: string }) => {
     defaultValues: { body: '' },
   });
   const { errors } = form.formState;
+  const lock = useInFlight();
   const [submission] = useState(createSubmissionKey);
   const add = useMutation({
     mutationFn: (values: NewComment) =>
@@ -457,9 +454,9 @@ const CommentForm = ({ id }: { id: string }) => {
   return (
     <form
       noValidate
-      onSubmit={form.handleSubmit((values) => {
-        if (!add.isPending) add.mutate(values);
-      })}
+      onSubmit={lock.guard(
+        form.handleSubmit((values) => add.mutateAsync(values)),
+      )}
     >
       <FieldGroup>
         <Field data-invalid={!!errors.body}>
@@ -479,7 +476,7 @@ const CommentForm = ({ id }: { id: string }) => {
           </FieldError>
         ) : null}
         <Field>
-          <Button type="submit" disabled={add.isPending}>
+          <Button type="submit" loading={lock.pending}>
             등록
           </Button>
         </Field>

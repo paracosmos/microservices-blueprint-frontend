@@ -35,12 +35,7 @@ export function UnverifiedEmail() {
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm">이메일 미인증</span>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={send.isPending}
-          onClick={() => send.mutate()}
-        >
+        <Button variant="outline" size="sm" onClick={() => send.mutateAsync()}>
           인증 메일 보내기
         </Button>
       </div>

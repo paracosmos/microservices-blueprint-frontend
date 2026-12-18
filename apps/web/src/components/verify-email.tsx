@@ -133,10 +133,7 @@ export function VerifyEmail({ signedIn }: Readonly<{ signedIn: boolean }>) {
             message="지금은 인증할 수 없습니다. 잠시 후 다시 시도해 주세요."
           />
         )}
-        <Button
-          disabled={confirm.isPending}
-          onClick={() => confirm.mutate(token)}
-        >
+        <Button onClick={() => confirm.mutateAsync(token)}>
           {failure === null ? '인증하기' : '다시 시도'}
         </Button>
       </>

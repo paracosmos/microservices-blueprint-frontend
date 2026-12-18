@@ -94,9 +94,20 @@ test('a member posts, comments and deletes', async ({ page }) => {
     page.getByTestId('post-content').locator('img'),
   ).toHaveJSProperty('naturalWidth', 1);
 
+  const commentPosts: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().includes('/comments')) {
+      commentPosts.push(request.url());
+    }
+  });
   await page.getByLabel('댓글 쓰기').fill('First comment');
-  await page.getByRole('button', { name: '등록' }).click();
+  // A double click sends the comment once.
+  await page.getByRole('button', { name: '등록' }).dblclick();
   await expect(page.getByTestId('comments')).toContainText('First comment');
+  await expect(
+    page.getByTestId('comments').getByText('First comment'),
+  ).toHaveCount(1);
+  expect(commentPosts).toHaveLength(1);
   await page.getByRole('button', { name: '댓글 삭제: First comment' }).click();
   await page.getByRole('button', { name: '삭제', exact: true }).click();
   await expect(page.getByTestId('comments')).not.toContainText('First comment');

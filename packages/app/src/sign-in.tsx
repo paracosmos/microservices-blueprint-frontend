@@ -64,9 +64,9 @@ export function SignIn({
   if (needsCode) {
     return (
       <OneTimeCodeForm
-        pending={verify.isPending}
+        pending={verify.isPending || verify.isSuccess}
         error={verify.isError ? mfaErrorMessage(verify.error) : null}
-        onSubmit={(code) => verify.mutate(code)}
+        onSubmit={(code) => verify.mutateAsync(code)}
         onCancel={
           verify.isError && isMfaExpired(verify.error)
             ? () => {
@@ -84,9 +84,9 @@ export function SignIn({
     <SignInForm
       key={formProps.defaultEmail}
       {...formProps}
-      pending={signIn.isPending}
+      pending={signIn.isPending || signIn.isSuccess}
       error={signIn.isError ? signInErrorMessage(signIn.error) : null}
-      onSubmit={(values) => signIn.mutate(values)}
+      onSubmit={(values) => signIn.mutateAsync(values)}
     />
   );
 }

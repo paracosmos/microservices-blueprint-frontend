@@ -20,6 +20,7 @@ import {
   FieldLabel,
 } from '@blueprint/ui/components/field';
 import { Input } from '@blueprint/ui/components/input';
+import { useInFlight } from '@blueprint/ui/hooks/use-in-flight';
 
 interface SignInFormProps {
   title?: string;
@@ -30,7 +31,8 @@ interface SignInFormProps {
   pending?: boolean;
   /** Shown under the password field, such as a link for a forgotten password. */
   passwordHint?: ReactNode;
-  onSubmit: (values: SignIn) => void;
+  /** A returned promise keeps the form locked until it settles. */
+  onSubmit: (values: SignIn) => unknown;
 }
 
 /** Email and password sign-in card, after the shadcn/ui login-01 block. */
@@ -48,6 +50,7 @@ function SignInForm({
     defaultValues: { email: defaultEmail, password: '' },
   });
   const { errors } = form.formState;
+  const lock = useInFlight();
 
   return (
     <Card className="w-full max-w-sm">
@@ -56,7 +59,11 @@ function SignInForm({
         <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form method="post" noValidate onSubmit={form.handleSubmit(onSubmit)}>
+        <form
+          method="post"
+          noValidate
+          onSubmit={lock.guard(form.handleSubmit(onSubmit))}
+        >
           <FieldGroup>
             <Field data-invalid={!!errors.email}>
               <FieldLabel htmlFor="email">이메일</FieldLabel>
@@ -83,8 +90,8 @@ function SignInForm({
             </Field>
             {error ? <FieldError>{error}</FieldError> : null}
             <Field>
-              <Button type="submit" disabled={pending}>
-                {pending ? '로그인 중...' : '로그인'}
+              <Button type="submit" loading={pending || lock.pending}>
+                로그인
               </Button>
             </Field>
           </FieldGroup>

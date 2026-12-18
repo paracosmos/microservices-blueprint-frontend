@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -28,5 +28,38 @@ describe('SignOutButton', () => {
     });
     expect(replace).toHaveBeenCalledWith('/signin');
     expect(refresh).toHaveBeenCalled();
+  });
+
+  it('stays busy after signing out so a second press sends nothing', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <SignOutButton />
+      </QueryClientProvider>,
+    );
+    const button = screen.getByRole('button', { name: '로그아웃' });
+
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await screen.findByRole('button', { name: '로그아웃', busy: true });
+    fireEvent.click(button);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so when the sign-out fails', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <SignOutButton />
+      </QueryClientProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: '로그아웃' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '로그아웃하지 못했습니다.',
+    );
   });
 });

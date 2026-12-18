@@ -22,6 +22,7 @@ import {
   FieldLabel,
 } from '@blueprint/ui/components/field';
 import { Input } from '@blueprint/ui/components/input';
+import { useInFlight } from '@blueprint/ui/hooks/use-in-flight';
 
 import { SECTION, SettingsSection } from '@/components/settings-section';
 import {
@@ -94,6 +95,7 @@ export function PasswordChange() {
     onSuccess: () => form.reset(),
   });
   const { errors } = form.formState;
+  const lock = useInFlight();
 
   if (!methods.data?.password) {
     return null;
@@ -109,17 +111,19 @@ export function PasswordChange() {
         method="post"
         noValidate
         aria-label="비밀번호 변경"
-        onSubmit={form.handleSubmit((values) => {
-          if (needsCode && !isOneTimeCode(values.mfaCode)) {
-            form.setError('mfaCode', { message: CODE_NEEDED_MESSAGE });
-            return;
-          }
-          change.mutate({
-            currentPassword: values.currentPassword,
-            newPassword: values.newPassword,
-            mfaCode: needsCode ? values.mfaCode.trim() : undefined,
-          });
-        })}
+        onSubmit={lock.guard(
+          form.handleSubmit((values) => {
+            if (needsCode && !isOneTimeCode(values.mfaCode)) {
+              form.setError('mfaCode', { message: CODE_NEEDED_MESSAGE });
+              return;
+            }
+            return change.mutateAsync({
+              currentPassword: values.currentPassword,
+              newPassword: values.newPassword,
+              mfaCode: needsCode ? values.mfaCode.trim() : undefined,
+            });
+          }),
+        )}
       >
         <FieldGroup>
           <Field data-invalid={!!errors.currentPassword}>
@@ -184,8 +188,8 @@ export function PasswordChange() {
             </p>
           ) : null}
           <Field>
-            <Button type="submit" disabled={change.isPending}>
-              {change.isPending ? '바꾸는 중...' : '비밀번호 변경'}
+            <Button type="submit" loading={lock.pending}>
+              비밀번호 변경
             </Button>
           </Field>
         </FieldGroup>

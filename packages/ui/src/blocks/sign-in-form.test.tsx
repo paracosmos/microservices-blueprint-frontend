@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -54,6 +54,32 @@ describe('SignInForm', () => {
     );
     expect(screen.getByRole('alert')).toHaveTextContent(
       '이메일 또는 비밀번호가 올바르지 않습니다.',
+    );
+  });
+
+  it('sends once when submitted twice before the request ends', async () => {
+    let finish!: () => void;
+    const onSubmit = vi.fn(
+      () => new Promise<void>((resolve) => (finish = resolve)),
+    );
+    const { container } = render(<SignInForm onSubmit={onSubmit} />);
+    await userEvent.type(screen.getByLabelText('이메일'), 'kim@example.com');
+    await userEvent.type(screen.getByLabelText('비밀번호'), 'password123');
+    const form = container.querySelector('form')!;
+
+    await act(async () => {
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+    });
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: '로그인' })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
+
+    await act(async () => finish());
+    expect(screen.getByRole('button', { name: '로그인' })).not.toHaveAttribute(
+      'aria-busy',
     );
   });
 });

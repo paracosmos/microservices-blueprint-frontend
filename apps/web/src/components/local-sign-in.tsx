@@ -23,6 +23,7 @@ import {
   FieldLabel,
 } from '@blueprint/ui/components/field';
 import { Input } from '@blueprint/ui/components/input';
+import { useInFlight } from '@blueprint/ui/hooks/use-in-flight';
 
 import {
   IdentityError,
@@ -125,6 +126,7 @@ export function LocalSignIn({
     defaultValues: { code: '', password: '', confirmation: '', mfaCode: '' },
   });
   const { errors } = form.formState;
+  const lock = useInFlight();
 
   if (!open) {
     return (
@@ -155,17 +157,19 @@ export function LocalSignIn({
       method="post"
       noValidate
       aria-label="이메일·비밀번호 로그인 연결"
-      onSubmit={form.handleSubmit((values) => {
-        if (needsCode && !isOneTimeCode(values.mfaCode)) {
-          form.setError('mfaCode', { message: CODE_NEEDED_MESSAGE });
-          return;
-        }
-        link.mutate({
-          code: values.code,
-          password: values.password,
-          mfaCode: needsCode ? values.mfaCode.trim() : undefined,
-        });
-      })}
+      onSubmit={lock.guard(
+        form.handleSubmit((values) => {
+          if (needsCode && !isOneTimeCode(values.mfaCode)) {
+            form.setError('mfaCode', { message: CODE_NEEDED_MESSAGE });
+            return;
+          }
+          return link.mutateAsync({
+            code: values.code,
+            password: values.password,
+            mfaCode: needsCode ? values.mfaCode.trim() : undefined,
+          });
+        }),
+      )}
     >
       <FieldGroup>
         <Field>
@@ -177,8 +181,7 @@ export function LocalSignIn({
             ref={sendButton}
             type="button"
             variant="outline"
-            disabled={send.isPending}
-            onClick={() => send.mutate()}
+            onClick={() => send.mutateAsync()}
           >
             {send.isSuccess ? '코드 다시 받기' : '코드 받기'}
           </Button>
@@ -247,8 +250,8 @@ export function LocalSignIn({
           <FieldError>{linkErrorMessage(link.error)}</FieldError>
         ) : null}
         <Field orientation="horizontal">
-          <Button type="submit" disabled={link.isPending}>
-            {link.isPending ? '연결하는 중...' : '연결'}
+          <Button type="submit" loading={lock.pending}>
+            연결
           </Button>
           <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
             취소

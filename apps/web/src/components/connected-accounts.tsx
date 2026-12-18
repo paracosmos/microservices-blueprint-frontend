@@ -194,7 +194,7 @@ export function ConnectedAccounts({
           unlink.isError && !lastWay ? codeErrorMessage(unlink.error) : null
         }
         onConfirm={(code) =>
-          confirming && unlink.mutate({ provider: confirming.id, code })
+          confirming && unlink.mutateAsync({ provider: confirming.id, code })
         }
       />
     </SettingsSection>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type SubmitEvent } from 'react';
 
 import {
   cleanCodeInput,
@@ -22,6 +22,7 @@ import {
   FieldLabel,
 } from '@blueprint/ui/components/field';
 import { Input } from '@blueprint/ui/components/input';
+import { useInFlight } from '@blueprint/ui/hooks/use-in-flight';
 
 interface OneTimeCodeFormProps {
   title?: string;
@@ -29,7 +30,8 @@ interface OneTimeCodeFormProps {
   /** Error from the last attempt, shown above the submit button. */
   error?: string | null;
   pending?: boolean;
-  onSubmit: (code: string) => void;
+  /** A returned promise keeps the form locked until it settles. */
+  onSubmit: (code: string) => unknown;
   /** Leaves the code step, for example to sign in again. */
   onCancel?: () => void;
 }
@@ -45,6 +47,7 @@ function OneTimeCodeForm({
 }: OneTimeCodeFormProps) {
   const [code, setCode] = useState('');
   const complete = isOneTimeCode(code);
+  const lock = useInFlight();
 
   return (
     <Card className="w-full max-w-sm">
@@ -55,12 +58,10 @@ function OneTimeCodeForm({
       <CardContent>
         <form
           noValidate
-          onSubmit={(event) => {
+          onSubmit={lock.guard((event: SubmitEvent<HTMLFormElement>) => {
             event.preventDefault();
-            if (complete) {
-              onSubmit(code.trim());
-            }
-          }}
+            return complete ? onSubmit(code.trim()) : undefined;
+          })}
         >
           <FieldGroup>
             <Field data-invalid={!!error}>
@@ -81,8 +82,12 @@ function OneTimeCodeForm({
             </Field>
             {error ? <FieldError>{error}</FieldError> : null}
             <Field>
-              <Button type="submit" disabled={pending || !complete}>
-                {pending ? '확인 중...' : '확인'}
+              <Button
+                type="submit"
+                loading={pending || lock.pending}
+                disabled={!complete}
+              >
+                확인
               </Button>
               {onCancel ? (
                 <Button type="button" variant="ghost" onClick={onCancel}>
