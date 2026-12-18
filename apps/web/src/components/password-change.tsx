@@ -2,6 +2,7 @@
 
 import {
   cleanCodeInput,
+  isOneTimeCode,
   newPasswordSchema,
   ONE_TIME_CODE_MAX_LENGTH,
   PASSWORD_MAX_LENGTH,
@@ -36,7 +37,7 @@ import {
   METHODS_KEY,
   PROBLEM,
 } from '@/lib/identities';
-import { codeErrorMessage } from '@/lib/mfa';
+import { CODE_NEEDED_MESSAGE, stepUpErrorMessage } from '@/lib/mfa';
 
 const changeFormSchema = z
   .object({
@@ -61,10 +62,7 @@ export const changeErrorMessage = (error: unknown): string => {
     if (error.type === PROBLEM.wrongPassword) {
       return '현재 비밀번호가 틀렸습니다.';
     }
-    if (error.type === PROBLEM.codeRequired) {
-      return '인증 앱의 6자리 코드나 복구 코드를 입력해 주세요.';
-    }
-    return codeErrorMessage(error);
+    return stepUpErrorMessage(error);
   }
   switch (status) {
     case 400:
@@ -72,7 +70,7 @@ export const changeErrorMessage = (error: unknown): string => {
     case 429:
       return '너무 많이 틀렸습니다. 잠시 후 다시 시도해 주세요.';
     case 503:
-      return '비밀번호는 바뀌었지만 다른 기기의 로그인을 끝내지 못했습니다. 다시 시도해 주세요.';
+      return '비밀번호는 바뀌었지만 다른 기기의 로그인을 끝내지 못했습니다. 새 비밀번호로 다시 로그인한 뒤 비밀번호를 한 번 더 바꿔 주세요.';
     default:
       return '비밀번호를 바꾸지 못했습니다. 잠시 후 다시 시도해 주세요.';
   }
@@ -119,10 +117,8 @@ export function PasswordChange() {
           noValidate
           aria-label="비밀번호 변경"
           onSubmit={form.handleSubmit((values) => {
-            if (needsCode && values.mfaCode.trim() === '') {
-              form.setError('mfaCode', {
-                message: '인증 앱의 6자리 코드나 복구 코드를 입력해 주세요.',
-              });
+            if (needsCode && !isOneTimeCode(values.mfaCode)) {
+              form.setError('mfaCode', { message: CODE_NEEDED_MESSAGE });
               return;
             }
             change.mutate({

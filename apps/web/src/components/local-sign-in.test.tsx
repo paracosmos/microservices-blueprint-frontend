@@ -28,7 +28,8 @@ describe('LocalSignIn', () => {
         : new Response(null, { status: 204 }),
     );
     vi.stubGlobal('fetch', fetch);
-    render(<LocalSignIn needsCode />, { wrapper });
+    const onLinked = vi.fn();
+    render(<LocalSignIn needsCode onLinked={onLinked} />, { wrapper });
 
     fireEvent.click(screen.getByRole('button', { name: '연결' }));
     fireEvent.click(screen.getByRole('button', { name: '코드 받기' }));
@@ -51,9 +52,37 @@ describe('LocalSignIn', () => {
         }),
       ),
     );
+    await waitFor(() => expect(onLinked).toHaveBeenCalledOnce());
+  });
+
+  it('moves focus into the form and back to the button', async () => {
+    render(<LocalSignIn needsCode={false} />, { wrapper });
+    fireEvent.click(screen.getByRole('button', { name: '연결' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '코드 받기' })).toHaveFocus(),
+    );
+    fireEvent.click(screen.getByRole('button', { name: '취소' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '연결' })).toHaveFocus(),
+    );
+  });
+
+  it('checks the one-time code before sending it', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    render(<LocalSignIn needsCode />, { wrapper });
+    fireEvent.click(screen.getByRole('button', { name: '연결' }));
+    fill('메일로 받은 코드', 'ABCD2345');
+    fill('새 비밀번호', PASSWORD);
+    fill('새 비밀번호 확인', PASSWORD);
+    fill('인증 앱 코드', '12');
+    fireEvent.click(screen.getByRole('button', { name: '연결' }));
     expect(
-      await screen.findByText('이메일·비밀번호 로그인이 연결되었습니다.'),
+      await screen.findByText(
+        '인증 앱의 6자리 코드나 복구 코드를 입력해 주세요.',
+      ),
     ).toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('asks for the one-time code the backend wants', async () => {

@@ -38,6 +38,7 @@ const {
   handleSignOut,
   handleSignUp,
   isPublicPath,
+  needsAdminTotp,
   refreshSessionOnce,
   requireSession,
 } = await import('./next');
@@ -92,6 +93,32 @@ describe('isPublicPath', () => {
     expect(isPublicPath('/me', publicPaths)).toBe(false);
     expect(isPublicPath('/signin-help', publicPaths)).toBe(false);
     expect(isPublicPath('/api/authz', publicPaths)).toBe(false);
+  });
+});
+
+describe('needsAdminTotp', () => {
+  it('is false without a session and asks nothing', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    await expect(needsAdminTotp()).resolves.toBe(false);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('follows the backend for a signed-in member', async () => {
+    verified.cookie = 'token';
+    vi.stubGlobal('fetch', async () =>
+      Response.json({ adminTotpRequired: true }),
+    );
+    await expect(needsAdminTotp()).resolves.toBe(true);
+  });
+
+  it('is false when the backend cannot answer', async () => {
+    verified.cookie = 'token';
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubGlobal('fetch', async () => {
+      throw new Error('down');
+    });
+    await expect(needsAdminTotp()).resolves.toBe(false);
   });
 });
 
