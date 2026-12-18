@@ -203,6 +203,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/likes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Which of the given posts the member likes. Answered privately (Cache-Control private). */
+        get: operations["liked_posts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/posts": {
         parameters: {
             query?: never;
@@ -264,6 +281,24 @@ export interface paths {
         put?: never;
         post: operations["add_comment"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/posts/{id}/like": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Idempotent: liking a liked post changes nothing. */
+        put: operations["like_post"];
+        post?: never;
+        /** @description Idempotent: taking back a like that is not there changes nothing. Works on a post hidden since. */
+        delete: operations["unlike_post"];
         options?: never;
         head?: never;
         patch?: never;
@@ -362,6 +397,10 @@ export interface components {
             /** Format: int64 */
             size: number;
             url: string;
+        };
+        LikedResponse: {
+            /** @description The asked posts the member likes, in the order asked; missing, hidden and deleted posts are left out. */
+            postIds: string[];
         };
         PageResponse_AdminCommentResponse: {
             items: {
@@ -475,6 +514,11 @@ export interface components {
                 /** Format: int64 */
                 createdAt: number;
                 id: string;
+                /**
+                 * Format: int64
+                 * @description Members who like the post. Guests may see a value up to about a minute old (shared cache).
+                 */
+                likeCount: number;
                 title: string;
             }[];
             /** Format: int64 */
@@ -493,6 +537,8 @@ export interface components {
                 /** Format: int64 */
                 createdAt: number;
                 id: string;
+                /** Format: int64 */
+                likeCount: number;
                 title: string;
             }[];
             /** Format: int64 */
@@ -517,6 +563,11 @@ export interface components {
             /** Format: int64 */
             createdAt: number;
             id: string;
+            /**
+             * Format: int64
+             * @description Members who like the post. Guests may see a value up to about a minute old (shared cache).
+             */
+            likeCount: number;
             title: string;
         };
         PresignRequest: {
@@ -559,6 +610,8 @@ export interface components {
             /** Format: int64 */
             createdAt: number;
             id: string;
+            /** Format: int64 */
+            likeCount: number;
             title: string;
         };
     };
@@ -1447,6 +1500,47 @@ export interface operations {
             };
         };
     };
+    liked_posts: {
+        parameters: {
+            query?: {
+                /** @description Post ids separated by commas, at most 50. */
+                postIds?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LikedResponse"];
+                };
+            };
+            /** @description no post ids, or more than 50 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     list_posts: {
         parameters: {
             query?: {
@@ -1967,6 +2061,124 @@ export interface operations {
             /** @description the member check is unavailable */
             503: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    like_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description post id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content: the member likes the post */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description the member is withdrawn */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description the member check is unavailable, or the post is busy; only a busy post carries Retry-After */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying a busy post */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    unlike_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description post id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content: the member does not like the post */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description the member is withdrawn */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description no like to take back and no such post */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description the member check is unavailable, or the post is busy; only a busy post carries Retry-After */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying a busy post */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
