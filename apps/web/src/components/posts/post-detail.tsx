@@ -74,7 +74,7 @@ export const PostDetail = ({
   const [isConfirming, setIsConfirming] = useState(false);
   const post = useQuery({
     queryKey: boardKeys.post(id),
-    queryFn: () => fetchPost(id),
+    queryFn: () => fetchPost(id, viewerId !== null),
   });
   const remove = useMutation({
     mutationFn: () => deletePost(id),
@@ -160,7 +160,7 @@ const Comments = ({
 }: Pick<PostDetailProps, 'id' | 'viewerId' | 'signInHref'>) => {
   const comments = useInfiniteQuery({
     queryKey: boardKeys.comments(id),
-    queryFn: ({ pageParam }) => fetchComments(id, pageParam),
+    queryFn: ({ pageParam }) => fetchComments(id, pageParam, viewerId !== null),
     initialPageParam: 0,
     getNextPageParam: (last) =>
       (last.page + 1) * PAGE_SIZE < last.totalElements

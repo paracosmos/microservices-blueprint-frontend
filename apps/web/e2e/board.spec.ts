@@ -15,6 +15,25 @@ test('a visitor reads the board without signing in', async ({ page }) => {
   await expect(page.getByRole('heading', { name: '게시판' })).toBeVisible();
 });
 
+test('board reads carry the member mark only after signing in', async ({
+  page,
+}) => {
+  const listRead = () =>
+    page.waitForRequest((request) =>
+      request.url().includes('/api/backend/api/v1/posts?'),
+    );
+  const visitorRead = listRead();
+  await page.goto('/posts');
+  expect((await visitorRead).headers()['x-blueprint-viewer']).toBeUndefined();
+
+  await page.goto('/signin?next=%2Fposts');
+  await page.getByLabel('이메일').fill(email);
+  await page.getByLabel('비밀번호').fill(password);
+  const memberRead = listRead();
+  await page.getByRole('button', { name: '로그인' }).click();
+  expect((await memberRead).headers()['x-blueprint-viewer']).toBe('member');
+});
+
 test('writing a post asks a visitor to sign in first', async ({ page }) => {
   await page.goto('/posts/new');
   await expect(page).toHaveURL(/\/signin\?next=%2Fposts%2Fnew$/);

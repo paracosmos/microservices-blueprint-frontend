@@ -11,7 +11,7 @@ import {
   type NewPost,
 } from '@blueprint/schema';
 import type { RequestBody, board } from '@blueprint/api-contract';
-import { idempotencyHeader } from '@blueprint/auth/client';
+import { idempotencyHeader, viewerInit } from '@blueprint/auth/client';
 import { UploadError } from '@blueprint/editor/image-tool';
 
 import { ApiError, call, json, request } from './api-error';
@@ -51,10 +51,16 @@ export const listParams = ({ page, from, to }: ListQuery) => {
   return params;
 };
 
-export const fetchPosts = (query: ListQuery) => {
+/** `signedIn` keeps a member's read out of the CDN copy visitors share; likewise below. */
+export const fetchPosts = (query: ListQuery, signedIn: boolean) => {
   const params = listParams(query);
   params.set('sort', query.sort);
-  return call('GET /api/v1/posts', `${BASE}?${params}`, postPageSchema);
+  return call(
+    'GET /api/v1/posts',
+    `${BASE}?${params}`,
+    postPageSchema,
+    viewerInit(signedIn),
+  );
 };
 
 /** Best match first, so the sort is not sent. */
@@ -68,18 +74,20 @@ export const searchPosts = (query: ListQuery) => {
   );
 };
 
-export const fetchPost = (id: string) =>
+export const fetchPost = (id: string, signedIn: boolean) =>
   call(
     'GET /api/v1/posts/{id}',
     `${BASE}/${encodeURIComponent(id)}`,
     postSchema,
+    viewerInit(signedIn),
   );
 
-export const fetchComments = (id: string, page: number) =>
+export const fetchComments = (id: string, page: number, signedIn: boolean) =>
   call(
     'GET /api/v1/posts/{id}/comments',
     `${BASE}/${encodeURIComponent(id)}/comments?page=${page}&size=${PAGE_SIZE}`,
     commentPageSchema,
+    viewerInit(signedIn),
   );
 
 /** `idempotencyKey` stays the same for every retry of one submission (createSubmissionKey). */

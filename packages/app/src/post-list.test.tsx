@@ -48,7 +48,9 @@ const page = (items: unknown[], totalElements: number) =>
   Response.json({ items, page: 0, size: 20, totalElements });
 
 const stubFetch = (answer: (url: string) => Response | Promise<Response>) => {
-  const fetchMock = vi.fn((url: string) => Promise.resolve(answer(url)));
+  const fetchMock = vi.fn((url: string, _init?: RequestInit) =>
+    Promise.resolve(answer(url)),
+  );
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 };
@@ -56,17 +58,22 @@ const stubFetch = (answer: (url: string) => Response | Promise<Response>) => {
 const requested = (fetchMock: ReturnType<typeof stubFetch>) =>
   fetchMock.mock.calls.map(([url]) => url.replace('/api/backend/api/v1', ''));
 
-const renderList = (
-  props: { basePath?: string; searchable?: boolean } = {},
-  search = '',
-) => {
+type ListProps = {
+  basePath?: string;
+  searchable?: boolean;
+  signedIn?: boolean;
+};
+
+const listOf = (client: QueryClient, props: ListProps) => (
+  <QueryClientProvider client={client}>
+    <PostList signedIn={false} {...props} />
+  </QueryClientProvider>
+);
+
+const renderList = (props: ListProps = {}, search = '') => {
   real.replaceState(null, '', `/posts?${search}`);
   address.sync();
-  return render(
-    <QueryClientProvider client={new QueryClient()}>
-      <PostList {...props} />
-    </QueryClientProvider>,
-  );
+  return render(listOf(new QueryClient(), props));
 };
 
 beforeEach(() => {
@@ -86,6 +93,25 @@ afterEach(() => {
 });
 
 describe('PostList', () => {
+  it('marks the next read as a member once the page says so', async () => {
+    const fetchMock = stubFetch(() => page([post(1)], 21));
+    const viewer = () =>
+      fetchMock.mock.calls.map(([, init]) =>
+        new Headers(init?.headers).get('x-blueprint-viewer'),
+      );
+    real.replaceState(null, '', '/posts?');
+    address.sync();
+    const client = new QueryClient();
+    const view = render(listOf(client, { basePath: '/posts' }));
+    await screen.findByRole('link', { name: 'Post 1' });
+
+    view.rerender(listOf(client, { basePath: '/posts', signedIn: true }));
+    await userEvent.click(screen.getByRole('button', { name: '다음' }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(viewer()).toEqual([null, 'member']);
+  });
+
   it('links each post and pages forward in the address', async () => {
     stubFetch((url) => page([post(url.includes('page=1') ? 21 : 1)], 21));
 

@@ -102,3 +102,35 @@ describe('deleting a comment', () => {
     expect(screen.getByText('By u-kim')).toBeVisible();
   });
 });
+
+describe('reading a post', () => {
+  const reads = async (viewerId: string | null) => {
+    const sent: (string | null)[] = [];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      sent.push(new Headers(init?.headers).get('x-blueprint-viewer'));
+      return Response.json(
+        url.includes('/comments')
+          ? { items: [], page: 0, size: 20, totalElements: 0 }
+          : post,
+      );
+    });
+    const view = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PostDetail
+          id="p1"
+          viewerId={viewerId}
+          signInHref="/signin"
+          listHref="/posts"
+        />
+      </QueryClientProvider>,
+    );
+    await screen.findByText('아직 댓글이 없습니다.');
+    view.unmount();
+    return sent;
+  };
+
+  it('marks the post and comment reads of a member only', async () => {
+    expect(await reads('u-kim')).toEqual(['member', 'member']);
+    expect(await reads(null)).toEqual([null, null]);
+  });
+});
