@@ -46,6 +46,37 @@ describe('ConnectedAccounts', () => {
     );
   });
 
+  it('announces an email and password sign-in once it is linked', async () => {
+    let password = false;
+    vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+      if (path.endsWith('/identities/local') && init?.method === 'POST') {
+        password = true;
+        return new Response(null, { status: 204 });
+      }
+      return Response.json({ password, providers: ['github'] });
+    });
+    render(<ConnectedAccounts providers={providers} />, { wrapper });
+    fireEvent.click(await screen.findByRole('button', { name: '연결' }));
+    fireEvent.change(screen.getByLabelText('메일로 받은 코드'), {
+      target: { value: 'ABCD2345' },
+    });
+    fireEvent.change(screen.getByLabelText('새 비밀번호'), {
+      target: { value: 'a-long-enough-password' },
+    });
+    fireEvent.change(screen.getByLabelText('새 비밀번호 확인'), {
+      target: { value: 'a-long-enough-password' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '연결' }));
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        '이메일·비밀번호 로그인이 연결되었습니다.',
+      ),
+    );
+    expect(
+      screen.getByText('비밀번호와 연결된 계정으로 로그인할 수 있습니다.'),
+    ).toBeInTheDocument();
+  });
+
   it('explains why the last way to sign in stays', async () => {
     const fetch = vi.fn(async (_: string, init?: RequestInit) =>
       init?.method === 'DELETE'

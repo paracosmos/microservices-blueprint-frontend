@@ -1,4 +1,4 @@
-import { IdentityError, MFA_CODE_HEADER } from './identities';
+import { IdentityError, MFA_CODE_HEADER, PROBLEM } from './identities';
 
 const MFA = '/api/backend/api/v1/auth/mfa';
 const TOTP = `${MFA}/totp`;
@@ -88,3 +88,13 @@ export const codeErrorMessage = (error: unknown): string => {
   }
   return '문제가 발생했습니다. 다시 시도해 주세요.';
 };
+
+/** Asks for the one-time code a sensitive change needs. */
+export const CODE_NEEDED_MESSAGE =
+  '인증 앱의 6자리 코드나 복구 코드를 입력해 주세요.';
+
+/** The message for a step-up the backend refused (403): no code, or a wrong one. */
+export const stepUpErrorMessage = (error: IdentityError): string =>
+  error.type === PROBLEM.codeRequired
+    ? CODE_NEEDED_MESSAGE
+    : codeErrorMessage(error);

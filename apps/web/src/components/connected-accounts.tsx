@@ -31,6 +31,32 @@ const LINK_ERRORS: Record<string, string> = {
   unavailable: '지금은 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.',
 };
 
+/** What the last change on this card did, the most urgent first. */
+const noticeOf = ({
+  lastWay,
+  localLinked,
+  linkError,
+  linkedLabel,
+}: {
+  lastWay: boolean;
+  localLinked: boolean;
+  linkError?: string;
+  linkedLabel?: string;
+}): string | null => {
+  if (lastWay) {
+    return '유일한 로그인 수단이라 연결을 해제할 수 없습니다.';
+  }
+  if (localLinked) {
+    return '이메일·비밀번호 로그인이 연결되었습니다.';
+  }
+  if (linkError) {
+    return LINK_ERRORS[linkError] ?? LINK_ERRORS.unavailable ?? null;
+  }
+  return linkedLabel
+    ? `${linkedLabel} 계정이 연결되었습니다. 이제 이 계정으로 로그인할 수 있습니다.`
+    : null;
+};
+
 /** A provider this site offers, prepared on the server. */
 export interface ProviderOption {
   /** Lower-case name the backend uses: "google", "github". */
@@ -60,6 +86,7 @@ export function ConnectedAccounts({
     queryFn: fetchSignInMethods,
   });
   const [confirming, setConfirming] = useState<ProviderOption | null>(null);
+  const [localLinked, setLocalLinked] = useState(false);
   const unlink = useMutation({
     mutationFn: unlinkProvider,
     onSuccess: () => {
@@ -71,14 +98,12 @@ export function ConnectedAccounts({
     unlink.error instanceof IdentityError && unlink.error.status === 409;
   const totpEnabled = methods.data?.totpEnabled === true;
 
-  const linkedLabel = providers.find(({ id }) => id === linked)?.label;
-  const notice = lastWay
-    ? '유일한 로그인 수단이라 연결을 해제할 수 없습니다.'
-    : linkError
-      ? (LINK_ERRORS[linkError] ?? LINK_ERRORS.unavailable)
-      : linkedLabel
-        ? `${linkedLabel} 계정이 연결되었습니다. 이제 이 계정으로 로그인할 수 있습니다.`
-        : null;
+  const notice = noticeOf({
+    lastWay,
+    localLinked,
+    linkError,
+    linkedLabel: providers.find(({ id }) => id === linked)?.label,
+  });
 
   return (
     <Card>
@@ -106,7 +131,10 @@ export function ConnectedAccounts({
           </span>
         ) : null}
         {methods.data && !methods.data.password ? (
-          <LocalSignIn needsCode={totpEnabled} />
+          <LocalSignIn
+            needsCode={totpEnabled}
+            onLinked={() => setLocalLinked(true)}
+          />
         ) : null}
         {methods.data
           ? providers.map(({ id, label, linkPath }) => {
