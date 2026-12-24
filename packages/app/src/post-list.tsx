@@ -10,6 +10,7 @@ import { Button } from '@blueprint/ui/components/button';
 import { Skeleton } from '@blueprint/ui/components/skeleton';
 
 import { isRateLimited, isUnavailable } from './api-error';
+import { AuthorPhoto } from './author-photo';
 import {
   boardKeys,
   fetchPosts,
@@ -182,22 +183,28 @@ const PostRows = ({
       data-testid="post-list"
     >
       {posts.data.items.map((post) => (
-        <li key={post.id} className="flex flex-col gap-1 px-4 py-3">
-          {basePath ? (
-            <Link
-              href={postHref(basePath, post.id)}
-              className="font-medium hover:underline"
-            >
-              {post.title}
-            </Link>
-          ) : (
-            <span className="font-medium">{post.title}</span>
-          )}
-          <span className="text-xs text-muted-foreground">
-            {format.author(post.authorId, post.authorNickname)} ·{' '}
-            {format.date(post.createdAt)} ·{' '}
-            {t('posts.likes', { count: post.likeCount })}
-          </span>
+        <li key={post.id} className="flex items-center gap-3 px-4 py-3">
+          <AuthorPhoto
+            name={format.author(post.authorId, post.authorNickname)}
+            url={post.authorAvatarUrl}
+          />
+          <div className="flex min-w-0 flex-col gap-1">
+            {basePath ? (
+              <Link
+                href={postHref(basePath, post.id)}
+                className="font-medium hover:underline"
+              >
+                {post.title}
+              </Link>
+            ) : (
+              <span className="font-medium">{post.title}</span>
+            )}
+            <span className="text-xs text-muted-foreground">
+              {format.author(post.authorId, post.authorNickname)} ·{' '}
+              {format.date(post.createdAt)} ·{' '}
+              {t('posts.likes', { count: post.likeCount })}
+            </span>
+          </div>
         </li>
       ))}
     </ul>

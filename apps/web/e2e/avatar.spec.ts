@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-test('a member crops a photo, sees it and deletes it', async ({ page }) => {
+test('a member crops a photo, sees it on the account page and beside a post, and deletes it', async ({
+  page,
+}) => {
   test.skip(!!process.env.E2E_API_BASE_URL, 'needs a photo store');
   const violations: string[] = [];
   page.on('console', (message) => {
@@ -72,6 +74,19 @@ test('a member crops a photo, sees it and deletes it', async ({ page }) => {
       img.naturalHeight,
     ]),
   ).toEqual([256, 256]);
+
+  const title = `Photo ${Date.now()}`;
+  const written = await page.request.post('/api/backend/api/v1/posts', {
+    headers: { origin: 'http://localhost:3000' },
+    data: { title, content: 'c' },
+  });
+  expect(written.ok()).toBe(true);
+  await page.goto('/posts');
+  const row = page.getByRole('listitem').filter({ hasText: title });
+  await expect(row.locator('img')).toBeVisible();
+  await row.getByRole('link', { name: title }).click();
+  await expect(page.locator('article header img')).toBeVisible();
+  await page.goto('/me');
 
   await page.getByRole('button', { name: '사진 지우기' }).click();
   await page

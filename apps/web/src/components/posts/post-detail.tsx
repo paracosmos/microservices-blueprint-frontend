@@ -54,6 +54,7 @@ import {
   isUnavailable,
   retryList,
 } from '@blueprint/app/api-error';
+import { AuthorPhoto } from '@blueprint/app/author-photo';
 import {
   addComment,
   boardKeys,
@@ -126,16 +127,19 @@ export const PostDetail = ({
     );
   }
 
+  const author = format.author(post.data.authorId, post.data.authorNickname);
   return (
     <article className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">
           {post.data.title}
         </h1>
-        <p className="text-sm text-muted-foreground">
-          {format.author(post.data.authorId, post.data.authorNickname)} ·{' '}
-          {format.date(post.data.createdAt)}
-        </p>
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <AuthorPhoto name={author} url={post.data.authorAvatarUrl} />
+          <p>
+            {author} · {format.date(post.data.createdAt)}
+          </p>
+        </div>
       </header>
       <PostContent markdown={post.data.content} />
       <div className="flex flex-wrap items-start gap-2">
@@ -354,21 +358,27 @@ const Comments = ({
         {items.map((comment) => (
           <li
             key={comment.id}
-            className="flex flex-col gap-1 rounded-lg border px-4 py-3"
+            className="flex gap-3 rounded-lg border px-4 py-3"
           >
-            <p className="whitespace-pre-wrap">{comment.body}</p>
-            <p className="text-xs text-muted-foreground">
-              {format.author(comment.authorId, comment.authorNickname)} ·{' '}
-              {format.date(comment.createdAt)}
-            </p>
-            {viewerId === comment.authorId ? (
-              <DeleteComment
-                postId={id}
-                id={comment.id}
-                body={comment.body}
-                heading={heading}
-              />
-            ) : null}
+            <AuthorPhoto
+              name={format.author(comment.authorId, comment.authorNickname)}
+              url={comment.authorAvatarUrl}
+            />
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <p className="whitespace-pre-wrap">{comment.body}</p>
+              <p className="text-xs text-muted-foreground">
+                {format.author(comment.authorId, comment.authorNickname)} ·{' '}
+                {format.date(comment.createdAt)}
+              </p>
+              {viewerId === comment.authorId ? (
+                <DeleteComment
+                  postId={id}
+                  id={comment.id}
+                  body={comment.body}
+                  heading={heading}
+                />
+              ) : null}
+            </div>
           </li>
         ))}
       </ul>
