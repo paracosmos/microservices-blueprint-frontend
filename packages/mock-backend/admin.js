@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto';
 
 const ADMIN_PATH =
-  /^\/api\/v1\/admin\/(members|terms|posts|comments|files|audit)(?:\/([^/]+))?(?:\/([^/]+))?$/;
+  /^\/api\/v1\/admin\/(members|terms|posts|comments|files|audit)(?:\/([^/]+))?(?:\/([^/]+|reports\/dismiss))?$/;
 const REASON_MAX = 500;
 const PAGE_MAX = 1_000;
 const DEFAULT_PAGE_SIZE = 20;
@@ -78,12 +78,13 @@ const mapItems = (page, view) => ({ ...page, items: page.items.map(view) });
 
 /**
  * @param store the state of the mock: `users` by email, `terms`, `posts` newest
- * first, `comments` by post id, `files` by id, and `signOut(email)`.
+ * first, `comments` and `reports` by post id, `files` by id, and `signOut(email)`.
  */
 export const createAdminApi = ({
   users,
   terms,
   posts,
+  reports,
   comments,
   files,
   signOut,
@@ -214,19 +215,54 @@ export const createAdminApi = ({
     return post;
   };
 
-  const summaryOf = ({ content: _content, ...post }) => post;
+  const openReports = ({ id, deletedAt }) =>
+    deletedAt ? [] : (reports.get(id) ?? []).filter(({ settled }) => !settled);
 
-  const setHidden = ({ id, action, actor, body }) => {
+  const summaryOf = ({ content: _content, ...post }) => ({
+    ...post,
+    openReports: openReports(post).length,
+  });
+
+  const detailOf = (post) => {
+    const open = openReports(post);
+    const counts = Map.groupBy(open, ({ reason }) => reason);
+    return {
+      ...post,
+      openReports: open.length,
+      reportReasons: [...counts]
+        .map(([reason, given]) => ({
+          reason,
+          count: given.length,
+        }))
+        .sort((a, b) => b.count - a.count || (a.reason < b.reason ? -1 : 1)),
+    };
+  };
+
+  const DECISIONS = {
+    hide: 'post.hide',
+    unhide: 'post.unhide',
+    'reports/dismiss': 'post.dismiss_reports',
+  };
+
+  /** Hides or shows a post and settles its open reports. */
+  const decide = ({ id, action, actor, body }) => {
     const reason = reasonOf(body);
     const post = postOf(id);
-    if (post.deletedAt || !['hide', 'unhide'].includes(action))
-      throw notFound();
+    if (post.deletedAt || !DECISIONS[action]) throw notFound();
+    const isHidden = Boolean(post.hiddenAt);
+    if (action === 'unhide' && !isHidden) return { status: 204 };
+    const open = openReports(post);
     const hide = action === 'hide';
-    if (hide !== Boolean(post.hiddenAt)) {
-      if (hide) post.hiddenAt = Date.now();
-      else delete post.hiddenAt;
-      record('content', actor, `post.${action}`, id, { reason });
-    }
+    const moves =
+      hide !== isHidden && (open.length > 0 || action !== 'reports/dismiss');
+    if (!moves && open.length === 0) return { status: 204 };
+    for (const report of open) report.settled = true;
+    if (moves && hide) post.hiddenAt = Date.now();
+    if (moves && !hide) delete post.hiddenAt;
+    record('content', actor, DECISIONS[action], id, {
+      reason,
+      ...(open.length > 0 && { reports: open.length }),
+    });
     return { status: 204 };
   };
 
@@ -321,15 +357,19 @@ export const createAdminApi = ({
         mapItems(
           // Kept newest first; `select` expects the order of writing.
           select(posts.toReversed(), query, {
-            matches: { status: contentStatus, authorId: (p) => p.authorId },
+            matches: {
+              status: contentStatus,
+              authorId: (p) => p.authorId,
+              reported: (p) => String(openReports(p).length > 0),
+            },
             text: (p) => p.title,
           }),
           summaryOf,
         ),
       ),
-    'GET posts 1': ({ id }) => ok(postOf(id)),
+    'GET posts 1': ({ id }) => ok(detailOf(postOf(id))),
     'PUT posts 1': editPost,
-    'POST posts 2': setHidden,
+    'POST posts 2': decide,
     'DELETE posts 1': deletePost,
     'GET comments 0': ({ query }) =>
       ok(

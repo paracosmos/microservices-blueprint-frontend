@@ -10,6 +10,7 @@ import {
   postSchema,
   type NewComment,
   type NewPost,
+  type NewReport,
 } from '@blueprint/schema';
 import type { RequestBody, board } from '@blueprint/api-contract';
 import { idempotencyHeader, viewerInit } from '@blueprint/auth/client';
@@ -162,6 +163,18 @@ export const setLiked = async (id: string, liked: boolean): Promise<void> => {
     `${method} /api/v1/posts/{id}/like`,
     `${BASE}/${encodeURIComponent(id)}/like`,
     { method },
+  );
+};
+
+/** Reports a post; the same member reporting it again changes nothing. */
+export const reportPost = async (
+  id: string,
+  report: NewReport,
+): Promise<void> => {
+  await request(
+    'POST /api/v1/posts/{id}/reports',
+    `${BASE}/${encodeURIComponent(id)}/reports`,
+    json(report),
   );
 };
 

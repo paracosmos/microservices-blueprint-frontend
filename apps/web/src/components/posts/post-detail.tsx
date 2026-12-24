@@ -70,6 +70,7 @@ import { useBoardFormat } from '@blueprint/app/use-board-format';
 
 import { POSTS_PATH } from '@/lib/routes';
 
+import { ReportButton } from './report-button';
 import { ShareButton } from './share-button';
 
 interface PostDetailProps {
@@ -146,6 +147,12 @@ export const PostDetail = ({
           liked={liked}
         />
         <ShareButton title={post.data.title} />
+        {viewerId === post.data.authorId ? null : (
+          <ReportButton
+            id={id}
+            signInHref={viewerId === null ? signInHref : null}
+          />
+        )}
       </div>
       {viewerId === post.data.authorId ? (
         <div className="flex flex-col gap-2">
