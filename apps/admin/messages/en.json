@@ -47,6 +47,7 @@
   },
   "fields": {
     "status": "Status",
+    "reports": "Reports",
     "role": "Role",
     "nickname": "Nickname",
     "email": "Email",
@@ -75,6 +76,7 @@
     "detail": "Details",
     "reason": "Reason",
     "changed": "Changed",
+    "settledReports": "Reports settled",
     "postId": "Post ID",
     "authorId": "Author ID",
     "ownerId": "Owner ID",
@@ -129,6 +131,7 @@
       "postEdit": "Post edited",
       "postHide": "Post hidden",
       "postUnhide": "Post shown again",
+      "postDismissReports": "Reports dismissed",
       "postDelete": "Post deleted",
       "commentDelete": "Comment deleted",
       "fileDelete": "File deleted"
@@ -168,6 +171,31 @@
     "named": "Show again: {name}",
     "title": "Show this post again?",
     "description": "It appears on the board and in search again."
+  },
+  "keepHidden": {
+    "label": "Keep hidden",
+    "named": "Keep hidden: {name}",
+    "title": "Keep this post hidden?",
+    "description": "The reports are settled and the post stays hidden. You can show it again later."
+  },
+  "dismiss": {
+    "label": "Dismiss reports",
+    "named": "Dismiss reports: {name}",
+    "title": "Dismiss the reports on this post?",
+    "visible": "The post stays visible. Dismissed reports cannot hide it again.",
+    "hidden": "It appears on the board and in search again. Dismissed reports cannot hide it again."
+  },
+  "reports": {
+    "open": "Open reports",
+    "count": "{count, plural, one {# report} other {# reports}}",
+    "reasons": {
+      "spam": "Spam or advertising",
+      "abuse": "Abuse or harassment",
+      "sexual": "Sexual content",
+      "privacy": "Personal data exposed",
+      "illegal": "Illegal content",
+      "other": "Something else"
+    }
   },
   "viewPost": "View post",
   "openFile": "Open file",

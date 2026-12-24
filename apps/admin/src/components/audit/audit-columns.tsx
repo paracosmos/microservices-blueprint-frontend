@@ -21,6 +21,10 @@ export const CONTENT_ACTIONS = [
   { value: 'post.edit', label: 'audit.actions.postEdit' },
   { value: 'post.hide', label: 'audit.actions.postHide' },
   { value: 'post.unhide', label: 'audit.actions.postUnhide' },
+  {
+    value: 'post.dismiss_reports',
+    label: 'audit.actions.postDismissReports',
+  },
   { value: 'post.delete', label: 'audit.actions.postDelete' },
   { value: 'comment.delete', label: 'audit.actions.commentDelete' },
   { value: 'file.delete', label: 'audit.actions.fileDelete' },
@@ -40,6 +44,7 @@ const DETAIL_LABELS: Record<string, TextKey> = {
   version: 'fields.version',
   locale: 'fields.locale',
   changed: 'fields.changed',
+  reports: 'fields.settledReports',
 };
 
 /** Names of the parts an edit can change. */

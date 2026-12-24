@@ -83,6 +83,73 @@ it.each([
   ).toEqual(Array(edits).fill('/posts/p1/edit'));
 });
 
+it.each([
+  ['visible', {}, ['숨김: Hello', '신고 기각: Hello', '삭제: Hello']],
+  [
+    'hidden',
+    { hiddenAt: 1 },
+    ['숨김 유지: Hello', '신고 기각: Hello', '삭제: Hello'],
+  ],
+])('offers to settle open reports: %s', async (_name, change, names) => {
+  stubBackend({
+    'GET /posts': () => pageOf([{ ...post, ...change, openReports: 3 }]),
+  });
+  renderScreen(<AdminPostList />);
+  const table = within(await screen.findByRole('table'));
+  expect(
+    table.getAllByRole('button').map((b) => b.getAttribute('aria-label')),
+  ).toEqual(names);
+  expect(table.getByRole('cell', { name: '3' })).toBeVisible();
+});
+
+it('asks for reported posts only', async () => {
+  visit('/posts?reported=true');
+  const backend = stubBackend({ 'GET /posts': () => pageOf([]) });
+  renderScreen(<AdminPostList />);
+  expect(await screen.findByText('표시할 항목이 없습니다.')).toBeVisible();
+  expect(new URLSearchParams(backend.calls[0]?.search).get('reported')).toBe(
+    'true',
+  );
+  expect(screen.getByRole('combobox', { name: '신고' })).toHaveValue('true');
+});
+
+it.each([
+  ['숨김 유지', 'POST /posts/p1/hide'],
+  ['신고 기각', 'POST /posts/p1/reports/dismiss'],
+])('settles the reports of a hidden post: %s', async (label, route) => {
+  let open = [
+    { reason: 'spam', count: 2 },
+    { reason: 'newer', count: 1 },
+  ];
+  const backend = stubBackend({
+    'GET /posts/p1': () =>
+      Response.json({
+        ...post,
+        content: 'Body',
+        hiddenAt: 1,
+        openReports: open.length,
+        reportReasons: open,
+      }),
+    [route]: () => {
+      open = [];
+      return done();
+    },
+  });
+  renderScreen(<PostView id="p1" />);
+  expect(await screen.findByText('스팸·광고: 2건')).toBeVisible();
+  expect(screen.getByText('newer: 1건')).toBeVisible();
+  await userEvent.click(
+    screen.getByRole('button', { name: `${label}: Hello` }),
+  );
+  const dialog = within(await screen.findByRole('alertdialog'));
+  await userEvent.type(dialog.getByLabelText('사유'), 'checked');
+  await userEvent.click(dialog.getByRole('button', { name: label }));
+  await waitFor(() =>
+    expect(screen.queryByText('처리할 신고')).not.toBeInTheDocument(),
+  );
+  expect(backend.of(route)[0]?.body).toEqual({ reason: 'checked' });
+});
+
 it('hides a post with a reason and reads the list again', async () => {
   let shown = post;
   const backend = stubBackend({
