@@ -18,6 +18,7 @@ export const MEMBER_ACTIONS = [
   { value: 'terms.translate', label: 'audit.actions.termsTranslate' },
 ] as const;
 export const CONTENT_ACTIONS = [
+  { value: 'post.edit', label: 'audit.actions.postEdit' },
   { value: 'post.hide', label: 'audit.actions.postHide' },
   { value: 'post.unhide', label: 'audit.actions.postUnhide' },
   { value: 'post.delete', label: 'audit.actions.postDelete' },
@@ -38,6 +39,13 @@ const DETAIL_LABELS: Record<string, TextKey> = {
   kind: 'fields.kind',
   version: 'fields.version',
   locale: 'fields.locale',
+  changed: 'fields.changed',
+};
+
+/** Names of the parts an edit can change. */
+const PART_LABELS: Record<string, TextKey> = {
+  title: 'fields.title',
+  content: 'fields.content',
 };
 
 const detailText = (value: unknown) => {
@@ -78,11 +86,20 @@ const Detail = ({ detail }: AuditEntry) => {
     const label = DETAIL_LABELS[name];
     return label ? t(label) : name;
   };
+  const textOf = (name: string, value: unknown) =>
+    name === 'changed' && Array.isArray(value)
+      ? value
+          .map((part) => {
+            const label = PART_LABELS[String(part)];
+            return label ? t(label) : String(part);
+          })
+          .join(', ')
+      : detailText(value);
   return (
     <ul className="max-w-md whitespace-pre-wrap">
       {Object.entries(detail).map(([name, value]) => (
         <li key={name}>
-          {labelOf(name)}: {detailText(value)}
+          {labelOf(name)}: {textOf(name, value)}
         </li>
       ))}
     </ul>

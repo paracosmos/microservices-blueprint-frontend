@@ -148,6 +148,17 @@ test('a hidden post is gone from the board until it is shown again', async ({
   ).toBeVisible();
   expect(await onBoard()).toBe(404);
 
+  await page.getByRole('link', { name: `수정: ${title}` }).click();
+  await page
+    .getByRole('textbox', { name: '내용' })
+    .getByText('Soon hidden.')
+    .click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' Edited.');
+  await page.getByRole('button', { name: '저장' }).click();
+  await expect(page.getByText('Soon hidden. Edited.')).toBeVisible();
+  expect(await onBoard()).toBe(404);
+
   await act(page, `숨김 해제: ${title}`, reason);
   await expect(
     page.getByRole('button', { name: `숨김: ${title}` }),
@@ -159,6 +170,8 @@ test('a hidden post is gone from the board until it is shown again', async ({
   await expect(page.getByRole('row').filter({ hasText: reason })).toHaveCount(
     2,
   );
+  await expect(page.getByRole('cell', { name: '글 수정' })).toBeVisible();
+  await expect(page.getByText('변경: 내용')).toBeVisible();
 
   await page.goto(`/posts/${id}`);
   await act(page, `삭제: ${title}`);

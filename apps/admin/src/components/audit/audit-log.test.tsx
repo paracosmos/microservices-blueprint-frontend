@@ -24,6 +24,23 @@ it('names the action and shows a dash for a detail without a value', async () =>
   expect(screen.getByText('소유자: -')).toBeVisible();
 });
 
+it('names what an edit changed', async () => {
+  visit('/audit?tab=content');
+  stubBackend({
+    'GET /audit/content': () =>
+      pageOf([
+        {
+          ...entry,
+          action: 'post.edit',
+          detail: { authorId: 'u-kim', changed: ['title', 'content'] },
+        },
+      ]),
+  });
+  renderScreen(<AuditLog />);
+  expect(await screen.findByRole('cell', { name: '글 수정' })).toBeVisible();
+  expect(screen.getByText('변경: 제목, 내용')).toBeVisible();
+});
+
 it('shows an action it does not know as it is', async () => {
   visit('/audit?tab=content');
   stubBackend({

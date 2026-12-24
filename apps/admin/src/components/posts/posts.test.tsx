@@ -66,16 +66,21 @@ it('keeps an email typed as an id out of the address', async () => {
 });
 
 it.each([
-  ['visible', {}, ['숨김: Hello', '삭제: Hello']],
-  ['hidden', { hiddenAt: 1 }, ['숨김 해제: Hello', '삭제: Hello']],
-  ['deleted', { hiddenAt: 1, deletedAt: 2 }, []],
-])('offers what can be done: %s', async (_name, change, names) => {
+  ['visible', {}, ['숨김: Hello', '삭제: Hello'], 1],
+  ['hidden', { hiddenAt: 1 }, ['숨김 해제: Hello', '삭제: Hello'], 1],
+  ['deleted', { hiddenAt: 1, deletedAt: 2 }, [], 0],
+])('offers what can be done: %s', async (_name, change, names, edits) => {
   stubBackend({ 'GET /posts': () => pageOf([{ ...post, ...change }]) });
   renderScreen(<AdminPostList />);
   const table = within(await screen.findByRole('table'));
   expect(
     table.queryAllByRole('button').map((b) => b.getAttribute('aria-label')),
   ).toEqual(names);
+  expect(
+    table
+      .queryAllByRole('link', { name: '수정: Hello' })
+      .map((link) => link.getAttribute('href')),
+  ).toEqual(Array(edits).fill('/posts/p1/edit'));
 });
 
 it('hides a post with a reason and reads the list again', async () => {
