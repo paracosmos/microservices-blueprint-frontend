@@ -6,8 +6,7 @@ import { gfm } from 'micromark-extension-gfm';
 const MAX_CHARACTERS = 160;
 /** Parsing slows with the square of some inputs, so only the start of a text is read. */
 const MAX_SOURCE = 2000;
-const TAG = /<[^<>]*>/g;
-const LINE_BREAK_TAG = /^<br\b/i;
+const LINE_BREAK_TAG = /^br\b/i;
 
 /** Nodes whose children are blocks, so their texts are kept apart. */
 const BLOCK_PARENTS = new Set<Nodes['type']>([
@@ -19,6 +18,18 @@ const BLOCK_PARENTS = new Set<Nodes['type']>([
   'tableRow',
   'footnoteDefinition',
 ]);
+
+/** The text between tags; the result never holds a `<`. */
+const withoutTags = (html: string): string => {
+  const [start = '', ...rest] = html.split('<');
+  return rest.reduce(
+    (text, part) =>
+      text +
+      (LINE_BREAK_TAG.test(part) ? ' ' : '') +
+      part.slice(part.indexOf('>') + 1),
+    start,
+  );
+};
 
 const textOf = (node: Nodes): string => {
   if ('children' in node) {
@@ -34,9 +45,7 @@ const textOf = (node: Nodes): string => {
     case 'break':
       return ' ';
     case 'html':
-      return node.value.replaceAll(TAG, (tag) =>
-        LINE_BREAK_TAG.test(tag) ? ' ' : '',
-      );
+      return withoutTags(node.value);
     default:
       return '';
   }
