@@ -1,12 +1,16 @@
+import { editPostHref } from '@blueprint/app/board-api';
 import type { AdminPostSummary } from '@blueprint/schema';
+import { buttonVariants } from '@blueprint/ui/components/button';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { ActionButton, ReasonButton } from '@/components/reason-dialog';
 import { removeContent, setPostHidden } from '@/lib/admin-api';
+import { POSTS_PATH } from '@/lib/routes';
 
 import { postStatus } from './post-status';
 
-/** Hiding, showing again and deleting; a deleted post has no way back. */
+/** Editing, hiding, showing again and deleting; a deleted post has no way back. */
 export const PostActions = ({ post }: { post: AdminPostSummary }) => {
   const t = useTranslations();
   const status = postStatus(post);
@@ -16,6 +20,13 @@ export const PostActions = ({ post }: { post: AdminPostSummary }) => {
   const { id, title } = post;
   return (
     <div className="flex gap-2">
+      <Link
+        href={editPostHref(POSTS_PATH, id)}
+        aria-label={t('edit.named', { name: title })}
+        className={buttonVariants({ variant: 'outline', size: 'sm' })}
+      >
+        {t('edit.label')}
+      </Link>
       {status === 'hidden' ? (
         <ReasonButton
           label={t('unhide.label')}

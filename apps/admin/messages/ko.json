@@ -9,6 +9,7 @@
     "files": "파일",
     "audit": "감사 로그",
     "newPost": "새 글",
+    "editPost": "글 수정",
     "newTerms": "새 약관 버전",
     "newVersion": "새 버전",
     "management": "관리",
@@ -73,6 +74,7 @@
     "target": "대상",
     "detail": "상세",
     "reason": "사유",
+    "changed": "변경",
     "postId": "글 id",
     "authorId": "작성자 id",
     "ownerId": "소유자 id",
@@ -124,6 +126,7 @@
       "memberWithdraw": "회원 탈퇴",
       "termsPublish": "약관 발행",
       "termsTranslate": "약관 번역 등록",
+      "postEdit": "글 수정",
       "postHide": "글 숨김",
       "postUnhide": "글 숨김 해제",
       "postDelete": "글 삭제",
@@ -148,6 +151,11 @@
       "title": "이 글을 삭제할까요?",
       "description": "되돌릴 수 없습니다. 잠시 막으려면 삭제 대신 숨기세요."
     }
+  },
+  "edit": {
+    "label": "수정",
+    "named": "수정: {name}",
+    "deleted": "삭제된 글은 수정할 수 없습니다."
   },
   "hide": {
     "label": "숨김",

@@ -9,6 +9,7 @@
     "files": "Files",
     "audit": "Audit log",
     "newPost": "New post",
+    "editPost": "Edit post",
     "newTerms": "New terms version",
     "newVersion": "New version",
     "management": "Management",
@@ -73,6 +74,7 @@
     "target": "Target",
     "detail": "Details",
     "reason": "Reason",
+    "changed": "Changed",
     "postId": "Post ID",
     "authorId": "Author ID",
     "ownerId": "Owner ID",
@@ -124,6 +126,7 @@
       "memberWithdraw": "Member account closed",
       "termsPublish": "Terms published",
       "termsTranslate": "Terms translation added",
+      "postEdit": "Post edited",
       "postHide": "Post hidden",
       "postUnhide": "Post shown again",
       "postDelete": "Post deleted",
@@ -148,6 +151,11 @@
       "title": "Delete this post?",
       "description": "This cannot be undone. To take it down for a while, hide it instead."
     }
+  },
+  "edit": {
+    "label": "Edit",
+    "named": "Edit: {name}",
+    "deleted": "A deleted post cannot be edited."
   },
   "hide": {
     "label": "Hide",

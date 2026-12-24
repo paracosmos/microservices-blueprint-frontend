@@ -17,6 +17,7 @@ import {
   adminTermsPageSchema,
   adminTermsSchema,
   auditPageSchema,
+  type NewPost,
   type NewTerms,
   type NewTermsTranslation,
 } from '@blueprint/schema';
@@ -36,6 +37,8 @@ export const adminKeys = {
   /** Under the board's lists, so writing a post refreshes it too. */
   posts: (query: ListQuery) => [...boardKeys.lists(), 'admin', query],
   post: (id: string) => [...ADMIN_KEY, 'post', id],
+  /** The read an edit form starts from; apart, so that no refresh takes the form away. */
+  postEdit: (id: string) => ['admin-post-edit', id],
   comments: (query: ListQuery) => [...ADMIN_KEY, 'comments', query],
   files: (query: ListQuery) => [...ADMIN_KEY, 'files', query],
   audit: (log: AuditLogName, query: ListQuery) => [
@@ -206,6 +209,15 @@ export const fetchAdminPosts = (query: ListQuery) =>
 export const fetchAdminPost = (id: string) =>
   signedIn(
     call('GET /api/v1/admin/posts/{id}', at('posts', id), adminPostSchema),
+  );
+
+/** Replaces the text of anyone's post, a hidden one included. */
+export const updateAdminPost = (id: string, post: NewPost) =>
+  signedIn(
+    request('PUT /api/v1/admin/posts/{id}', at('posts', id), {
+      ...json(post),
+      method: 'PUT',
+    }),
   );
 
 export const setPostHidden = (id: string, hidden: boolean, reason: string) => {

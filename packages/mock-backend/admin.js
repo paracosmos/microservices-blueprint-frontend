@@ -230,6 +230,22 @@ export const createAdminApi = ({
     return { status: 204 };
   };
 
+  const editPost = ({ id, actor, body }) => {
+    const text = { title: body?.title?.trim(), content: body?.content?.trim() };
+    if (!text.title || !text.content) throw new Refusal(400, 'invalid post');
+    const post = postOf(id);
+    if (post.deletedAt) throw notFound();
+    const changed = Object.keys(text).filter((key) => post[key] !== text[key]);
+    if (changed.length > 0) {
+      Object.assign(post, text);
+      record('content', actor, 'post.edit', id, {
+        authorId: post.authorId,
+        changed,
+      });
+    }
+    return { status: 204 };
+  };
+
   const deletePost = ({ id, actor }) => {
     const post = postOf(id);
     if (post.deletedAt) throw notFound();
@@ -312,6 +328,7 @@ export const createAdminApi = ({
         ),
       ),
     'GET posts 1': ({ id }) => ok(postOf(id)),
+    'PUT posts 1': editPost,
     'POST posts 2': setHidden,
     'DELETE posts 1': deletePost,
     'GET comments 0': ({ query }) =>
@@ -364,7 +381,7 @@ export const createAdminApi = ({
         action,
         actor,
         query: Object.fromEntries(url.searchParams),
-        body: method === 'POST' ? await readBody() : undefined,
+        body: ['POST', 'PUT'].includes(method) ? await readBody() : undefined,
       });
     } catch (error) {
       if (!(error instanceof Refusal)) throw error;
