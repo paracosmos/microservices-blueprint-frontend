@@ -253,5 +253,16 @@
       "submit": "Post",
       "failed": "The comment could not be posted. Please try again."
     }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "linkUnread": "Notifications, {count} unread",
+    "loadFailed": "The notifications could not be loaded.",
+    "empty": "There are no notifications yet.",
+    "readAll": "Mark all as read",
+    "readFailed": "They could not be marked as read. Please try again.",
+    "unread": "Unread",
+    "commentOnPost": "Someone commented on your post.",
+    "other": "You have a new notification."
   }
 }

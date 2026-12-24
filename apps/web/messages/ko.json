@@ -253,5 +253,16 @@
       "submit": "등록",
       "failed": "댓글을 등록하지 못했습니다. 다시 시도해 주세요."
     }
+  },
+  "notifications": {
+    "title": "알림",
+    "linkUnread": "알림, 안 읽음 {count}개",
+    "loadFailed": "알림을 불러오지 못했습니다.",
+    "empty": "아직 알림이 없습니다.",
+    "readAll": "모두 읽음",
+    "readFailed": "읽음으로 표시하지 못했습니다. 다시 시도해 주세요.",
+    "unread": "안 읽음",
+    "commentOnPost": "내 글에 댓글이 달렸습니다.",
+    "other": "새 알림이 있습니다."
   }
 }

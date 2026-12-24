@@ -5,6 +5,7 @@ import { LocaleSelect } from '@blueprint/app/locale-select';
 import { Logo } from '@blueprint/ui/components/logo';
 import { ModeToggle } from '@blueprint/ui/components/mode-toggle';
 
+import { MemberNotifications } from '@/components/notifications/member-notifications';
 import { POSTS_PATH } from '@/lib/routes';
 
 export function SiteHeader({ children }: { children?: React.ReactNode }) {
@@ -25,6 +26,7 @@ export function SiteHeader({ children }: { children?: React.ReactNode }) {
           </Link>
         </nav>
         <div className="flex items-center gap-1 sm:gap-2">
+          <MemberNotifications />
           {children}
           <LocaleSelect />
           <ModeToggle />

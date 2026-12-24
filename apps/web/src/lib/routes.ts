@@ -1,5 +1,6 @@
 export const POSTS_PATH = '/posts';
 export const NEW_POST_PATH = '/posts/new';
+export const NOTIFICATIONS_PATH = '/notifications';
 /** Where a member lands without a `next`. */
 export const ACCOUNT_PATH = '/me';
 /** The page mailed verification links open. */
