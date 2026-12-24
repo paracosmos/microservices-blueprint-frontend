@@ -16,7 +16,7 @@ export function SiteHeader({ children }: { children?: React.ReactNode }) {
         <nav className="flex items-center gap-2 sm:gap-4">
           <Link href="/">
             {/* The mark alone where the menu needs the room; the name stays for screen readers. */}
-            <Logo className="max-[359px]:[&_[data-slot=logo-text]]:sr-only" />
+            <Logo className="max-[389px]:[&_[data-slot=logo-text]]:sr-only" />
           </Link>
           <Link
             href={POSTS_PATH}

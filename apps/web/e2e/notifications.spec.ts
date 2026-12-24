@@ -64,7 +64,7 @@ test('a comment notifies the author until it is opened', async ({
       path,
     ).toBeVisible();
   }
-  for (const width of [320, 360, 1280]) {
+  for (const width of [320, 360, 390, 1280]) {
     await page.setViewportSize({ width, height: 700 });
     for (const path of ['/me', '/']) {
       await page.goto(path);
