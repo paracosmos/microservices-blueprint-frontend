@@ -2,14 +2,16 @@ import { getSession } from '@blueprint/auth/next';
 
 import { PostDetail } from '@/components/posts/post-detail';
 import { SiteHeader } from '@/components/site-header';
+import { postMetadata } from '@/lib/post-metadata';
 import { POSTS_PATH, signInHref } from '@/lib/routes';
 import { postHref } from '@blueprint/app/board-api';
 
-export default async function PostPage({
-  params,
-}: Readonly<{
-  params: Promise<{ id: string }>;
-}>) {
+type PostPageProps = Readonly<{ params: Promise<{ id: string }> }>;
+
+export const generateMetadata = async ({ params }: PostPageProps) =>
+  postMetadata((await params).id);
+
+export default async function PostPage({ params }: PostPageProps) {
   const [{ id }, session] = await Promise.all([params, getSession()]);
   const here = postHref(POSTS_PATH, id);
 

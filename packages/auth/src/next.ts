@@ -11,7 +11,7 @@ import {
   signUpRequestSchema,
   type SessionClaims,
 } from '@blueprint/schema';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { NextResponse, type NextRequest } from 'next/server';
 
@@ -38,6 +38,7 @@ import {
   passwordResetEnabled,
   type AuthConfig,
 } from './config';
+import { edgeHeaders } from './client-ip';
 import {
   accessCookieName,
   clearedSessionCookies,
@@ -113,6 +114,27 @@ export async function getSession(): Promise<SessionClaims | null> {
   const token = store.get(accessCookieName(config))?.value;
   return token ? verifyAccessToken(token, config) : null;
 }
+
+/** GETs a backend path without the session, so the answer holds only what everyone may see. */
+export const readAsVisitor = async (
+  segments: string[],
+  timeoutMs: number,
+): Promise<Response> => {
+  const config = loadAuthConfig();
+  return fetch(upstreamUrl(config.apiBaseUrl, segments), {
+    headers: {
+      accept: 'application/json',
+      ...edgeHeaders(config, await headers()),
+    },
+    // A followed redirect would carry the edge secret to another host.
+    redirect: 'manual',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+};
+
+/** This site's configured origin (AUTH_PUBLIC_ORIGIN), if any. */
+export const publicOrigin = () => loadAuthConfig().publicOrigin;
 
 /** Whether the signed-in account is an admin whose role waits for two-step sign-in (TOTP). */
 export async function needsAdminTotp(): Promise<boolean> {
