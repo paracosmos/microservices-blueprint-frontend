@@ -6,6 +6,8 @@ const password = process.env.E2E_PASSWORD ?? 'correct-horse-battery';
 const adminEmail = process.env.E2E_ADMIN_EMAIL ?? 'admin@example.com';
 const suspendEmail = process.env.E2E_SUSPEND_EMAIL ?? 'suspend@example.com';
 const useMock = !process.env.E2E_API_BASE_URL;
+const MOCK_API = 'http://localhost:4011/api/v1';
+const reporters = ['kim@example.com', 'lee@example.com', 'park@example.com'];
 const ADMIN_API = '/api/backend/api/v1/admin';
 
 test.skip(
@@ -205,5 +207,55 @@ test('an admin adds a translation of the terms, and it is logged', async ({
     page.getByRole('cell', { name: '약관 번역 등록' }),
   ).toBeVisible();
   await expect(page.getByText('언어: en')).toBeVisible();
+  expect(violations).toEqual([]);
+});
+
+test('reported posts are found and their reports dismissed', async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  // The three reporters exist in the mock only.
+  test.skip(!useMock, 'a real backend has no such members');
+  const violations = watchPolicy(page);
+  const title = `Report me ${Date.now()}`;
+  await signInAsAdmin(page);
+  const headers = { origin: baseURL ?? '' };
+  const created = await page.request.post('/api/backend/api/v1/posts', {
+    headers,
+    data: { title, content: 'Text' },
+  });
+  const { id } = await created.json();
+  // Members have no session in this app, so they report at the backend itself.
+  for (const email of reporters) {
+    const login = await request.post(`${MOCK_API}/auth/signin`, {
+      data: { email, password },
+    });
+    const { accessToken } = await login.json();
+    const reported = await request.post(`${MOCK_API}/posts/${id}/reports`, {
+      headers: { authorization: `Bearer ${accessToken}` },
+      data: { reason: 'spam' },
+    });
+    expect(reported.status(), email).toBe(204);
+  }
+
+  await page.goto('/posts');
+  await page.getByRole('combobox', { name: '신고' }).selectOption('true');
+  await expect(page).toHaveURL(/reported=true/);
+  await page.getByRole('link', { name: title, exact: true }).click();
+  await expect(page.getByText('스팸·광고: 3건')).toBeVisible();
+  await expect(page.getByText('숨김', { exact: true })).toBeVisible();
+  await act(page, `신고 기각: ${title}`, 'checked');
+  await expect(
+    page.getByRole('button', { name: `숨김: ${title}` }),
+  ).toBeVisible();
+  await expect(page.getByText('처리할 신고')).toBeHidden();
+
+  await page.goto('/posts?reported=true');
+  await expect(page.getByText('게시글 0개')).toBeVisible();
+  await page.goto(`/audit?targetId=${id}`);
+  await page.getByRole('tab', { name: '콘텐츠' }).click();
+  await expect(page.getByRole('cell', { name: '신고 기각' })).toBeVisible();
+  await expect(page.getByText('처리한 신고: 3')).toBeVisible();
   expect(violations).toEqual([]);
 });

@@ -14,6 +14,7 @@ import { StatusBadge } from '@/components/status-badge';
 import { Time } from '@/components/time';
 import { adminKeys, fetchAdminPost, ITEM_READS } from '@/lib/admin-api';
 
+import { OpenReports } from './open-reports';
 import { PostActions } from './post-actions';
 import { postStatus } from './post-status';
 
@@ -53,6 +54,7 @@ export const PostView = ({ id }: { id: string }) => {
         </div>
       </header>
       {post.isRefetchError && <QueryError query={post} />}
+      <OpenReports reasons={post.data.reportReasons} />
       <PostContent markdown={content} />
     </article>
   );

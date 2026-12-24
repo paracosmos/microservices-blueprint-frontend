@@ -231,6 +231,16 @@ export const setPostHidden = (id: string, hidden: boolean, reason: string) => {
   );
 };
 
+/** Settles the open reports as unfounded and shows a post they hid. */
+export const dismissReports = (id: string, reason: string) =>
+  signedIn(
+    request(
+      'POST /api/v1/admin/posts/{id}/reports/dismiss',
+      at('posts', id, '/reports/dismiss'),
+      json({ reason }),
+    ),
+  );
+
 export const fetchAdminComments = (query: ListQuery) =>
   signedIn(
     call(

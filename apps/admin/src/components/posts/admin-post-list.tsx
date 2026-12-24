@@ -21,6 +21,11 @@ const FILTERS = [
     label: 'fields.status',
     options: statusOptions('visible', 'hidden', 'deleted'),
   },
+  {
+    name: 'reported',
+    label: 'fields.reports',
+    options: [{ value: 'true', label: 'reports.open' }],
+  },
   { name: 'authorId', label: 'fields.authorId' },
 ] as const;
 const RULES = rulesOf(FILTERS, true);
@@ -46,6 +51,10 @@ const COLUMNS: Column<AdminPostSummary>[] = [
   {
     header: 'fields.status',
     cell: (post) => <StatusBadge status={postStatus(post)} />,
+  },
+  {
+    header: 'fields.reports',
+    cell: ({ openReports }) => openReports || null,
   },
   {
     header: 'fields.written',
