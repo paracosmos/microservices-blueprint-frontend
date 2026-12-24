@@ -6,6 +6,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { messages, render } from '../../test/intl';
 import { ConfirmWithCode } from '@/components/confirm-with-code';
 import { ConnectedAccounts } from '@/components/connected-accounts';
+import { NotificationList } from '@/components/notifications/notification-list';
+import { NotificationsLink } from '@/components/notifications/notifications-link';
 import { PasswordChange } from '@/components/password-change';
 import { PasswordReset } from '@/components/password-reset';
 import { SocialSignIn } from '@/components/social-sign-in';
@@ -30,6 +32,10 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn(), replace: vi.fn() }),
 }));
 vi.mock('@/components/sign-in', () => ({ SignIn: () => null }));
+// Reads the session on the server.
+vi.mock('@/components/notifications/member-notifications', () => ({
+  MemberNotifications: () => null,
+}));
 
 const HANGUL = /\p{Script=Hangul}/u;
 const inEnglish = (ui: React.ReactElement) =>
@@ -103,6 +109,33 @@ describe('the web app in English', () => {
     expect(pageText()).toContain('connect your GitHub account');
     expect(pageText()).toContain('Set up two-step sign-in');
     expect(pageText()).not.toMatch(HANGUL);
+  });
+
+  it('shows the notifications', async () => {
+    const row = {
+      kind: 'COMMENT_ON_POST',
+      payload: { postId: 'p1' },
+      createdAt: '2026-12-24T03:00:00Z',
+      readAt: null,
+    };
+    vi.stubGlobal('fetch', async () =>
+      Response.json([
+        { ...row, id: 'a' },
+        { ...row, id: 'b', kind: 'NEW' },
+      ]),
+    );
+    inEnglish(
+      <>
+        <NotificationsLink memberId="u-kim" />
+        <NotificationList memberId="u-kim" />
+      </>,
+    );
+    expect(
+      await screen.findByRole('link', { name: 'Notifications, 2 unread' }),
+    ).toBeInTheDocument();
+    expect(pageText()).toContain('Someone commented on your post.');
+    expect(pageText()).not.toMatch(HANGUL);
+    vi.unstubAllGlobals();
   });
 
   it('shows the account settings', async () => {

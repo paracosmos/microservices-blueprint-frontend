@@ -2,18 +2,18 @@ import { createAuthProxy } from '@blueprint/auth/next';
 
 export const proxy = createAuthProxy({
   publicPaths: [
-    '/',
     '/signin',
     '/signup',
     '/password-reset',
-    '/privacy',
-    '/terms',
     '/api/auth/*',
     '/sw.js',
   ],
   // Reading the board needs no account; writing does, and the backend checks it again.
-  // The mailed link opens without a session too, and one with an expired access token is renewed.
+  // The mailed link opens without a session too. An expired access token is renewed, so the header still knows the member.
   publicReadPaths: [
+    '/',
+    '/privacy',
+    '/terms',
     '/posts',
     '/posts/*',
     '/verify-email',

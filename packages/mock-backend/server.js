@@ -70,6 +70,9 @@ const terms = [
 ];
 const refreshTokens = new Map();
 const pushSubscriptions = new Map();
+// Notifications of every member, newest first.
+const notifications = [];
+const NOTIFICATIONS_MAX = 50;
 
 const { publicKey, privateKey } = await generateKeyPair('RS256');
 const jwks = {
@@ -304,7 +307,7 @@ const updatePost = async ({ request, response, sub, post }) => {
   return send(response, 200, Object.assign(post, written));
 };
 
-const addComment = async ({ request, response, sub, id }) => {
+const addComment = async ({ request, response, sub, id, post }) => {
   const body = text((await readJson(request))?.body, COMMENT_MAX);
   if (!body) return send(response, 400, { status: 400 });
   const created = {
@@ -315,6 +318,16 @@ const addComment = async ({ request, response, sub, id }) => {
     createdAt: Date.now(),
   };
   comments.set(id, [...(comments.get(id) ?? []), created]);
+  if (post.authorId !== sub) {
+    notifications.unshift({
+      id: created.id,
+      userId: post.authorId,
+      kind: 'COMMENT_ON_POST',
+      payload: { postId: id, commentId: created.id },
+      createdAt: new Date().toISOString(),
+      readAt: null,
+    });
+  }
   return send(response, 201, created);
 };
 
@@ -600,6 +613,35 @@ const storage = async (request, response, id) => {
   return response.end();
 };
 
+const listNotifications = async (request, response) => {
+  const sub = await memberId(request);
+  if (!sub) return unauthorized(response);
+  const own = notifications.filter(({ userId }) => userId === sub);
+  return send(
+    response,
+    200,
+    own.slice(0, NOTIFICATIONS_MAX).map(({ userId: _userId, ...item }) => item),
+  );
+};
+
+const readNotifications = async (request, response) => {
+  const sub = await memberId(request);
+  if (!sub) return unauthorized(response);
+  const ids = (await readJson(request))?.ids;
+  if (
+    !Array.isArray(ids) ||
+    ids.length === 0 ||
+    ids.length > NOTIFICATIONS_MAX
+  ) {
+    return send(response, 400, { title: 'Bad Request', status: 400 });
+  }
+  for (const item of notifications) {
+    if (item.userId === sub && ids.includes(item.id))
+      item.readAt ??= new Date().toISOString();
+  }
+  return send(response, 204);
+};
+
 const adminApi = createAdminApi({
   users,
   terms,
@@ -736,6 +778,13 @@ const server = createServer(async (request, response) => {
   }
   if (route === 'POST /api/v1/users/me/email-verification/confirm') {
     return verifyEmail(request, response, true);
+  }
+
+  if (route === 'GET /api/v1/users/me/notifications') {
+    return listNotifications(request, response);
+  }
+  if (route === 'POST /api/v1/users/me/notifications/read') {
+    return readNotifications(request, response);
   }
 
   // Web push: keeps the subscriptions; sends nothing.

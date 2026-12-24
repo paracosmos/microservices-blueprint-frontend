@@ -13,6 +13,31 @@ export const userSchema = z.object({
 });
 export type User = z.infer<typeof userSchema>;
 
+/** An entry of GET /api/v1/users/me/notifications. */
+export const notificationSchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  /** Its fields depend on the kind. */
+  payload: z.unknown(),
+  createdAt: z.string(),
+  /** Null while unread. */
+  readAt: z.string().nullish(),
+});
+export type Notification = z.infer<typeof notificationSchema>;
+
+export const notificationListSchema = z.array(notificationSchema);
+
+/** The most notifications the backend lists, and marks as read, at once. */
+export const NOTIFICATIONS_MAX = 50;
+
+/** Payload of the kind COMMENT_ON_POST. */
+export const commentOnPostSchema = z.object({ postId: z.string().min(1) });
+
+/** POST /api/v1/users/me/notifications/read. */
+export interface ReadNotifications {
+  ids: string[];
+}
+
 export const NICKNAME_MAX_LENGTH = 50;
 
 /** A nickname being set; the backends also refuse control and invisible characters. */

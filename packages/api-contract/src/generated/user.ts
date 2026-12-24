@@ -576,6 +576,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/me/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["read_notifications"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/me/push-subscriptions": {
         parameters: {
             query?: never;
@@ -832,9 +848,13 @@ export interface components {
             type: string;
         };
         NotificationResponse: {
+            /** @description RFC 3339. */
+            createdAt: string;
             id: string;
             kind: string;
             payload: unknown;
+            /** @description When the member first read it; null while unread. */
+            readAt?: string | null;
         };
         OAuthCodeRequest: {
             code: string;
@@ -961,6 +981,10 @@ export interface components {
         Purged: {
             /** Format: int64 */
             purged: number;
+        };
+        ReadNotificationsRequest: {
+            /** @description 1 to 50 ids; ids that are unknown or already read are ignored. */
+            ids: string[];
         };
         ReasonRequest: {
             /**
@@ -3206,6 +3230,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotificationResponse"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    read_notifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadNotificationsRequest"];
+            };
+        };
+        responses: {
+            /** @description Marked as read */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No ids, or more than 50 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Unauthorized */

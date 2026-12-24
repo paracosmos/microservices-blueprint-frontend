@@ -1,6 +1,7 @@
 import type {
   BoardSchema,
   RequestBody,
+  UserSchema,
   board,
   user,
 } from '@blueprint/api-contract';
@@ -8,6 +9,7 @@ import type {
 import type { NewTermsTranslation } from './admin';
 import type { SignUpRequest } from './auth';
 import type { Comment, LikedPosts, NewComment, NewPost, Post } from './board';
+import type { Notification, ReadNotifications } from './user';
 
 /** Compiles only when `A` is assignable to `B`. */
 type Fits<A extends B, B> = A;
@@ -24,6 +26,11 @@ export type ContractChecks = [
   Fits<
     NewComment,
     RequestBody<board.paths['/api/v1/posts/{id}/comments'], 'post'>
+  >,
+  Fits<UserSchema<'NotificationResponse'>, Notification>,
+  Fits<
+    ReadNotifications,
+    RequestBody<user.paths['/api/v1/users/me/notifications/read'], 'post'>
   >,
   Fits<SignUpRequest, RequestBody<user.paths['/api/v1/users'], 'post'>>,
   Fits<
