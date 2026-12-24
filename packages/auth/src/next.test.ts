@@ -361,10 +361,14 @@ describe('handleSignUp', () => {
     nickname: 'lee',
     agreedTermsIds: ['t-1'],
   };
-  const signUpRequest = (body: unknown, origin = 'http://app.test') =>
+  const signUpRequest = (
+    body: unknown,
+    origin = 'http://app.test',
+    headers: Record<string, string> = {},
+  ) =>
     new NextRequest('http://app.test/api/auth/signup', {
       method: 'POST',
-      headers: { origin },
+      headers: { origin, ...headers },
       body: JSON.stringify(body),
     });
   const created = () => new Response(null, { status: 201 });
@@ -388,7 +392,9 @@ describe('handleSignUp', () => {
     expect(fetch).toHaveBeenNthCalledWith(
       1,
       'http://edge.test/api/v1/users',
-      expect.objectContaining({ body: JSON.stringify(values) }),
+      expect.objectContaining({
+        body: JSON.stringify({ ...values, locale: 'ko' }),
+      }),
     );
     expect(fetch).toHaveBeenNthCalledWith(
       2,
@@ -400,6 +406,28 @@ describe('handleSignUp', () => {
         }),
       }),
     );
+  });
+
+  it.each([
+    ['the form', 'ko', 'ko'],
+    ['this device when the form names none', undefined, 'en'],
+    ['this device when the form names an unknown one', 'fr', 'en'],
+  ])('sends the language of %s', async (_from, locale, sent) => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(created())
+      .mockResolvedValueOnce(tokenResponse());
+    vi.stubGlobal('fetch', fetch);
+    const response = await handleSignUp(
+      signUpRequest({ ...values, locale }, undefined, {
+        cookie: 'NEXT_LOCALE=en',
+      }),
+    );
+    expect(response.status).toBe(204);
+    expect(JSON.parse(fetch.mock.calls[0]?.[1].body)).toEqual({
+      ...values,
+      locale: sent,
+    });
   });
 
   it('names the visitor to the edge in both calls', async () => {
@@ -695,7 +723,11 @@ describe('social sign-in', () => {
       new NextRequest(
         `http://app.test/api/auth/oauth/${provider}/callback?${query}`,
         flow
-          ? { headers: { cookie: `bp_oauth=${encodeURIComponent(flow)}` } }
+          ? {
+              headers: {
+                cookie: `bp_oauth=${encodeURIComponent(flow)}; NEXT_LOCALE=en`,
+              },
+            }
           : {},
       ),
       context(provider),
@@ -767,6 +799,7 @@ describe('social sign-in', () => {
           code: 'c-1',
           codeVerifier: verifier,
           redirectUri: 'http://app.test/api/auth/oauth/github/callback',
+          locale: 'en',
         }),
       }),
     );

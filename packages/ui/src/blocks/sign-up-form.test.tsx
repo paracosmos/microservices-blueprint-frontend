@@ -1,6 +1,12 @@
 import type { Terms } from '@blueprint/schema';
 import { renderCommon as render } from '@blueprint/i18n/testing';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -157,6 +163,40 @@ describe('SignUpForm', () => {
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       'https://example.com/terms',
     ]);
+  });
+
+  it('says that the original applies and shows it under a translation', () => {
+    const [tosTerms, marketingTerms] = terms.map((item) => ({
+      ...item,
+      locale: 'ko' as const,
+    }));
+    const translated = {
+      ...tosTerms!,
+      locale: 'en' as const,
+      title: 'Terms of service',
+      content: 'Article 1',
+    };
+    render(
+      <SignUpForm
+        terms={[translated, marketingTerms!]}
+        originals={[tosTerms!, marketingTerms!]}
+        onSubmit={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Article 1')).toHaveAttribute('lang', 'en');
+    expect(screen.getByText('제1조 목적')).toHaveAttribute('lang', 'ko');
+    expect(screen.getAllByText(/원문이 기준입니다/)).toHaveLength(1);
+    const agree = screen.getByRole('checkbox', {
+      name: '[필수] Terms of service',
+    });
+    expect(
+      within(agree.closest('label')!).getByText('Terms of service'),
+    ).toHaveAttribute('lang', 'en');
+  });
+
+  it('says nothing about an original when the backend names no language', () => {
+    render(<SignUpForm terms={terms} onSubmit={vi.fn()} />);
+    expect(screen.queryByText(/원문이 기준입니다/)).not.toBeInTheDocument();
   });
 
   it('shows the password on request', async () => {

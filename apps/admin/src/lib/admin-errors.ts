@@ -14,6 +14,7 @@ const CONFLICTS: Record<string, TextKey> = {
   'another change to this account is in progress, try again':
     'adminErrors.busy',
   'this version already exists': 'adminErrors.versionTaken',
+  'this translation already exists': 'adminErrors.translationTaken',
   'another version takes effect at that time': 'adminErrors.timeTaken',
 };
 

@@ -134,22 +134,22 @@ describe('fetchTermsInEffect', () => {
   it('returns the versions in effect, which may be none', async () => {
     const fetch = vi.fn(async () => Response.json([terms]));
     vi.stubGlobal('fetch', fetch);
-    await expect(fetchTermsInEffect(config)).resolves.toEqual([terms]);
+    await expect(fetchTermsInEffect(config, 'en')).resolves.toEqual([terms]);
     expect(fetch).toHaveBeenCalledWith(
-      'http://edge.test/api/v1/terms',
+      'http://edge.test/api/v1/terms?locale=en',
       expect.anything(),
     );
     vi.stubGlobal('fetch', async () => Response.json([]));
-    await expect(fetchTermsInEffect(config)).resolves.toEqual([]);
+    await expect(fetchTermsInEffect(config, 'en')).resolves.toEqual([]);
   });
 
   it('fails on an error and on an unknown shape', async () => {
     vi.stubGlobal('fetch', async () => new Response(null, { status: 503 }));
-    await expect(fetchTermsInEffect(config)).rejects.toBeInstanceOf(
+    await expect(fetchTermsInEffect(config, 'en')).rejects.toBeInstanceOf(
       BackendError,
     );
     vi.stubGlobal('fetch', async () => Response.json([{ id: 't-1' }]));
-    await expect(fetchTermsInEffect(config)).rejects.toThrow();
+    await expect(fetchTermsInEffect(config, 'en')).rejects.toThrow();
   });
 });
 
@@ -187,7 +187,10 @@ describe('every backend call', () => {
         }),
     ],
     ['verifyMfa', (c) => verifyMfa(c, incoming, 'm', '123456')],
-    ['oauthSignIn', (c) => oauthSignIn(c, incoming, 'google', 'c', 'v', 'r')],
+    [
+      'oauthSignIn',
+      (c) => oauthSignIn(c, incoming, 'google', 'c', 'v', 'r', 'ko'),
+    ],
     ['oauthLink', (c) => oauthLink(c, incoming, 'google', 'c', 'v', 'r', 'a')],
     ['refreshTokens', (c) => refreshTokens(c, incoming, 'r-1')],
     ['signOut', (c) => signOut(c, incoming, 'r-1')],

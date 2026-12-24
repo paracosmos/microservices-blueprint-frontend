@@ -167,7 +167,30 @@ export const createAdminApi = ({
     };
     terms.push(created);
     record('members', actor, 'terms.publish', created.id, { kind, version });
-    return { status: 201, body: created };
+    return { status: 201, body: termsView(created) };
+  };
+
+  const termsView = ({ translations = {}, ...item }) => ({
+    ...item,
+    translations: Object.keys(translations),
+  });
+
+  const translateTerms = ({ id, action, actor, body }) => {
+    const item = terms.find((version) => version.id === id);
+    if (!item || action !== 'translations') throw notFound();
+    const { locale, title, content } = body;
+    if (locale !== 'en' || !title?.trim() || !content?.trim())
+      throw new Refusal(400, 'invalid translation');
+    item.translations ??= {};
+    if (item.translations[locale])
+      throw conflict('this translation already exists');
+    item.translations[locale] = { title, content };
+    record('members', actor, 'terms.translate', id, { locale });
+    const createdAt = new Date().toISOString();
+    return {
+      status: 201,
+      body: { termsId: id, locale, title, content, createdAt },
+    };
   };
 
   const listTerms = ({ query }) => {
@@ -176,9 +199,11 @@ export const createAdminApi = ({
       status: 200,
       body: {
         ...page,
-        items: page.items.toSorted(
-          (a, b) => Date.parse(b.effectiveAt) - Date.parse(a.effectiveAt),
-        ),
+        items: page.items
+          .toSorted(
+            (a, b) => Date.parse(b.effectiveAt) - Date.parse(a.effectiveAt),
+          )
+          .map(termsView),
       },
     };
   };
@@ -274,6 +299,7 @@ export const createAdminApi = ({
     'POST members 2': changeMember,
     'GET terms 0': listTerms,
     'POST terms 0': publishTerms,
+    'POST terms 2': translateTerms,
     'GET posts 0': ({ query }) =>
       ok(
         mapItems(

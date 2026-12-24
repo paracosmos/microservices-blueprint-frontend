@@ -10,6 +10,7 @@ import { getTranslations } from 'next-intl/server';
 import { AccountCard } from '@blueprint/app/account-card';
 import { SignOutButton } from '@blueprint/app/sign-out-button';
 import { ConnectedAccounts } from '@/components/connected-accounts';
+import { MailLanguage } from '@/components/mail-language';
 import { PasswordChange } from '@/components/password-change';
 import { PushNotifications } from '@/components/push-notifications';
 import { SECTION, SettingsAccordion } from '@/components/settings-section';
@@ -64,6 +65,7 @@ export default async function MePage({
             {vapidPublicKey ? (
               <PushNotifications vapidPublicKey={vapidPublicKey} />
             ) : null}
+            <MailLanguage />
           </SettingsAccordion>
         </div>
       </main>

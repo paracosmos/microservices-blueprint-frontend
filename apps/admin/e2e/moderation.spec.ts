@@ -166,3 +166,31 @@ test('a hidden post is gone from the board until it is shown again', async ({
   expect(await onBoard()).toBe(404);
   expect(violations).toEqual([]);
 });
+
+test('an admin adds a translation of the terms, and it is logged', async ({
+  page,
+}) => {
+  test.skip(!!process.env.E2E_API_BASE_URL, 'a translation cannot be removed');
+  // As low as a phone, so the dialog has to scroll to its buttons.
+  await page.setViewportSize({ width: 1280, height: 500 });
+  const violations = watchPolicy(page);
+  await signInAsAdmin(page);
+  await page.goto('/terms?kind=MARKETING');
+  const add = page.getByRole('button', { name: /English 번역 등록/ });
+  await add.click();
+  const dialog = page.getByRole('alertdialog');
+  await dialog.getByText('원문 보기').click();
+  await dialog.getByLabel('제목').fill('Marketing messages');
+  await dialog.getByLabel('내용').fill('We send news by email.\n'.repeat(40));
+  await dialog.getByRole('button', { name: 'English 번역 등록' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('cell', { name: 'English' })).toBeVisible();
+  await expect(add).toBeHidden();
+
+  await page.goto('/audit?action=terms.translate');
+  await expect(
+    page.getByRole('cell', { name: '약관 번역 등록' }),
+  ).toBeVisible();
+  await expect(page.getByText('언어: en')).toBeVisible();
+  expect(violations).toEqual([]);
+});

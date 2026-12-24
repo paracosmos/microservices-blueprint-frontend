@@ -10,7 +10,7 @@ export const LEGAL = {
   },
   contactUrl:
     'https://github.com/paracosmos/microservices-blueprint-frontend/issues',
-  effectiveDate: { privacy: '2026-12-23', terms: '2026-12-16' },
+  effectiveDate: { privacy: '2026-12-24', terms: '2026-12-16' },
 } as const;
 
 export const PRIVACY_PATH = '/privacy';

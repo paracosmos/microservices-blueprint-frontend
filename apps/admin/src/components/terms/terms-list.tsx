@@ -9,6 +9,7 @@ import { Time } from '@/components/time';
 import { adminKeys, fetchTerms } from '@/lib/admin-api';
 
 import { kindKey, TERMS_KINDS } from './terms-kinds';
+import { Translations } from './translate-button';
 
 const FILTERS = [
   { name: 'kind', label: 'fields.kind', options: TERMS_KINDS },
@@ -47,6 +48,10 @@ const COLUMNS: Column<TermsRow>[] = [
         )}
       </span>
     ),
+  },
+  {
+    header: 'fields.translations',
+    cell: (terms) => <Translations terms={terms} />,
   },
 ];
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { DEFAULT_LOCALE } from '@blueprint/i18n/locales';
 import { useValidationErrors } from '@blueprint/i18n/use-validation-errors';
 import {
   PASSWORD_MIN_LENGTH,
@@ -9,7 +10,7 @@ import {
 } from '@blueprint/schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useController, useForm, type Control } from 'react-hook-form';
 
 import { Button } from '@blueprint/ui/components/button';
@@ -35,6 +36,8 @@ import { useInFlight } from '@blueprint/ui/hooks/use-in-flight';
 interface SignUpFormProps {
   /** Terms versions in effect; without any, the form asks for no agreement. */
   terms?: Terms[];
+  /** The same versions in the original language, for those shown in a translation. */
+  originals?: Terms[];
   /** Error from the last attempt, shown above the submit button. */
   error?: string | null;
   pending?: boolean;
@@ -55,11 +58,45 @@ const isWebUrl = (url: string | null | undefined): url is string =>
 
 const checkboxClass = 'size-4 shrink-0 accent-primary';
 
+/** The title of a version for a text, read in its own language. */
+const titleOf = ({ title, locale }: Terms) => ({
+  title,
+  name: (text: ReactNode) => <span lang={locale}>{text}</span>,
+});
+
+const termsTextClass =
+  'mt-1.5 rounded-lg border p-2 wrap-anywhere whitespace-pre-wrap';
+
+/** Says that the original applies, and shows it. */
+function OriginalTerms({ original }: Readonly<{ original?: Terms }>) {
+  const t = useTranslations('signUpForm');
+  return (
+    <div className="pl-6 text-xs text-muted-foreground">
+      <p>{t('originalApplies')}</p>
+      {original ? (
+        <details className="mt-1.5">
+          <summary className="w-fit cursor-pointer">
+            {t('readOriginal')}
+          </summary>
+          <div lang={original.locale} className={termsTextClass}>
+            {original.content}
+          </div>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
 /** Agreement to each terms version, with the text the member agrees to. */
 function TermsAgreement({
   terms,
+  originals,
   control,
-}: Readonly<{ terms: Terms[]; control: Control<SignUp> }>) {
+}: Readonly<{
+  terms: Terms[];
+  originals: Terms[];
+  control: Control<SignUp>;
+}>) {
   const t = useTranslations('signUpForm');
   const toErrors = useValidationErrors();
   const {
@@ -107,16 +144,17 @@ function TermsAgreement({
               onBlur={onBlur}
             />
             <span>
-              {t(item.required ? 'requiredItem' : 'optionalItem', {
-                title: item.title,
-              })}
+              {t.rich(
+                item.required ? 'requiredItem' : 'optionalItem',
+                titleOf(item),
+              )}
             </span>
           </FieldLabel>
           <details className="pl-6 text-xs text-muted-foreground">
             <summary className="w-fit cursor-pointer">
-              {t('readTerms', { title: item.title })}
+              {t.rich('readTerms', titleOf(item))}
             </summary>
-            <div className="mt-1.5 rounded-lg border p-2 wrap-anywhere whitespace-pre-wrap">
+            <div lang={item.locale} className={termsTextClass}>
               {item.content}
             </div>
             {isWebUrl(item.contentUrl) ? (
@@ -126,10 +164,15 @@ function TermsAgreement({
                 rel="noopener noreferrer"
                 className="mt-1.5 inline-block underline"
               >
-                {t('openTerms', { title: item.title })}
+                {t.rich('openTerms', titleOf(item))}
               </a>
             ) : null}
           </details>
+          {item.locale && item.locale !== DEFAULT_LOCALE ? (
+            <OriginalTerms
+              original={originals.find(({ id }) => id === item.id)}
+            />
+          ) : null}
         </div>
       ))}
       <FieldError id="terms-error" errors={toErrors(error)} />
@@ -140,6 +183,7 @@ function TermsAgreement({
 /** Sign-up card for a local account: email, password, nickname and terms. */
 function SignUpForm({
   terms = [],
+  originals = [],
   error,
   pending = false,
   onSubmit,
@@ -236,7 +280,11 @@ function SignUpForm({
               />
             </Field>
             {terms.length > 0 ? (
-              <TermsAgreement terms={terms} control={form.control} />
+              <TermsAgreement
+                terms={terms}
+                originals={originals}
+                control={form.control}
+              />
             ) : null}
             {error ? <FieldError>{error}</FieldError> : null}
             <Field>

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { pageSchema, postSchema } from './board';
-import { termsSchema } from './user';
+import { localeSchema, termsSchema } from './user';
 
 /** Characters a reason or a terms text may have, as the backends count them: by code point. */
 const characters = (value: string) => [...value].length;
@@ -26,7 +26,11 @@ export const adminMemberSchema = z.object({
 export type AdminMember = z.infer<typeof adminMemberSchema>;
 export const adminMemberPageSchema = pageSchema(adminMemberSchema);
 
-export const adminTermsSchema = termsSchema.extend({ createdAt: z.string() });
+export const adminTermsSchema = termsSchema.extend({
+  createdAt: z.string(),
+  /** Languages it is translated into; absent from a backend without translations. */
+  translations: z.array(z.string()).optional(),
+});
 export type AdminTerms = z.infer<typeof adminTermsSchema>;
 export const adminTermsPageSchema = pageSchema(adminTermsSchema);
 
@@ -119,3 +123,9 @@ export const newTermsSchema = z.object({
     ),
 });
 export type NewTerms = z.infer<typeof newTermsSchema>;
+
+/** The form of a translation of a published version. */
+export const newTermsTranslationSchema = newTermsSchema
+  .pick({ title: true, content: true })
+  .extend({ locale: localeSchema });
+export type NewTermsTranslation = z.infer<typeof newTermsTranslationSchema>;

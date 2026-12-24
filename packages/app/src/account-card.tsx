@@ -12,7 +12,7 @@ import {
 } from '@blueprint/ui/components/card';
 import { Skeleton } from '@blueprint/ui/components/skeleton';
 
-import { fetchMe } from './api';
+import { fetchMe, ME_KEY } from './api';
 
 /** The signed-in member as the backend sees it, loaded through the BFF. */
 export function AccountCard({
@@ -23,7 +23,7 @@ export function AccountCard({
   description: string;
 }) {
   const t = useTranslations('account');
-  const me = useQuery({ queryKey: ['users', 'me'], queryFn: fetchMe });
+  const me = useQuery({ queryKey: ME_KEY, queryFn: fetchMe });
 
   return (
     <Card>

@@ -207,6 +207,13 @@
     "isOff": "Notifications are off in this browser.",
     "failed": "Something went wrong. Please try again."
   },
+  "mailLanguage": {
+    "title": "Mail and notification language",
+    "description": "We send mail and browser notifications in this language. Change the language of the screens in the header.",
+    "label": "Language",
+    "saved": "Saved.",
+    "failed": "We could not save it. Please try again."
+  },
   "postDetail": {
     "notFound": "This post does not exist.",
     "loadFailed": "The post could not be loaded.",

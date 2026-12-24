@@ -11,7 +11,8 @@ const auth = vi.hoisted(() => ({
     throw new Error(`redirect ${path}`);
   }),
 }));
-vi.mock('next-intl/server', () => serverIntl);
+const getLocale = vi.hoisted(() => vi.fn(async () => 'ko'));
+vi.mock('next-intl/server', () => ({ ...serverIntl, getLocale }));
 vi.mock('@blueprint/app/locale-select', () => ({ LocaleSelect: () => null }));
 vi.mock('@blueprint/auth', () => ({
   enabledOAuthProviders: () => [],
@@ -21,8 +22,20 @@ vi.mock('@blueprint/auth', () => ({
 vi.mock('@blueprint/auth/next', () => ({ getSession: auth.getSession }));
 vi.mock('next/navigation', () => ({ redirect: auth.redirect }));
 vi.mock('@/components/sign-up', () => ({
-  SignUp: () => <form title="가입" />,
+  SignUp: ({ locale, terms, originals }: SignUpProps) => (
+    <form title="가입" lang={locale}>
+      {[...terms, ...originals].map(({ title }) => (
+        <p key={title}>{title}</p>
+      ))}
+    </form>
+  ),
 }));
+
+interface SignUpProps {
+  locale: string;
+  terms: { title: string }[];
+  originals: { title: string }[];
+}
 
 const open = (query: Record<string, string> = {}) =>
   Page({ searchParams: Promise.resolve(query) });
@@ -47,6 +60,27 @@ describe('sign-up page', () => {
       'href',
       '/signin?next=%2Fposts%2F1',
     );
+  });
+
+  it('shows a translation with its original, in the language of the page', async () => {
+    const original = { id: 't-1', locale: 'ko', title: '원문' };
+    auth.fetchTermsInEffect.mockClear();
+    auth.fetchTermsInEffect.mockImplementation(
+      async (_config: object, locale: string) =>
+        locale === 'en'
+          ? [{ ...original, locale, title: 'Terms' }]
+          : [original],
+    );
+    const { unmount } = render(await open());
+    expect(auth.fetchTermsInEffect.mock.calls).toEqual([[{}, 'ko']]);
+    expect(screen.getByTitle('가입')).toHaveAttribute('lang', 'ko');
+    unmount();
+
+    getLocale.mockResolvedValueOnce('en');
+    render(await open());
+    expect(screen.getByTitle('가입')).toHaveAttribute('lang', 'en');
+    expect(screen.getByText('Terms')).toBeInTheDocument();
+    expect(screen.getByText('원문')).toBeInTheDocument();
   });
 
   it('offers no form when the terms cannot be read', async () => {

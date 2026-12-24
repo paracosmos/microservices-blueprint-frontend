@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { nicknameSchema } from './user';
+import { localeSchema, nicknameSchema } from './user';
 
 // Messages in these schemas are keys under `validation` in packages/i18n/messages.
 
@@ -58,6 +58,12 @@ export const signUpSchema = z.object({
   agreedTermsIds: z.array(z.string().min(1)).max(AGREED_TERMS_MAX),
 });
 export type SignUp = z.infer<typeof signUpSchema>;
+
+/** A sign-up with the language the form was shown in; an unknown one counts as none. */
+export const signUpRequestSchema = signUpSchema.extend({
+  locale: localeSchema.optional().catch(undefined),
+});
+export type SignUpRequest = z.infer<typeof signUpRequestSchema>;
 
 /** Token response of the backends; lifetimes are in seconds. */
 export const tokenResponseSchema = z.object({

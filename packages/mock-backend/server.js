@@ -43,6 +43,12 @@ const terms = [
     id: 'terms-tos-1',
     kind: 'TOS',
     version: '1',
+    translations: {
+      en: {
+        title: 'Terms of service',
+        content: '1. Purpose\nThese terms set how the example service is used.',
+      },
+    },
     title: '이용약관',
     content: '1. 목적\n이 약관은 예제 서비스의 이용 조건을 정합니다.',
     contentUrl: null,
@@ -146,6 +152,15 @@ const termsInEffect = () => {
   return [...latest.values()];
 };
 
+/** The terms in a language, or in the original where it has no translation. */
+const termsIn = (locale) =>
+  termsInEffect().map(({ translations, createdAt: _createdAt, ...item }) => {
+    const translation = translations?.[locale];
+    return { ...item, ...translation, locale: translation ? locale : 'ko' };
+  });
+
+const LOCALES = new Set(['ko', 'en']);
+
 const acceptsTerms = (ids) => {
   const current = termsInEffect();
   return (
@@ -163,6 +178,7 @@ const signUp = async (request, response) => {
   if (
     !body?.email?.includes('@') ||
     !nickname ||
+    !LOCALES.has(body.locale ?? 'ko') ||
     length < PASSWORD_MIN ||
     length > PASSWORD_MAX ||
     !acceptsTerms(body.agreedTermsIds ?? [])
@@ -176,6 +192,7 @@ const signUp = async (request, response) => {
   users.set(body.email, {
     id,
     nickname,
+    locale: body.locale ?? 'ko',
     secret: body.password,
     createdAt: new Date().toISOString(),
   });
@@ -636,14 +653,29 @@ const server = createServer(async (request, response) => {
   if (route === 'POST /api/v1/users/password-reset/confirm') {
     return passwordReset(request, response, 'confirm');
   }
-  if (route === 'GET /api/v1/terms')
-    return send(response, 200, termsInEffect());
+  if (route === 'GET /api/v1/terms') {
+    const locale = url.searchParams.get('locale') ?? 'ko';
+    return LOCALES.has(locale)
+      ? send(response, 200, termsIn(locale))
+      : send(response, 400, { title: 'Bad Request', status: 400 });
+  }
 
-  if (route === 'GET /api/v1/users/me') {
+  if (['GET /api/v1/users/me', 'PATCH /api/v1/users/me'].includes(route)) {
     const sub = await memberId(request);
     if (!sub) return unauthorized(response);
     const [email, user] = [...users].find(([, u]) => u.id === sub);
-    return send(response, 200, { id: user.id, email, nickname: user.nickname });
+    if (request.method === 'PATCH') {
+      const { locale } = (await readJson(request)) ?? {};
+      if (!LOCALES.has(locale))
+        return send(response, 400, { title: 'Bad Request', status: 400 });
+      user.locale = locale;
+    }
+    return send(response, 200, {
+      id: user.id,
+      email,
+      nickname: user.nickname,
+      locale: user.locale ?? 'ko',
+    });
   }
 
   // Sign-in methods: password accounts only, no providers linked.

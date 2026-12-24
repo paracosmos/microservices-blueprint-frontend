@@ -86,10 +86,12 @@
     "passwordHint": "{min}자 이상 입력해 주세요. 여러 단어를 이어 쓰면 기억하기 쉽습니다.",
     "terms": "약관 동의",
     "agreeToAll": "전체 동의",
-    "requiredItem": "[필수] {title}",
-    "optionalItem": "[선택] {title}",
-    "readTerms": "{title} 내용 보기",
-    "openTerms": "{title} 새 탭에서 보기",
+    "requiredItem": "[필수] <name>{title}</name>",
+    "optionalItem": "[선택] <name>{title}</name>",
+    "readTerms": "<name>{title}</name> 내용 보기",
+    "openTerms": "<name>{title}</name> 새 탭에서 보기",
+    "originalApplies": "번역본입니다. 한국어 원문과 다르면 원문이 기준입니다.",
+    "readOriginal": "한국어 원문 보기",
     "submit": "가입하기"
   },
   "theme": {
