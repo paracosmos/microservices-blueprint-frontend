@@ -18,6 +18,10 @@ describe('excerpt', () => {
     expect(excerpt(markdown)).toBe(text);
   });
 
+  it('leaves no tag behind in broken HTML', () => {
+    expect(excerpt('<div>a<scr<script>b</script>ipt></div>')).toBe('ascrbipt>');
+  });
+
   it('is empty without words', () => {
     expect(excerpt('')).toBe('');
     expect(excerpt('![photo](https://example.com/a.png)')).toBe('');
