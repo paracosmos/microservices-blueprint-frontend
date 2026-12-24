@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
 import { buttonVariants } from '@blueprint/ui/components/button';
@@ -11,13 +12,14 @@ import { NEW_POST_PATH } from '@/lib/routes';
 
 export default async function PostsPage() {
   await verifyAdmin();
+  const t = await getTranslations('pages');
   return (
     <>
       <PageHeader
-        title="게시글"
+        title={t('posts')}
         action={
           <Link href={NEW_POST_PATH} className={buttonVariants()}>
-            새 글
+            {t('newPost')}
           </Link>
         }
       />

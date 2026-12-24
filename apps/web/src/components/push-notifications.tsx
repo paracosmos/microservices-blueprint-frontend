@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 
 import { Button } from '@blueprint/ui/components/button';
 
@@ -16,17 +17,13 @@ const STATUS_KEY = ['push', 'status'] as const;
 
 type Action = 'on' | 'off';
 
-const DONE: Record<Action, string | null> = {
-  on: null,
-  off: '이 브라우저의 알림이 꺼져 있습니다.',
-};
-
 /** Turns comment notifications for this browser on and off. */
 export function PushNotifications({
   vapidPublicKey,
 }: {
   vapidPublicKey: string;
 }) {
+  const t = useTranslations('push');
   const queryClient = useQueryClient();
   const status = useQuery({
     queryKey: STATUS_KEY,
@@ -46,38 +43,29 @@ export function PushNotifications({
     onSuccess: (next) => queryClient.setQueryData(STATUS_KEY, next),
   });
 
-  const message = action.isError
-    ? '문제가 발생했습니다. 다시 시도해 주세요.'
-    : action.isSuccess
-      ? DONE[action.variables]
-      : null;
+  const turnedOff = action.isSuccess && action.variables === 'off';
+  const done = turnedOff ? t('isOff') : null;
+  const message = action.isError ? t('failed') : done;
 
   return (
     <SettingsSection
       value={SECTION.notifications}
-      title="알림"
-      description="내 글에 댓글이 달리면 브라우저 알림을 받습니다."
+      title={t('title')}
+      description={t('description')}
     >
       {status.data === 'unsupported' ? (
-        <p className="text-sm text-muted-foreground">
-          이 브라우저는 푸시 알림을 받을 수 없습니다.
-        </p>
+        <p className="text-sm text-muted-foreground">{t('unsupported')}</p>
       ) : null}
       {status.data === 'blocked' ? (
-        <p className="text-sm text-muted-foreground">
-          알림이 차단되어 있습니다. 브라우저 설정에서 이 사이트의 알림을 허용한
-          뒤 페이지를 새로고침해 주세요.
-        </p>
+        <p className="text-sm text-muted-foreground">{t('blocked')}</p>
       ) : null}
       {status.data === 'off' || status.isError ? (
         <Button onClick={() => action.mutateAsync('on')} className="self-start">
-          알림 켜기
+          {t('turnOn')}
         </Button>
       ) : null}
       {status.data === 'on' ? (
-        <p className="text-sm text-muted-foreground">
-          이 브라우저의 알림이 켜져 있습니다.
-        </p>
+        <p className="text-sm text-muted-foreground">{t('isOn')}</p>
       ) : null}
       {status.data === 'on' ? (
         <Button
@@ -85,7 +73,7 @@ export function PushNotifications({
           className="self-start"
           onClick={() => action.mutateAsync('off')}
         >
-          알림 끄기
+          {t('turnOff')}
         </Button>
       ) : null}
       {message ? (

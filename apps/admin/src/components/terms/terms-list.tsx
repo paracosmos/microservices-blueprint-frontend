@@ -4,21 +4,24 @@ import { Badge } from '@blueprint/ui/components/badge';
 
 import { AdminList, rulesOf } from '@/components/admin-list';
 import type { Column } from '@/components/data-table';
+import { Text } from '@/components/text';
+import { Time } from '@/components/time';
 import { adminKeys, fetchTerms } from '@/lib/admin-api';
-import { formatTime } from '@/lib/format';
 
-import { kindLabel, TERMS_KINDS } from './terms-kinds';
+import { kindKey, TERMS_KINDS } from './terms-kinds';
 
-const FILTERS = [{ name: 'kind', label: '종류', options: TERMS_KINDS }];
+const FILTERS = [
+  { name: 'kind', label: 'fields.kind', options: TERMS_KINDS },
+] as const;
 const RULES = rulesOf(FILTERS);
 
 type TermsRow = Awaited<ReturnType<typeof fetchTerms>>['items'][number];
 
 const COLUMNS: Column<TermsRow>[] = [
-  { header: '종류', cell: ({ kind }) => kindLabel(kind) },
-  { header: '버전', cell: ({ version }) => version },
+  { header: 'fields.kind', cell: ({ kind }) => <Text name={kindKey(kind)} /> },
+  { header: 'fields.version', cell: ({ version }) => version },
   {
-    header: '제목',
+    header: 'fields.title',
     cell: ({ title, content }) => (
       <details>
         <summary className="cursor-pointer">{title}</summary>
@@ -26,13 +29,22 @@ const COLUMNS: Column<TermsRow>[] = [
       </details>
     ),
   },
-  { header: '동의', cell: ({ required }) => (required ? '필수' : '선택') },
   {
-    header: '시행 시각',
+    header: 'fields.consent',
+    cell: ({ required }) => (
+      <Text name={required ? 'termsList.required' : 'termsList.optional'} />
+    ),
+  },
+  {
+    header: 'fields.effectiveAt',
     cell: ({ effectiveAt, scheduled }) => (
       <span className="flex items-center gap-2">
-        {formatTime(effectiveAt)}
-        {scheduled && <Badge variant="outline">시행 예정</Badge>}
+        <Time at={effectiveAt} />
+        {scheduled && (
+          <Badge variant="outline">
+            <Text name="termsList.scheduled" />
+          </Badge>
+        )}
       </span>
     ),
   },
@@ -41,7 +53,7 @@ const COLUMNS: Column<TermsRow>[] = [
 /** Every published version, the last to take effect first. */
 export const TermsList = () => (
   <AdminList
-    noun="약관"
+    items="terms"
     rules={RULES}
     filters={FILTERS}
     columns={COLUMNS}

@@ -1,13 +1,12 @@
 import { SignIn } from '@blueprint/app/sign-in';
 import { SignInPage } from '@blueprint/app/sign-in-page';
+import { useTranslations } from 'next-intl';
 
 export default function Page() {
+  const t = useTranslations('signInPage');
   return (
     <SignInPage>
-      <SignIn
-        title="관리자 로그인"
-        description="관리자 권한이 있는 계정만 들어갈 수 있습니다."
-      />
+      <SignIn title={t('title')} description={t('description')} />
     </SignInPage>
   );
 }

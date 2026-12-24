@@ -1,19 +1,29 @@
+import { COMMON_MESSAGES } from '@blueprint/i18n/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   isMfaExpired,
-  mfaErrorMessage,
-  passwordResetErrorMessage,
+  mfaErrorKey,
+  passwordResetErrorKey,
   postMfaCode,
   postPasswordResetConfirm,
   postPasswordResetRequest,
   postSignIn,
   postSignUp,
   safeNextPath,
-  signInErrorMessage,
+  signInErrorKey,
   SignInError,
-  signUpErrorMessage,
+  signUpErrorKey,
 } from './client';
+
+/** The Korean text of a message key. */
+const textOf = (key: string) =>
+  key
+    .split('.')
+    .reduce<unknown>(
+      (node, name) => (node as Record<string, unknown>)[name],
+      COMMON_MESSAGES.ko,
+    );
 
 describe('safeNextPath', () => {
   it('keeps same-site paths', () => {
@@ -73,7 +83,7 @@ describe('password reset', () => {
     const failure = await postPasswordResetRequest({ email: 'a@b.c' }).catch(
       (reason: unknown) => reason,
     );
-    expect(passwordResetErrorMessage(failure)).toContain(message);
+    expect(textOf(passwordResetErrorKey(failure))).toContain(message);
   });
 });
 
@@ -105,7 +115,7 @@ describe('postSignIn and postMfaCode', () => {
     const failure = await postSignIn({ email: 'a@b.c', password: 'pw' }).catch(
       (e: unknown) => e,
     );
-    expect(signInErrorMessage(failure)).toContain(message);
+    expect(textOf(signInErrorKey(failure))).toContain(message);
   });
 
   it('names a wrong code and an expired sign-in', async () => {
@@ -114,13 +124,15 @@ describe('postSignIn and postMfaCode', () => {
     );
     const error = await postMfaCode('123456').catch((e: unknown) => e);
     expect(isMfaExpired(error)).toBe(true);
-    expect(mfaErrorMessage(error)).toBe(
+    expect(textOf(mfaErrorKey(error))).toBe(
       '로그인 시간이 만료되었습니다. 다시 로그인해 주세요.',
     );
-    expect(mfaErrorMessage(new SignInError('too_many_attempts'))).toBe(
+    expect(textOf(mfaErrorKey(new SignInError('too_many_attempts')))).toBe(
       '시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.',
     );
-    expect(mfaErrorMessage(new Error('x'))).toContain('로그인할 수 없습니다');
+    expect(textOf(mfaErrorKey(new Error('x')))).toContain(
+      '로그인할 수 없습니다',
+    );
   });
 });
 
@@ -165,6 +177,6 @@ describe('postSignUp', () => {
   ])('explains a %i %s', async (status, error, message) => {
     vi.stubGlobal('fetch', async () => Response.json({ error }, { status }));
     const failure = await postSignUp(values).catch((e: unknown) => e);
-    expect(signUpErrorMessage(failure)).toContain(message);
+    expect(textOf(signUpErrorKey(failure))).toContain(message);
   });
 });

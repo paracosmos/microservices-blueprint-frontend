@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import {
@@ -58,6 +59,7 @@ export function ConfirmWithCode({
   error,
   onConfirm,
 }: ConfirmWithCodeProps) {
+  const t = useTranslations('confirmCode');
   const [code, setCode] = useState('');
   const ready = !needsCode || isOneTimeCode(code);
 
@@ -76,14 +78,12 @@ export function ConfirmWithCode({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>
             {description}
-            {needsCode
-              ? ' 인증 앱에 표시된 6자리 코드나 복구 코드를 입력해 주세요.'
-              : null}
+            {needsCode ? ` ${t('codeHint')}` : null}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {needsCode ? (
           <div className="flex flex-col gap-2">
-            <Label htmlFor="step-up-code">인증 코드</Label>
+            <Label htmlFor="step-up-code">{t('code')}</Label>
             <Input
               id="step-up-code"
               autoComplete="one-time-code"
@@ -98,15 +98,17 @@ export function ConfirmWithCode({
         ) : null}
         {!needsCode && offerSetup ? (
           <p className="text-sm text-muted-foreground">
-            2단계 인증을 켜면 이런 변경에 휴대폰 인증 코드를 요구해 계정을
-            보호합니다.{' '}
-            <a
-              href={`#${TWO_STEP_ANCHOR}`}
-              className="underline underline-offset-3"
-              onClick={() => onOpenChange(false)}
-            >
-              2단계 인증 설정하기
-            </a>
+            {t.rich('offer', {
+              link: (text) => (
+                <a
+                  href={`#${TWO_STEP_ANCHOR}`}
+                  className="underline underline-offset-3"
+                  onClick={() => onOpenChange(false)}
+                >
+                  {text}
+                </a>
+              ),
+            })}
           </p>
         ) : null}
         {error ? (
@@ -115,7 +117,7 @@ export function ConfirmWithCode({
           </p>
         ) : null}
         <AlertDialogFooter>
-          <AlertDialogCancel>취소</AlertDialogCancel>
+          <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
           <AlertDialogAction
             variant={destructive ? 'destructive' : 'default'}
             loading={pending}

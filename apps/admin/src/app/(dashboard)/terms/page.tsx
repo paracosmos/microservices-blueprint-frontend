@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
 import { buttonVariants } from '@blueprint/ui/components/button';
@@ -11,19 +12,18 @@ import { NEW_TERMS_PATH } from '@/lib/routes';
 
 export default async function TermsPage() {
   await verifyAdmin();
+  const t = await getTranslations('pages');
   return (
     <>
       <PageHeader
-        title="약관"
+        title={t('terms')}
         action={
           <Link href={NEW_TERMS_PATH} className={buttonVariants()}>
-            새 버전
+            {t('newVersion')}
           </Link>
         }
       />
-      <p className="text-muted-foreground">
-        발행한 버전은 고치거나 지울 수 없습니다. 바꾸려면 새 버전을 발행하세요.
-      </p>
+      <p className="text-muted-foreground">{t('termsNote')}</p>
       <Suspense fallback={<Skeleton className="h-24 w-full" />}>
         <TermsList />
       </Suspense>

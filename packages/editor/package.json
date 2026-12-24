@@ -13,6 +13,7 @@
     "test": "vitest run --coverage"
   },
   "dependencies": {
+    "@blueprint/i18n": "workspace:*",
     "@blueprint/ui": "workspace:*",
     "@platejs/basic-nodes": "catalog:",
     "@platejs/indent": "catalog:",
@@ -21,6 +22,7 @@
     "@platejs/markdown": "catalog:",
     "@platejs/media": "catalog:",
     "lucide-react": "catalog:",
+    "next-intl": "catalog:",
     "platejs": "catalog:",
     "remark-gfm": "catalog:"
   },

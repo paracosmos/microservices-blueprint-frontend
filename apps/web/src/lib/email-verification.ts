@@ -72,12 +72,12 @@ export const dropToken = (token: string) => {
 export const statusOf = (error: unknown): number =>
   error instanceof VerificationError ? error.status : 0;
 
-/** The message for a verification mail that was not sent. */
-export const sendErrorMessage = (error: unknown): string => {
+/** The message key for a verification mail that was not sent. */
+export const sendErrorKey = (error: unknown) => {
   if (!(error instanceof VerificationError) || error.status !== 429) {
-    return '지금은 메일을 보낼 수 없습니다. 잠시 후 다시 시도해 주세요.';
+    return 'unverifiedEmail.errors.unavailable';
   }
   return error.retryAfterSecs > MAIL_COOLDOWN_SECS
-    ? '오늘 보낼 수 있는 횟수를 넘었습니다.'
-    : '잠시 후 다시 시도해 주세요.';
+    ? 'unverifiedEmail.errors.dailyLimit'
+    : 'unverifiedEmail.errors.tooSoon';
 };

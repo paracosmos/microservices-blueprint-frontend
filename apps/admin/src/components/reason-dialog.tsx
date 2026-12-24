@@ -3,6 +3,7 @@
 import { isNotFound } from '@blueprint/app/api-error';
 import { isReason, REASON_MAX } from '@blueprint/schema';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useId, useRef, useState, type ReactNode } from 'react';
 
 import {
@@ -26,7 +27,7 @@ import {
 import { Textarea } from '@blueprint/ui/components/textarea';
 
 import { refreshAdmin } from '@/lib/admin-api';
-import { changeErrorMessage } from '@/lib/admin-errors';
+import { changeErrorText } from '@/lib/admin-errors';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -59,6 +60,7 @@ export const ConfirmDialog = ({
   action,
   onDone,
 }: ConfirmDialogProps) => {
+  const t = useTranslations();
   const id = useId();
   const queryClient = useQueryClient();
   const [reason, setReason] = useState('');
@@ -87,10 +89,11 @@ export const ConfirmDialog = ({
     }
     onOpenChange(next);
   };
+  const { key, values } = changeErrorText(change.error);
   const message =
     notFoundMessage && isNotFound(change.error)
       ? notFoundMessage
-      : changeErrorMessage(change.error);
+      : t(key, values);
 
   // A change replaces the button that opened this, so the focus goes to the heading.
   const nextFocus = () => {
@@ -113,7 +116,9 @@ export const ConfirmDialog = ({
         </AlertDialogHeader>
         {withReason && (
           <Field>
-            <FieldLabel htmlFor={`${id}-reason`}>사유</FieldLabel>
+            <FieldLabel htmlFor={`${id}-reason`}>
+              {t('fields.reason')}
+            </FieldLabel>
             <Textarea
               id={`${id}-reason`}
               rows={3}
@@ -122,15 +127,14 @@ export const ConfirmDialog = ({
               onChange={(event) => setReason(event.target.value)}
             />
             <FieldDescription id={`${id}-hint`}>
-              1~{REASON_MAX}자. 이름·연락처 같은 개인정보는 적지 마세요. 기록은
-              지울 수 없습니다.
+              {t('confirm.reasonHint', { max: REASON_MAX })}
             </FieldDescription>
           </Field>
         )}
         {change.isError && <FieldError>{message}</FieldError>}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={change.isPending}>
-            취소
+            {t('confirm.cancel')}
           </AlertDialogCancel>
           <AlertDialogAction
             variant={destructive ? 'destructive' : 'default'}

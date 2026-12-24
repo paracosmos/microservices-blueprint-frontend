@@ -2,6 +2,7 @@
 
 import type { UseQueryResult } from '@tanstack/react-query';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
 
 import type { PostPage } from '@blueprint/schema';
@@ -10,11 +11,8 @@ import { Skeleton } from '@blueprint/ui/components/skeleton';
 
 import { isRateLimited, isUnavailable } from './api-error';
 import {
-  authorLabel,
   boardKeys,
   fetchPosts,
-  formatCount,
-  formatDate,
   PAGE_SIZE,
   postHref,
   searchPosts,
@@ -27,11 +25,12 @@ import {
   SelectFilter,
 } from './list-controls';
 import { isFiltered, type ListRules } from './list-query';
+import { useBoardFormat } from './use-board-format';
 import { usePagedList } from './use-paged-list';
 
 const SORTS = [
-  { value: 'createdAt,desc', label: '최신순' },
-  { value: 'createdAt,asc', label: '오래된순' },
+  { value: 'createdAt,desc', label: 'newest' },
+  { value: 'createdAt,asc', label: 'oldest' },
 ] as const;
 const LIST_MAX_PAGE = 1000;
 /** Search serves its first 1000 matches only. */
@@ -59,6 +58,7 @@ export const PostList = ({
   searchable = false,
   signedIn,
 }: PostListProps) => {
+  const t = useTranslations();
   const rules = rulesOf(searchable);
   const searchBox = useRef<HTMLInputElement>(null);
   const list = usePagedList({
@@ -74,7 +74,7 @@ export const PostList = ({
       <div className="flex flex-wrap items-end justify-between gap-3">
         {searchable && (
           <SearchBox
-            label="게시글 검색"
+            label={t('posts.search')}
             value={query.q}
             inputRef={searchBox}
             onSearch={(q) => setFilter({ q })}
@@ -83,16 +83,19 @@ export const PostList = ({
         <PeriodFilter from={query.from} to={query.to} onApply={setFilter} />
         {!query.q && (
           <SelectFilter
-            label="정렬"
+            label={t('list.sort')}
             value={query.sort}
-            options={SORTS}
+            options={SORTS.map(({ value, label }) => ({
+              value,
+              label: t(`posts.${label}`),
+            }))}
             onSelect={(sort) => setFilter({ sort })}
           />
         )}
       </div>
       {list.refusal ? (
         <p role="alert" className="text-sm text-destructive">
-          {list.refusal}
+          {t(list.refusal)}
         </p>
       ) : (
         <PostRows
@@ -107,7 +110,10 @@ export const PostList = ({
           }}
         />
       )}
-      <ListFooter noun="게시글" list={list} />
+      <ListFooter
+        countLabel={(count) => t('posts.count', { count })}
+        list={list}
+      />
     </div>
   );
 };
@@ -129,6 +135,8 @@ const PostRows = ({
   loading,
   onClearSearch,
 }: PostRowsProps) => {
+  const t = useTranslations();
+  const format = useBoardFormat();
   if (loading || posts.isPending) {
     return <Skeleton className="h-24 w-full" />;
   }
@@ -136,10 +144,10 @@ const PostRows = ({
     if (searching && isUnavailable(posts.error)) {
       return (
         <ListError
-          message="지금은 검색을 쓸 수 없습니다."
+          message={t('posts.searchUnavailable')}
           action={
             <Button variant="outline" size="sm" onClick={onClearSearch}>
-              검색어 지우기
+              {t('posts.clearSearch')}
             </Button>
           }
         />
@@ -149,12 +157,12 @@ const PostRows = ({
       <ListError
         message={
           isRateLimited(posts.error)
-            ? '요청이 많습니다. 잠시 뒤 다시 시도해 주세요.'
-            : '게시글을 불러오지 못했습니다.'
+            ? t('posts.rateLimited')
+            : t('posts.loadFailed')
         }
         action={
           <Button variant="outline" size="sm" onClick={() => posts.refetch()}>
-            다시 시도
+            {t('list.retry')}
           </Button>
         }
       />
@@ -163,9 +171,7 @@ const PostRows = ({
   if (posts.data.items.length === 0) {
     return (
       <p className="text-muted-foreground">
-        {filtered
-          ? '조건에 맞는 게시글이 없습니다.'
-          : '아직 게시글이 없습니다.'}
+        {filtered ? t('posts.noMatch') : t('posts.empty')}
       </p>
     );
   }
@@ -188,8 +194,9 @@ const PostRows = ({
             <span className="font-medium">{post.title}</span>
           )}
           <span className="text-xs text-muted-foreground">
-            {authorLabel(post.authorId, post.authorNickname)} ·{' '}
-            {formatDate(post.createdAt)} · 좋아요 {formatCount(post.likeCount)}
+            {format.author(post.authorId, post.authorNickname)} ·{' '}
+            {format.date(post.createdAt)} ·{' '}
+            {t('posts.likes', { count: post.likeCount })}
           </span>
         </li>
       ))}

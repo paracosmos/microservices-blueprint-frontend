@@ -1,3 +1,4 @@
+import { LocaleSelect } from '@blueprint/app/locale-select';
 import { ModeToggle } from '@blueprint/ui/components/mode-toggle';
 import { Separator } from '@blueprint/ui/components/separator';
 import {
@@ -23,6 +24,7 @@ export default function DashboardLayout({
           <Separator orientation="vertical" className="mr-2 h-4" />
           <div className="ml-auto flex items-center gap-2">
             <SignOutButton />
+            <LocaleSelect />
             <ModeToggle />
           </div>
         </header>

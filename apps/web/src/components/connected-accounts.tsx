@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { Button, buttonVariants } from '@blueprint/ui/components/button';
@@ -15,40 +16,42 @@ import {
   METHODS_KEY,
   unlinkProvider,
 } from '@/lib/identities';
-import { codeErrorMessage, HELD_MESSAGE } from '@/lib/mfa';
+import { codeErrorKey, HELD_KEY } from '@/lib/mfa';
 
-const LINK_ERRORS: Record<string, string> = {
-  taken:
-    '이 계정은 다른 회원에게 이미 연결되어 있거나, 같은 서비스의 다른 계정이 이미 연결되어 있습니다.',
-  held: HELD_MESSAGE,
-  oauth: '연결을 완료하지 못했습니다. 다시 시도해 주세요.',
-  unavailable: '지금은 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.',
-};
+const LINK_ERRORS = {
+  taken: 'connectedAccounts.errors.taken',
+  held: HELD_KEY,
+  oauth: 'connectedAccounts.errors.oauth',
+  unavailable: 'connectedAccounts.errors.unavailable',
+} as const;
 
-/** What the last change on this card did, the most urgent first. */
+const linkErrorKey = (error: string) =>
+  Object.hasOwn(LINK_ERRORS, error)
+    ? LINK_ERRORS[error as keyof typeof LINK_ERRORS]
+    : LINK_ERRORS.unavailable;
+
+/** The message key for what the last change on this card did, the most urgent first. */
 const noticeOf = ({
   lastWay,
   localLinked,
   linkError,
-  linkedLabel,
+  isLinked,
 }: {
   lastWay: boolean;
   localLinked: boolean;
   linkError?: string;
-  linkedLabel?: string;
-}): string | null => {
+  isLinked: boolean;
+}) => {
   if (lastWay) {
-    return '유일한 로그인 수단이라 연결을 해제할 수 없습니다.';
+    return 'connectedAccounts.lastWay';
   }
   if (localLinked) {
-    return '이메일·비밀번호 로그인이 연결되었습니다.';
+    return 'connectedAccounts.localLinked';
   }
   if (linkError) {
-    return LINK_ERRORS[linkError] ?? LINK_ERRORS.unavailable ?? null;
+    return linkErrorKey(linkError);
   }
-  return linkedLabel
-    ? `${linkedLabel} 계정이 연결되었습니다. 이제 이 계정으로 로그인할 수 있습니다.`
-    : null;
+  return isLinked ? 'connectedAccounts.linked' : null;
 };
 
 /** A provider this site offers, prepared on the server. */
@@ -74,6 +77,7 @@ export function ConnectedAccounts({
   linked,
   linkError,
 }: ConnectedAccountsProps) {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const methods = useQuery({
     queryKey: METHODS_KEY,
@@ -92,31 +96,32 @@ export function ConnectedAccounts({
     unlink.error instanceof IdentityError && unlink.error.status === 409;
   const totpEnabled = methods.data?.totpEnabled === true;
 
+  const linkedLabel = providers.find(({ id }) => id === linked)?.label;
   const notice = noticeOf({
     lastWay,
     localLinked,
     linkError,
-    linkedLabel: providers.find(({ id }) => id === linked)?.label,
+    isLinked: linkedLabel !== undefined,
   });
 
   return (
     <SettingsSection
       value={SECTION.signIn}
-      title="로그인 수단"
+      title={t('connectedAccounts.title')}
       attention={
         methods.isError ||
         (methods.data?.password === true &&
           methods.data.emailVerified === false)
       }
-      description={
+      description={t(
         methods.data?.password
-          ? '비밀번호와 연결된 계정으로 로그인할 수 있습니다.'
-          : '아래 연결된 계정으로 로그인합니다.'
-      }
+          ? 'connectedAccounts.withPassword'
+          : 'connectedAccounts.withoutPassword',
+      )}
     >
       {methods.isError ? (
         <p className="text-sm text-destructive">
-          로그인 수단을 불러오지 못했습니다.
+          {t('connectedAccounts.loadFailed')}
         </p>
       ) : null}
       {methods.data?.password && methods.data.emailVerified === false ? (
@@ -124,8 +129,10 @@ export function ConnectedAccounts({
       ) : null}
       {methods.data?.password ? (
         <span className="text-sm">
-          이메일·비밀번호
-          <span className="text-muted-foreground"> · 연결됨</span>
+          {t('connectedAccounts.local')}
+          <span className="text-muted-foreground">
+            {` · ${t('connectedAccounts.connected')}`}
+          </span>
         </span>
       ) : null}
       {methods.data && !methods.data.password ? (
@@ -142,7 +149,7 @@ export function ConnectedAccounts({
                 <span className="text-sm">
                   {label}
                   <span className="text-muted-foreground">
-                    {connected ? ' · 연결됨' : ' · 연결 안 됨'}
+                    {` · ${t(connected ? 'connectedAccounts.connected' : 'connectedAccounts.notConnected')}`}
                   </span>
                 </span>
                 {connected ? (
@@ -155,7 +162,7 @@ export function ConnectedAccounts({
                       setConfirming({ id, label, linkPath });
                     }}
                   >
-                    연결 해제
+                    {t('connectedAccounts.disconnect')}
                   </Button>
                 ) : (
                   <a
@@ -165,7 +172,7 @@ export function ConnectedAccounts({
                       size: 'sm',
                     })}
                   >
-                    연결
+                    {t('connectedAccounts.connect')}
                   </a>
                 )}
               </div>
@@ -174,7 +181,7 @@ export function ConnectedAccounts({
         : null}
       {notice ? (
         <p role="status" className="text-sm text-muted-foreground">
-          {notice}
+          {t(notice, { provider: linkedLabel ?? '' })}
         </p>
       ) : null}
       <ConfirmWithCode
@@ -184,14 +191,16 @@ export function ConnectedAccounts({
             setConfirming(null);
           }
         }}
-        title={`${confirming?.label ?? ''} 연결을 해제할까요?`}
-        description="이 계정으로는 더 이상 로그인할 수 없습니다."
-        confirmLabel="연결 해제"
+        title={t('connectedAccounts.confirmTitle', {
+          provider: confirming?.label ?? '',
+        })}
+        description={t('connectedAccounts.confirmDescription')}
+        confirmLabel={t('connectedAccounts.disconnect')}
         needsCode={totpEnabled}
         offerSetup={methods.data?.totpAvailable === true}
         pending={unlink.isPending}
         error={
-          unlink.isError && !lastWay ? codeErrorMessage(unlink.error) : null
+          unlink.isError && !lastWay ? t(codeErrorKey(unlink.error)) : null
         }
         onConfirm={(code) =>
           confirming && unlink.mutateAsync({ provider: confirming.id, code })

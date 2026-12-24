@@ -1,14 +1,15 @@
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 
 import '@blueprint/ui/globals.css';
 import { RootLayout } from '@blueprint/app/root-layout';
 
 import { PreferencesStoreProvider } from '@/providers/preferences-store-provider';
 
-export const metadata: Metadata = {
-  title: 'Blueprint',
-  description: 'microservices blueprint 회원용 앱',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('pages');
+  return { title: 'Blueprint', description: t('description') };
+}
 
 export default function Layout({
   children,

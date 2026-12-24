@@ -233,6 +233,18 @@ describe('createAuthProxy', () => {
     expect(page.status).toBe(503);
     expect(api.status).toBe(503);
     expect(page.cookies.get('bp_refresh')).toBeUndefined();
+    expect(await page.text()).toContain('서비스를 잠시 사용할 수 없습니다.');
+  });
+
+  it('answers 503 in the language of the visitor', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 502 }));
+    const request = withRefresh('/members');
+    request.headers.set('accept-language', 'en-US,en;q=0.9');
+
+    const page = await proxy(request);
+
+    expect(await page.text()).toContain('The service is unavailable');
   });
 
   it('signs out a visitor whose refresh token the backend refuses', async () => {

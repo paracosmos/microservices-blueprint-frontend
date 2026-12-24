@@ -1,6 +1,7 @@
 'use client';
 
 import { createSubmissionKey } from '@blueprint/auth/client';
+import { useValidationErrors } from '@blueprint/i18n/use-validation-errors';
 import {
   newCommentSchema,
   type NewComment,
@@ -17,6 +18,7 @@ import {
 import { HeartIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useRef, useState, type RefObject } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -54,18 +56,16 @@ import {
 } from '@blueprint/app/api-error';
 import {
   addComment,
-  authorLabel,
   boardKeys,
   deleteComment,
   deletePost,
   fetchComments,
   fetchLiked,
   fetchPost,
-  formatCount,
-  formatDate,
   PAGE_SIZE,
   setLiked,
 } from '@blueprint/app/board-api';
+import { useBoardFormat } from '@blueprint/app/use-board-format';
 
 interface PostDetailProps {
   id: string;
@@ -84,6 +84,8 @@ export const PostDetail = ({
   signInHref,
   listHref,
 }: PostDetailProps) => {
+  const t = useTranslations('postDetail');
+  const format = useBoardFormat();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [isConfirming, setIsConfirming] = useState(false);
@@ -113,9 +115,7 @@ export const PostDetail = ({
   if (post.isError) {
     return (
       <p role="alert" className="text-sm text-destructive">
-        {isNotFound(post.error)
-          ? '존재하지 않는 게시글입니다.'
-          : '게시글을 불러오지 못했습니다.'}
+        {t(isNotFound(post.error) ? 'notFound' : 'loadFailed')}
       </p>
     );
   }
@@ -127,8 +127,8 @@ export const PostDetail = ({
           {post.data.title}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {authorLabel(post.data.authorId, post.data.authorNickname)} ·{' '}
-          {formatDate(post.data.createdAt)}
+          {format.author(post.data.authorId, post.data.authorNickname)} ·{' '}
+          {format.date(post.data.createdAt)}
         </p>
       </header>
       <PostContent markdown={post.data.content} />
@@ -150,29 +150,29 @@ export const PostDetail = ({
                 />
               }
             >
-              게시글 삭제
+              {t('delete')}
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>이 게시글을 삭제할까요?</AlertDialogTitle>
+                <AlertDialogTitle>{t('deleteTitle')}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  게시판에서 더 이상 보이지 않습니다.
+                  {t('deleteDescription')}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>취소</AlertDialogCancel>
+                <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
                 <AlertDialogAction
                   variant="destructive"
                   onClick={() => remove.mutateAsync()}
                 >
-                  삭제
+                  {t('confirmDelete')}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
           {remove.isError ? (
             <p role="alert" className="text-sm text-destructive">
-              게시글을 삭제하지 못했습니다.
+              {t('deleteFailed')}
             </p>
           ) : null}
         </div>
@@ -192,14 +192,15 @@ interface LikeButtonProps extends Pick<
   liked: UseQueryResult<boolean>;
 }
 
+/** The message key for a like that was not saved. */
 const likeFailure = (error: Error) => {
   if (isRateLimited(error)) {
-    return '요청이 많습니다. 잠시 뒤 다시 시도해 주세요.';
+    return 'postDetail.like.rateLimited';
   }
   if (isUnavailable(error)) {
-    return '지금은 좋아요를 반영할 수 없습니다. 잠시 뒤 다시 시도해 주세요.';
+    return 'postDetail.like.unavailable';
   }
-  return '좋아요를 반영하지 못했습니다.';
+  return 'postDetail.like.failed';
 };
 
 /** The like count; a member toggles their like at once and gets it back if the call fails. */
@@ -210,6 +211,7 @@ const LikeButton = ({
   signInHref,
   liked,
 }: LikeButtonProps) => {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const toggle = useMutation({
     mutationFn: (next: boolean) => setLiked(id, next),
@@ -247,14 +249,14 @@ const LikeButton = ({
       ]),
   });
   const lock = useInFlight();
-  const label = `좋아요 ${formatCount(count)}`;
+  const label = t('posts.likes', { count });
 
   if (viewerId === null) {
     return (
       <Link
         href={signInHref}
         className={buttonVariants({ variant: 'outline', className: 'w-fit' })}
-        aria-label={`${label}, 로그인하고 좋아요 누르기`}
+        aria-label={t('postDetail.like.signIn', { likes: label })}
       >
         <HeartIcon data-icon="inline-start" aria-hidden />
         {label}
@@ -282,7 +284,7 @@ const LikeButton = ({
       </Button>
       {toggle.isError ? (
         <p role="alert" className="text-sm text-destructive">
-          {likeFailure(toggle.error)}
+          {t(likeFailure(toggle.error))}
         </p>
       ) : null}
     </div>
@@ -294,6 +296,8 @@ const Comments = ({
   viewerId,
   signInHref,
 }: Pick<PostDetailProps, 'id' | 'viewerId' | 'signInHref'>) => {
+  const t = useTranslations('postDetail.comments');
+  const format = useBoardFormat();
   const comments = useInfiniteQuery({
     queryKey: boardKeys.comments(id),
     queryFn: ({ pageParam }) => fetchComments(id, pageParam, viewerId !== null),
@@ -313,15 +317,15 @@ const Comments = ({
         tabIndex={-1}
         className="font-heading text-xl font-semibold outline-none"
       >
-        댓글
+        {t('title')}
       </h2>
       {comments.isError ? (
         <p role="alert" className="text-sm text-destructive">
-          댓글을 불러오지 못했습니다.
+          {t('loadFailed')}
         </p>
       ) : null}
       {comments.isSuccess && items.length === 0 ? (
-        <p className="text-muted-foreground">아직 댓글이 없습니다.</p>
+        <p className="text-muted-foreground">{t('empty')}</p>
       ) : null}
       <ul className="flex flex-col gap-3" data-testid="comments">
         {items.map((comment) => (
@@ -331,8 +335,8 @@ const Comments = ({
           >
             <p className="whitespace-pre-wrap">{comment.body}</p>
             <p className="text-xs text-muted-foreground">
-              {authorLabel(comment.authorId, comment.authorNickname)} ·{' '}
-              {formatDate(comment.createdAt)}
+              {format.author(comment.authorId, comment.authorNickname)} ·{' '}
+              {format.date(comment.createdAt)}
             </p>
             {viewerId === comment.authorId ? (
               <DeleteComment
@@ -347,7 +351,7 @@ const Comments = ({
       </ul>
       {comments.hasNextPage ? (
         <Button variant="outline" onClick={() => comments.fetchNextPage()}>
-          댓글 더 보기
+          {t('more')}
         </Button>
       ) : null}
       {viewerId ? (
@@ -357,7 +361,7 @@ const Comments = ({
           href={signInHref}
           className={buttonVariants({ variant: 'outline' })}
         >
-          로그인하고 댓글 쓰기
+          {t('signIn')}
         </Link>
       )}
     </section>
@@ -376,6 +380,7 @@ interface DeleteCommentProps {
 }
 
 const DeleteComment = ({ postId, id, body, heading }: DeleteCommentProps) => {
+  const t = useTranslations('postDetail');
   const queryClient = useQueryClient();
   const [isConfirming, setIsConfirming] = useState(false);
   const remove = useMutation({
@@ -394,7 +399,9 @@ const DeleteComment = ({ postId, id, body, heading }: DeleteCommentProps) => {
     <div className="flex flex-col items-start gap-2">
       <AlertDialog open={isConfirming} onOpenChange={setIsConfirming}>
         <AlertDialogTrigger
-          aria-label={`댓글 삭제: ${body.slice(0, LABEL_LENGTH)}`}
+          aria-label={t('comments.deleteLabel', {
+            start: body.slice(0, LABEL_LENGTH),
+          })}
           render={
             <Button
               variant="destructive"
@@ -403,27 +410,29 @@ const DeleteComment = ({ postId, id, body, heading }: DeleteCommentProps) => {
             />
           }
         >
-          삭제
+          {t('confirmDelete')}
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>이 댓글을 삭제할까요?</AlertDialogTitle>
-            <AlertDialogDescription>되돌릴 수 없습니다.</AlertDialogDescription>
+            <AlertDialogTitle>{t('comments.deleteTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('comments.deleteDescription')}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>취소</AlertDialogCancel>
+            <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={() => remove.mutateAsync()}
             >
-              삭제
+              {t('confirmDelete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
       {remove.isError ? (
         <p role="alert" className="text-sm text-destructive">
-          댓글을 삭제하지 못했습니다. 다시 시도해 주세요.
+          {t('comments.deleteFailed')}
         </p>
       ) : null}
     </div>
@@ -431,6 +440,8 @@ const DeleteComment = ({ postId, id, body, heading }: DeleteCommentProps) => {
 };
 
 const CommentForm = ({ id }: { id: string }) => {
+  const t = useTranslations('postDetail.comments');
+  const toErrors = useValidationErrors();
   const queryClient = useQueryClient();
   const form = useForm<NewComment>({
     resolver: zodResolver(newCommentSchema),
@@ -460,7 +471,7 @@ const CommentForm = ({ id }: { id: string }) => {
     >
       <FieldGroup>
         <Field data-invalid={!!errors.body}>
-          <FieldLabel htmlFor="comment">댓글 쓰기</FieldLabel>
+          <FieldLabel htmlFor="comment">{t('write')}</FieldLabel>
           <Textarea
             id="comment"
             rows={3}
@@ -468,16 +479,12 @@ const CommentForm = ({ id }: { id: string }) => {
             aria-describedby="comment-error"
             {...form.register('body')}
           />
-          <FieldError id="comment-error" errors={[errors.body]} />
+          <FieldError id="comment-error" errors={toErrors(errors.body)} />
         </Field>
-        {add.isError ? (
-          <FieldError>
-            댓글을 등록하지 못했습니다. 다시 시도해 주세요.
-          </FieldError>
-        ) : null}
+        {add.isError ? <FieldError>{t('failed')}</FieldError> : null}
         <Field>
           <Button type="submit" loading={lock.pending}>
-            등록
+            {t('submit')}
           </Button>
         </Field>
       </FieldGroup>

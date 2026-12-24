@@ -6,8 +6,10 @@ import Link from 'next/link';
 import { AdminList, rulesOf } from '@/components/admin-list';
 import type { Column } from '@/components/data-table';
 import { StatusBadge, statusOptions } from '@/components/status-badge';
+import { Text } from '@/components/text';
+import { Time } from '@/components/time';
 import { adminKeys, searchMembers } from '@/lib/admin-api';
-import { formatTime, NONE } from '@/lib/format';
+import { NONE } from '@/lib/format';
 import { MEMBERS_PATH } from '@/lib/routes';
 
 import { useMemberSearch } from './member-search';
@@ -15,20 +17,20 @@ import { useMemberSearch } from './member-search';
 const FILTERS = [
   {
     name: 'status',
-    label: '상태',
+    label: 'fields.status',
     options: statusOptions('active', 'suspended', 'withdrawn'),
   },
   {
     name: 'role',
-    label: '역할',
-    options: [{ value: 'admin', label: '관리자' }],
+    label: 'fields.role',
+    options: [{ value: 'admin', label: 'roles.admin' }],
   },
-];
+] as const;
 const RULES = rulesOf(FILTERS);
 
 const COLUMNS: Column<AdminMember>[] = [
   {
-    header: '닉네임',
+    header: 'fields.nickname',
     cell: ({ id, nickname }) => (
       <Link
         href={`${MEMBERS_PATH}/${encodeURIComponent(id)}`}
@@ -38,24 +40,29 @@ const COLUMNS: Column<AdminMember>[] = [
       </Link>
     ),
   },
-  { header: '이메일', cell: ({ email }) => email ?? NONE },
-  { header: '상태', cell: ({ status }) => <StatusBadge status={status} /> },
+  { header: 'fields.email', cell: ({ email }) => email ?? NONE },
   {
-    header: '역할',
-    cell: ({ role }) => (role === 'admin' ? '관리자' : '회원'),
+    header: 'fields.status',
+    cell: ({ status }) => <StatusBadge status={status} />,
   },
-  { header: '가입일', cell: ({ createdAt }) => formatTime(createdAt) },
+  {
+    header: 'fields.role',
+    cell: ({ role }) => (
+      <Text name={role === 'admin' ? 'roles.admin' : 'roles.member'} />
+    ),
+  },
+  { header: 'fields.joined', cell: ({ createdAt }) => <Time at={createdAt} /> },
 ];
 
 export const MemberList = () => (
   <AdminList
-    noun="회원"
+    items="members"
     rules={RULES}
     filters={FILTERS}
     columns={COLUMNS}
     keyOf={adminKeys.members}
     fetchPage={searchMembers}
-    searchLabel="이메일·닉네임 검색"
+    searchLabel="searches.members"
     privateSearch={useMemberSearch()}
   />
 );

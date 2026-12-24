@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { toDataURL } from 'qrcode';
 import { useState, type SubmitEvent } from 'react';
 
@@ -15,10 +16,10 @@ import { SECTION, SettingsSection } from '@/components/settings-section';
 import { fetchSignInMethods, METHODS_KEY } from '@/lib/identities';
 import {
   activateTotp,
-  codeErrorMessage,
+  codeErrorKey,
   disableTotp,
   regenerateRecoveryCodes,
-  setupErrorMessage,
+  setupErrorKey,
   startTotpSetup,
 } from '@/lib/mfa';
 
@@ -29,6 +30,7 @@ const onlyDigits = (value: string) => value.replace(/\D/g, '').slice(0, 6);
  * recovery codes it hands out once, make new ones, or turn it off.
  */
 export function TwoStep() {
+  const t = useTranslations();
   const queryClient = useQueryClient();
   const methods = useQuery({
     queryKey: METHODS_KEY,
@@ -86,12 +88,8 @@ export function TwoStep() {
   return (
     <SettingsSection
       value={SECTION.twoStep}
-      title="2단계 인증"
-      description={
-        enabled
-          ? '사용 중입니다. 로그인, 계정 연결 해제, 2단계 인증 해제 때 인증 앱의 코드나 복구 코드를 입력합니다.'
-          : '사용하지 않습니다. 켜면 로그인할 때마다 인증 앱(Google OTP 등)의 코드를 추가로 입력합니다.'
-      }
+      title={t('twoStep.title')}
+      description={t(enabled ? 'twoStep.on' : 'twoStep.off')}
     >
       {enabled && shownCodes ? (
         <RecoveryCodes codes={shownCodes} onDone={() => setShownCodes(null)} />
@@ -99,10 +97,8 @@ export function TwoStep() {
       {enabled ? (
         <>
           <p className="text-sm">
-            남은 복구 코드: {codesLeft}개
-            {codesLeft <= 3
-              ? ' (얼마 남지 않았습니다. 새로 만들어 두세요.)'
-              : null}
+            {t('twoStep.codesLeft', { count: codesLeft })}
+            {codesLeft <= 3 ? ` ${t('twoStep.codesLow')}` : null}
           </p>
           <div className="flex gap-2">
             <Button
@@ -112,7 +108,7 @@ export function TwoStep() {
                 setRenewing(true);
               }}
             >
-              복구 코드 새로 만들기
+              {t('twoStep.renew')}
             </Button>
             <Button
               variant="outline"
@@ -121,7 +117,7 @@ export function TwoStep() {
                 setTurningOff(true);
               }}
             >
-              해제
+              {t('twoStep.turnOff')}
             </Button>
           </div>
         </>
@@ -136,27 +132,27 @@ export function TwoStep() {
             },
           )}
         >
-          <p className="text-sm">
-            인증 앱으로 QR 코드를 스캔한 뒤 앱에 표시된 6자리 코드를 입력해
-            주세요.
-          </p>
+          <p className="text-sm">{t('twoStep.scan')}</p>
           {qr.data ? (
             // A data: URL made in the browser; next/image adds nothing here.
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={qr.data}
-              alt="인증 앱 등록용 QR 코드"
+              alt={t('twoStep.qrAlt')}
               width={192}
               height={192}
               className="rounded-md bg-white"
             />
           ) : null}
           <p className="text-xs text-muted-foreground">
-            스캔할 수 없다면 이 키를 직접 입력하세요:{' '}
-            <code className="font-mono break-all">{setup.data.secret}</code>
+            {t.rich('twoStep.secret', {
+              key: () => (
+                <code className="font-mono break-all">{setup.data.secret}</code>
+              ),
+            })}
           </p>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="totp-code">인증 코드</Label>
+            <Label htmlFor="totp-code">{t('twoStep.code')}</Label>
             <Input
               id="totp-code"
               inputMode="numeric"
@@ -169,7 +165,7 @@ export function TwoStep() {
           </div>
           {activate.isError ? (
             <p role="alert" className="text-sm text-destructive">
-              {codeErrorMessage(activate.error)}
+              {t(codeErrorKey(activate.error))}
             </p>
           ) : null}
           <div className="flex gap-2">
@@ -178,7 +174,7 @@ export function TwoStep() {
               loading={activateLock.pending}
               disabled={code.length !== 6}
             >
-              사용
+              {t('twoStep.activate')}
             </Button>
             <Button
               type="button"
@@ -189,7 +185,7 @@ export function TwoStep() {
                 setCode('');
               }}
             >
-              취소
+              {t('twoStep.cancel')}
             </Button>
           </div>
         </form>
@@ -199,35 +195,35 @@ export function TwoStep() {
           className="self-start"
           onClick={() => setup.mutateAsync()}
         >
-          설정
+          {t('twoStep.setUp')}
         </Button>
       )}
       {setup.isError ? (
         <p role="alert" className="text-sm text-destructive">
-          {setupErrorMessage(setup.error)}
+          {t(setupErrorKey(setup.error))}
         </p>
       ) : null}
       <ConfirmWithCode
         open={turningOff}
         onOpenChange={setTurningOff}
-        title="2단계 인증을 해제할까요?"
-        description="해제하면 비밀번호나 연결된 계정만으로 로그인됩니다."
-        confirmLabel="해제"
+        title={t('twoStep.turnOffTitle')}
+        description={t('twoStep.turnOffDescription')}
+        confirmLabel={t('twoStep.turnOff')}
         needsCode
         pending={disable.isPending}
-        error={disable.isError ? codeErrorMessage(disable.error) : null}
+        error={disable.isError ? t(codeErrorKey(disable.error)) : null}
         onConfirm={(value) => value && disable.mutateAsync(value)}
       />
       <ConfirmWithCode
         open={renewing}
         onOpenChange={setRenewing}
-        title="복구 코드를 새로 만들까요?"
-        description="새 코드를 만들면 지금까지의 복구 코드는 모두 쓸 수 없게 됩니다."
-        confirmLabel="새로 만들기"
+        title={t('twoStep.renewTitle')}
+        description={t('twoStep.renewDescription')}
+        confirmLabel={t('twoStep.renewConfirm')}
         destructive={false}
         needsCode
         pending={renew.isPending}
-        error={renew.isError ? codeErrorMessage(renew.error) : null}
+        error={renew.isError ? t(codeErrorKey(renew.error)) : null}
         onConfirm={(value) => value && renew.mutateAsync(value)}
       />
     </SettingsSection>

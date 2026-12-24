@@ -1,5 +1,8 @@
 import 'server-only';
 
+import { COMMON_MESSAGES } from '@blueprint/i18n/common';
+import { LOCALE_COOKIE } from '@blueprint/i18n/locales';
+import { resolveLocale } from '@blueprint/i18n/resolve-locale';
 import {
   isOneTimeCode,
   passwordResetConfirmSchema,
@@ -69,6 +72,13 @@ import {
   serializeFlow,
 } from './oauth';
 import { verifyAccessToken } from './verify';
+
+/** The screen language of a request that no page renders. */
+const requestLocale = (request: NextRequest) =>
+  resolveLocale(
+    request.cookies.get(LOCALE_COOKIE)?.value,
+    request.headers.get('accept-language'),
+  );
 
 function setCookies(response: NextResponse, list: SessionCookie[]) {
   for (const { name, value, options } of list) {
@@ -812,10 +822,8 @@ const guard = async (
     return isApi
       ? NextResponse.json({ error: 'backend_unavailable' }, { status: 503 })
       : new NextResponse(
-          '서비스를 잠시 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.',
-          {
-            status: 503,
-          },
+          COMMON_MESSAGES[requestLocale(request)].serviceUnavailable,
+          { status: 503 },
         );
   }
   if (!claims) {

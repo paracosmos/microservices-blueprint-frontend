@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import {
@@ -9,8 +10,10 @@ import {
   TableRow,
 } from '@blueprint/ui/components/table';
 
+import type { TextKey } from '@/i18n/text-key';
+
 export interface Column<T> {
-  header: string;
+  header: TextKey;
   cell: (row: T) => ReactNode;
 }
 
@@ -27,9 +30,10 @@ export const DataTable = <T extends { id: string }>({
   columns,
   rows,
   stale = false,
-}: DataTableProps<T>) =>
-  rows.length === 0 ? (
-    <p className="text-muted-foreground">표시할 항목이 없습니다.</p>
+}: DataTableProps<T>) => {
+  const t = useTranslations();
+  return rows.length === 0 ? (
+    <p className="text-muted-foreground">{t('lists.empty')}</p>
   ) : (
     <div className="rounded-lg border aria-busy:opacity-60" aria-busy={stale}>
       <Table aria-label={label}>
@@ -37,7 +41,7 @@ export const DataTable = <T extends { id: string }>({
           <TableRow>
             {columns.map(({ header }) => (
               <TableHead key={header} scope="col">
-                {header}
+                {t(header)}
               </TableHead>
             ))}
           </TableRow>
@@ -54,3 +58,4 @@ export const DataTable = <T extends { id: string }>({
       </Table>
     </div>
   );
+};

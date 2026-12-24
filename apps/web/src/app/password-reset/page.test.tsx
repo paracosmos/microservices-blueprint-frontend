@@ -1,8 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { render, serverIntl } from '../../../test/intl';
 import Page from './page';
 
+vi.mock('next-intl/server', () => serverIntl);
+vi.mock('@blueprint/app/locale-select', () => ({ LocaleSelect: () => null }));
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('not found');
@@ -15,12 +18,12 @@ vi.mock('@/components/password-reset', () => ({
 afterEach(() => vi.unstubAllEnvs());
 
 describe('password reset page', () => {
-  it('is there only when the switch is on', () => {
+  it('is there only when the switch is on', async () => {
     vi.stubEnv('PASSWORD_RESET_ENABLED', '');
-    expect(() => Page()).toThrow('not found');
+    await expect(Page()).rejects.toThrow('not found');
 
     vi.stubEnv('PASSWORD_RESET_ENABLED', 'true');
-    render(Page());
+    render(await Page());
     expect(screen.getByTitle('재설정')).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: '로그인으로 돌아가기' }),

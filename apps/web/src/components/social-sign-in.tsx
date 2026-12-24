@@ -1,19 +1,21 @@
 import {
-  OAUTH_PROVIDERS,
   isOAuthProvider,
   oauthStartPath,
   type OAuthProvider,
 } from '@blueprint/auth';
+import { useTranslations } from 'next-intl';
 
 import { buttonVariants } from '@blueprint/ui/components/button';
 
-const ERRORS: Record<string, string> = {
-  oauth: '소셜 로그인을 완료하지 못했습니다. 다시 시도해 주세요.',
-  suspended: '정지된 계정입니다. 관리자에게 문의하세요.',
-  unavailable: '지금은 로그인할 수 없습니다. 잠시 후 다시 시도해 주세요.',
-  account_exists:
-    '이 이메일로 가입된 계정이 있어 연결할 수 없습니다. 그 계정으로 로그인하거나 다른 계정을 사용해 주세요.',
-};
+const ERRORS = {
+  oauth: 'errors.oauth',
+  suspended: 'errors.suspended',
+  unavailable: 'errors.unavailable',
+  account_exists: 'errors.accountExists',
+} as const;
+
+const isKnownError = (error: string): error is keyof typeof ERRORS =>
+  Object.hasOwn(ERRORS, error);
 
 interface SocialSignInProps {
   providers: OAuthProvider[];
@@ -32,9 +34,9 @@ export function SocialSignIn({
   error,
   link,
 }: SocialSignInProps) {
-  const message = error ? ERRORS[error] : undefined;
-  const linking =
-    link && isOAuthProvider(link) ? OAUTH_PROVIDERS[link].label : undefined;
+  const t = useTranslations('socialSignIn');
+  const message = error && isKnownError(error) ? t(ERRORS[error]) : undefined;
+  const linking = link && isOAuthProvider(link) ? link : undefined;
   if (providers.length === 0 && !message && !linking) {
     return null;
   }
@@ -42,8 +44,7 @@ export function SocialSignIn({
     <div className="flex w-full max-w-sm flex-col gap-2">
       {linking ? (
         <p role="status" className="text-sm">
-          이 이메일로 가입된 계정이 있습니다. 위에서 비밀번호로 로그인하면{' '}
-          {linking} 계정이 연결되고, 이후 {linking}로도 로그인할 수 있습니다.
+          {t(`linking.${linking}`)}
         </p>
       ) : null}
       {message ? (
@@ -57,7 +58,7 @@ export function SocialSignIn({
           href={oauthStartPath(provider, next)}
           className={buttonVariants({ variant: 'outline' })}
         >
-          {OAUTH_PROVIDERS[provider].label}로 계속하기
+          {t(`continueWith.${provider}`)}
         </a>
       ))}
     </div>

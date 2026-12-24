@@ -1,0 +1,238 @@
+{
+  "pages": {
+    "description": "The admin app of microservices blueprint",
+    "dashboard": "Dashboard",
+    "members": "Members",
+    "terms": "Terms",
+    "posts": "Posts",
+    "comments": "Comments",
+    "files": "Files",
+    "audit": "Audit log",
+    "newPost": "New post",
+    "newTerms": "New terms version",
+    "newVersion": "New version",
+    "management": "Management",
+    "termsNote": "A published version cannot be changed or deleted. To change the terms, publish a new version."
+  },
+  "dashboard": {
+    "account": "Signed-in account",
+    "accountDescription": "Loaded from the backend through the BFF.",
+    "role": "Role",
+    "memberId": "Member ID"
+  },
+  "signInPage": {
+    "title": "Admin sign-in",
+    "description": "Only accounts with the admin role can enter."
+  },
+  "forbidden": {
+    "totpTitle": "Two-step sign-in is required",
+    "totpDescription": "An admin account needs an authenticator app before it can sign in with the admin role. Turn on two-step sign-in on your account page of the member site, then sign out and sign in again. From then on, signing in asks for a code from the app.",
+    "totpSetup": "Set up two-step sign-in",
+    "title": "No admin role",
+    "description": "You are signed in, but this account does not have the admin role."
+  },
+  "statuses": {
+    "active": "Active",
+    "suspended": "Suspended",
+    "withdrawn": "Closed",
+    "visible": "Visible",
+    "hidden": "Hidden",
+    "deleted": "Deleted",
+    "pending": "Upload pending"
+  },
+  "roles": {
+    "admin": "Admin",
+    "member": "Member"
+  },
+  "fields": {
+    "status": "Status",
+    "role": "Role",
+    "nickname": "Nickname",
+    "email": "Email",
+    "joined": "Joined",
+    "content": "Content",
+    "author": "Author",
+    "post": "Post",
+    "written": "Written",
+    "manage": "Actions",
+    "title": "Title",
+    "name": "Name",
+    "type": "Type",
+    "size": "Size",
+    "owner": "Owner",
+    "uploaded": "Uploaded",
+    "kind": "Kind",
+    "version": "Version",
+    "consent": "Consent",
+    "effectiveAt": "Takes effect",
+    "time": "Time",
+    "admin": "Admin",
+    "action": "Action",
+    "target": "Target",
+    "detail": "Details",
+    "reason": "Reason",
+    "postId": "Post ID",
+    "authorId": "Author ID",
+    "ownerId": "Owner ID",
+    "adminId": "Admin ID",
+    "targetId": "Target ID",
+    "log": "Log"
+  },
+  "filterAll": "{label}: all",
+  "searches": {
+    "comments": "Search content",
+    "posts": "Search titles",
+    "members": "Search by email or nickname"
+  },
+  "lists": {
+    "empty": "Nothing to show.",
+    "members": {
+      "name": "Members",
+      "count": "{count, plural, one {# member} other {# members}}"
+    },
+    "posts": {
+      "name": "Posts",
+      "count": "{count, plural, one {# post} other {# posts}}"
+    },
+    "comments": {
+      "name": "Comments",
+      "count": "{count, plural, one {# comment} other {# comments}}"
+    },
+    "files": {
+      "name": "Files",
+      "count": "{count, plural, one {# file} other {# files}}"
+    },
+    "terms": {
+      "name": "Terms",
+      "count": "{count, plural, one {# version} other {# versions}}"
+    },
+    "audit": {
+      "name": "Log entries",
+      "count": "{count, plural, one {# entry} other {# entries}}"
+    }
+  },
+  "audit": {
+    "members": "Members and terms",
+    "content": "Content",
+    "trail": "Audit entries",
+    "openLog": "Open in the audit log",
+    "actions": {
+      "memberSuspend": "Member suspended",
+      "memberUnsuspend": "Member suspension lifted",
+      "memberWithdraw": "Member account closed",
+      "termsPublish": "Terms published",
+      "postHide": "Post hidden",
+      "postUnhide": "Post shown again",
+      "postDelete": "Post deleted",
+      "commentDelete": "Comment deleted",
+      "fileDelete": "File deleted"
+    }
+  },
+  "remove": {
+    "label": "Delete",
+    "named": "Delete: {name}",
+    "comment": {
+      "title": "Delete this comment?",
+      "description": "This cannot be undone."
+    },
+    "file": {
+      "title": "Delete this file?",
+      "description": "This cannot be undone. Posts that use this file will show a broken image.",
+      "again": "This file is already deleted. If a file was uploaded to the same address again, it is removed.",
+      "gone": "This file is already gone."
+    },
+    "post": {
+      "title": "Delete this post?",
+      "description": "This cannot be undone. To take it down for a while, hide it instead."
+    }
+  },
+  "hide": {
+    "label": "Hide",
+    "named": "Hide: {name}",
+    "title": "Hide this post?",
+    "description": "No one can see it, its author included. You can show it again later. Images in the post stay open to anyone who knows their address; delete them under Files if needed."
+  },
+  "unhide": {
+    "label": "Show again",
+    "named": "Show again: {name}",
+    "title": "Show this post again?",
+    "description": "It appears on the board and in search again."
+  },
+  "viewPost": "View post",
+  "openFile": "Open file",
+  "postNotFound": "This post does not exist.",
+  "confirm": {
+    "reasonHint": "1 to {max} characters. Leave out personal data such as names or contacts: entries cannot be deleted.",
+    "cancel": "Cancel"
+  },
+  "memberDetail": {
+    "id": "Member ID",
+    "emailCheck": "Email verification",
+    "emailVerified": "Verified",
+    "emailUnverified": "Not verified",
+    "suspendedAt": "Suspended at",
+    "withdrawnAt": "Closed at",
+    "own": "You cannot change your own account here.",
+    "isAdmin": "An admin cannot be suspended or have their account closed here. An operator has to revoke the admin role first.",
+    "suspend": {
+      "label": "Suspend",
+      "title": "Suspend this member?",
+      "description": "They are signed out on every device and cannot sign in or post until the suspension is lifted."
+    },
+    "unsuspend": {
+      "label": "Lift suspension",
+      "title": "Lift the suspension?",
+      "description": "They can sign in and post again.",
+      "withdrawn": "This account is closed. Once the suspension is lifted, the member can restore it within 30 days of its closing."
+    },
+    "withdraw": {
+      "label": "Close account",
+      "title": "Close this account?",
+      "active": "The member can restore a closed account within 30 days, and can sign up with the same email after that. To keep them out, suspend them instead.",
+      "suspended": "A suspended member cannot restore the account once it is closed. After 30 days they can sign up with the same email, so to keep them out, leave the account suspended instead."
+    }
+  },
+  "termsKinds": {
+    "TOS": "Terms of service",
+    "PRIVACY": "Privacy",
+    "MARKETING": "Marketing messages"
+  },
+  "termsList": {
+    "required": "Required",
+    "optional": "Optional",
+    "scheduled": "Scheduled"
+  },
+  "termsForm": {
+    "url": "Link (optional)",
+    "required": "Consent is required to sign up",
+    "effectiveAt": "Takes effect (optional)",
+    "effectiveAtHint": "Leave empty to take effect at once. Time zone: {timeZone}",
+    "submit": "Publish",
+    "confirmTitle": "Publish these terms?",
+    "confirm": "Publish now",
+    "summary": {
+      "final": "Published terms cannot be changed or deleted.",
+      "kind": "Kind: {kind}",
+      "version": "Version: {version}",
+      "effectiveAt": "Takes effect: {time} ({timeZone})",
+      "atOnce": "Takes effect: at once",
+      "consent": "New members are asked to agree when they sign up. There is no screen yet that asks existing members again."
+    }
+  },
+  "adminErrors": {
+    "ownAccount": "You cannot change your own account here.",
+    "adminRole": "An admin cannot be suspended or have their account closed. An operator has to revoke the admin role first.",
+    "busy": "Another change to this member is in progress. Try again shortly.",
+    "versionTaken": "This version already exists. Use another version.",
+    "timeTaken": "Another version takes effect at the same time. Use another time.",
+    "conflict": "This cannot be done in the current state. Reload and check.",
+    "invalid": "Check what you entered.",
+    "invalidDetail": "Check what you entered. ({detail})",
+    "forbidden": "You do not have the admin role, or it was revoked.",
+    "notFound": "It does not exist. Reload the list.",
+    "rateLimited": "Too many requests. Please try again shortly.",
+    "loadFailed": "It could not be loaded.",
+    "unavailable": "This cannot be done right now. Please try again.",
+    "unknown": "It is not known whether this was done. Check the list."
+  }
+}

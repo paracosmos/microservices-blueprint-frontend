@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 import { nicknameSchema } from './user';
 
+// Messages in these schemas are keys under `validation` in packages/i18n/messages.
+
 /** Lower bound of the backends' password policy, in characters. */
 export const PASSWORD_MIN_LENGTH = 15;
 /** Upper bound of the backends' password policy; longer input can never match. */
@@ -9,22 +11,20 @@ export const PASSWORD_MAX_LENGTH = 128;
 
 /** Body of POST /api/v1/auth/signin on both backends. */
 export const signInSchema = z.object({
-  email: z.email('올바른 이메일 주소를 입력해 주세요.'),
+  email: z.email('email'),
   // The length policy applies at sign-up; sign-in only needs a value.
   password: z
     .string()
-    .min(1, '비밀번호를 입력해 주세요.')
-    .max(PASSWORD_MAX_LENGTH, '비밀번호가 너무 깁니다.'),
+    .min(1, 'passwordRequired')
+    .max(PASSWORD_MAX_LENGTH, 'passwordTooLong'),
 });
 export type SignIn = z.infer<typeof signInSchema>;
-
-const PASSWORD_LENGTH_MESSAGE = `비밀번호는 ${PASSWORD_MIN_LENGTH}자 이상 ${PASSWORD_MAX_LENGTH}자 이하여야 합니다.`;
 
 /** A password being set, under the length policy of both backends. */
 export const newPasswordSchema = z
   .string()
-  .min(PASSWORD_MIN_LENGTH, PASSWORD_LENGTH_MESSAGE)
-  .max(PASSWORD_MAX_LENGTH, PASSWORD_LENGTH_MESSAGE);
+  .min(PASSWORD_MIN_LENGTH, 'passwordLength')
+  .max(PASSWORD_MAX_LENGTH, 'passwordLength');
 
 /**
  * A code from a password reset mail, as typed: spaces, hyphens and case do not matter. Crockford
@@ -33,11 +33,7 @@ export const newPasswordSchema = z
 export const resetCodeSchema = z
   .string()
   .transform((typed) => typed.replace(/[\s-]/g, '').toUpperCase())
-  .pipe(
-    z
-      .string()
-      .regex(/^[0-9A-HJKMNP-TV-Z]{6,32}$/, '메일로 받은 코드를 확인해 주세요.'),
-  );
+  .pipe(z.string().regex(/^[0-9A-HJKMNP-TV-Z]{6,32}$/, 'resetCode'));
 
 /** Body of POST /api/v1/users/password-reset/request on both backends. */
 export const passwordResetRequestSchema = signInSchema.pick({ email: true });
@@ -55,7 +51,7 @@ const AGREED_TERMS_MAX = 16;
 
 /** Body of POST /api/v1/users on both backends. */
 export const signUpSchema = z.object({
-  email: z.email('올바른 이메일 주소를 입력해 주세요.'),
+  email: z.email('email'),
   password: newPasswordSchema,
   nickname: nicknameSchema,
   /** Versions from GET /api/v1/terms; every required one must be listed. */

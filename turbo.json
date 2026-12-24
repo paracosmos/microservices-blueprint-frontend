@@ -29,6 +29,15 @@
     "test": {
       "outputs": ["coverage/**"]
     },
+    "@blueprint/i18n#test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/*/src/**",
+        "$TURBO_ROOT$/apps/*/messages/**",
+        "$TURBO_ROOT$/packages/*/src/**"
+      ],
+      "outputs": ["coverage/**"]
+    },
     "test:e2e": {
       "dependsOn": ["build"],
       "cache": false,

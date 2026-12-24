@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 
 import { isNotFound } from '@blueprint/app/api-error';
 import { PostContent } from '@blueprint/editor/post-content';
@@ -10,14 +11,15 @@ import { PageHeader } from '@/components/page-header';
 import { Person } from '@/components/person';
 import { QueryError } from '@/components/query-error';
 import { StatusBadge } from '@/components/status-badge';
+import { Time } from '@/components/time';
 import { adminKeys, fetchAdminPost, ITEM_READS } from '@/lib/admin-api';
-import { formatTime } from '@/lib/format';
 
 import { PostActions } from './post-actions';
 import { postStatus } from './post-status';
 
 /** A post as an admin reads it, hidden and deleted ones included. */
 export const PostView = ({ id }: { id: string }) => {
+  const t = useTranslations();
   const post = useQuery({
     queryKey: adminKeys.post(id),
     queryFn: () => fetchAdminPost(id),
@@ -30,7 +32,7 @@ export const PostView = ({ id }: { id: string }) => {
   if (post.isLoadingError) {
     return isNotFound(post.error) ? (
       <p role="alert" className="text-sm text-destructive">
-        존재하지 않는 게시글입니다.
+        {t('postNotFound')}
       </p>
     ) : (
       <QueryError query={post} />
@@ -46,7 +48,7 @@ export const PostView = ({ id }: { id: string }) => {
           <StatusBadge status={postStatus(post.data)} />
           <span>
             <Person id={authorId} nickname={authorNickname} /> ·{' '}
-            {formatTime(createdAt)}
+            <Time at={createdAt} />
           </span>
         </div>
       </header>

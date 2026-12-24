@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { render, serverIntl } from '../../../test/intl';
 import Page from './page';
 
 const auth = vi.hoisted(() => ({
@@ -10,6 +11,8 @@ const auth = vi.hoisted(() => ({
     throw new Error(`redirect ${path}`);
   }),
 }));
+vi.mock('next-intl/server', () => serverIntl);
+vi.mock('@blueprint/app/locale-select', () => ({ LocaleSelect: () => null }));
 vi.mock('@blueprint/auth', () => ({
   enabledOAuthProviders: () => [],
   fetchTermsInEffect: auth.fetchTermsInEffect,

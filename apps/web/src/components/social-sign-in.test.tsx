@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { render } from '../../test/intl';
 import { SocialSignIn } from './social-sign-in';
 
 describe('SocialSignIn', () => {

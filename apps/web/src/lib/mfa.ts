@@ -59,42 +59,35 @@ export const disableTotp = async (code: string): Promise<void> => {
 };
 
 /** Why the backends refuse a new way to sign in (423) for a while after a password reset. */
-export const HELD_MESSAGE =
-  '비밀번호를 재설정한 직후에는 로그인 수단을 추가할 수 없습니다. 20분 뒤에 다시 시도해 주세요.';
+export const HELD_KEY = 'mfaErrors.held';
 
 const isHeld = (error: unknown) =>
   error instanceof IdentityError && error.status === 423;
 
-/** The message for a TOTP setup that did not start. */
-export const setupErrorMessage = (error: unknown): string =>
-  isHeld(error)
-    ? HELD_MESSAGE
-    : '설정을 시작하지 못했습니다. 다시 시도해 주세요.';
+/** The message key for a TOTP setup that did not start. */
+export const setupErrorKey = (error: unknown) =>
+  isHeld(error) ? HELD_KEY : 'mfaErrors.setupFailed';
 
-/** The message for a failed code check, by the backend's status. */
-export const codeErrorMessage = (error: unknown): string => {
+/** The message key for a failed code check, by the backend's status. */
+export const codeErrorKey = (error: unknown) => {
   const status = error instanceof IdentityError ? error.status : 0;
   if (status === 403 || status === 401) {
-    return '코드가 틀렸거나 이미 사용되었습니다. 다음 코드를 입력해 주세요.';
+    return 'mfaErrors.wrongCode';
   }
   if (isHeld(error)) {
-    return HELD_MESSAGE;
+    return HELD_KEY;
   }
   if (status === 429) {
-    return '잘못된 코드를 너무 많이 입력했습니다. 잠시 후 다시 시도해 주세요.';
+    return 'mfaErrors.tooManyCodes';
   }
   if (status === 409) {
-    return '설정 시간이 만료되었거나 상태가 바뀌었습니다. 처음부터 다시 해 주세요.';
+    return 'mfaErrors.expired';
   }
-  return '문제가 발생했습니다. 다시 시도해 주세요.';
+  return 'mfaErrors.unknown';
 };
 
-/** Asks for the one-time code a sensitive change needs. */
-export const CODE_NEEDED_MESSAGE =
-  '인증 앱의 6자리 코드나 복구 코드를 입력해 주세요.';
-
-/** The message for a step-up the backend refused (403): no code, or a wrong one. */
-export const stepUpErrorMessage = (error: IdentityError): string =>
+/** The message key for a step-up the backend refused (403): no code, or a wrong one. */
+export const stepUpErrorKey = (error: IdentityError) =>
   error.type === PROBLEM.codeRequired
-    ? CODE_NEEDED_MESSAGE
-    : codeErrorMessage(error);
+    ? 'mfaErrors.codeNeeded'
+    : codeErrorKey(error);

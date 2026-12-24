@@ -1,0 +1,174 @@
+{
+  "language": {
+    "label": "Language"
+  },
+  "serviceUnavailable": "The service is unavailable for a moment. Please try again shortly.",
+  "validation": {
+    "invalid": "Please check what you entered.",
+    "email": "Enter a valid email address.",
+    "passwordRequired": "Enter your password.",
+    "passwordTooLong": "The password is too long.",
+    "passwordLength": "The password must be {passwordMin} to {passwordMax} characters long.",
+    "resetCode": "Check the code in the mail.",
+    "nicknameRequired": "Enter a nickname.",
+    "nicknameTooLong": "The nickname can be up to {nicknameMax} characters.",
+    "postTitleRequired": "Enter a title.",
+    "postTitleTooLong": "The title can be up to {postTitleMax, number} characters.",
+    "postContentRequired": "Enter the content.",
+    "postContentTooLong": "The content can be up to {postContentMax, number} characters.",
+    "commentRequired": "Enter a comment.",
+    "commentTooLong": "The comment can be up to {commentMax, number} characters.",
+    "requiredTerms": "Please agree to all required terms.",
+    "termsVersionRequired": "Enter a version.",
+    "termsVersionTooLong": "The version can be up to {termsVersionMax, number} characters.",
+    "termsTitleRequired": "Enter a title.",
+    "termsTitleTooLong": "The title can be up to {termsTitleMax, number} characters.",
+    "termsContentRequired": "Enter the content.",
+    "termsContentTooLong": "The content can be up to {termsContentMax, number} characters.",
+    "termsUrlTooLong": "The link can be up to {termsUrlMax, number} characters.",
+    "httpsUrl": "Enter an address that starts with https.",
+    "futureTime": "Enter a time in the future, or leave it empty to take effect now.",
+    "passwordMismatch": "The passwords do not match.",
+    "currentPasswordRequired": "Enter your current password.",
+    "oneTimeCode": "Enter the 6-digit code from your authenticator app or a recovery code.",
+    "incompleteTime": "Enter both the date and the time, or clear both."
+  },
+  "authErrors": {
+    "signUp": {
+      "emailTaken": "This email is already registered. Sign in or use another email. The email of a closed account cannot be used again for 30 days.",
+      "invalidRequest": "Please check what you entered. The terms may have changed, so reload the page if this continues.",
+      "tooManyRequests": "There are many sign-ups right now. Please try again shortly.",
+      "inProgress": "Your sign-up is being processed. Please try again shortly.",
+      "unavailable": "You cannot sign up right now. Please try again shortly."
+    },
+    "passwordReset": {
+      "invalidCode": "The code is wrong or has expired. After several wrong tries you can get a new code in 10 minutes.",
+      "conflict": "Another request is being processed. Get a new code shortly and try again.",
+      "tooManyRequests": "Too many requests. Please try again shortly.",
+      "invalidRequest": "Please check what you entered.",
+      "unavailable": "This cannot be done right now. Please try again shortly."
+    },
+    "mfa": {
+      "invalidCode": "The code is wrong or was already used. Enter the next code.",
+      "invalidRequest": "Enter the 6-digit code from your authenticator app or a recovery code.",
+      "tooManyAttempts": "Too many attempts. Please try again shortly.",
+      "expired": "The sign-in has expired. Please sign in again."
+    },
+    "signIn": {
+      "invalidCredentials": "The email or password is wrong.",
+      "suspended": "This account is suspended. Please contact an administrator.",
+      "tooManyRequests": "Too many sign-in attempts. Please try again shortly.",
+      "unavailable": "You cannot sign in right now. Please try again shortly."
+    }
+  },
+  "oneTimeCode": {
+    "title": "Two-step sign-in",
+    "description": "Enter the 6-digit code from your authenticator app. Without your phone, enter a recovery code.",
+    "code": "Code",
+    "submit": "Verify",
+    "signInAgain": "Sign in again"
+  },
+  "signInForm": {
+    "title": "Sign in",
+    "description": "Enter the email and password of your account.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in"
+  },
+  "signUpForm": {
+    "title": "Sign up",
+    "description": "Create a new account with an email and password.",
+    "email": "Email",
+    "password": "Password",
+    "nickname": "Nickname",
+    "showPassword": "Show what you typed",
+    "show": "Show",
+    "passwordHint": "Use at least {min} characters. Several words in a row are easy to remember.",
+    "terms": "Terms",
+    "agreeToAll": "Agree to all",
+    "requiredItem": "[Required] {title}",
+    "optionalItem": "[Optional] {title}",
+    "readTerms": "Read {title}",
+    "openTerms": "Open {title} in a new tab",
+    "submit": "Sign up"
+  },
+  "theme": {
+    "label": "Change theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "sheet": {
+    "close": "Close"
+  },
+  "sidebar": {
+    "title": "Sidebar",
+    "description": "The sidebar on small screens.",
+    "toggle": "Toggle sidebar"
+  },
+  "editor": {
+    "toolbar": "Formatting",
+    "placeholder": "Write here. Markdown shortcuts work too.",
+    "heading2": "Large heading",
+    "heading3": "Small heading",
+    "quote": "Quote",
+    "bold": "Bold",
+    "italic": "Italic",
+    "strikethrough": "Strikethrough",
+    "code": "Code",
+    "bulletedList": "Bulleted list",
+    "numberedList": "Numbered list",
+    "insertImage": "Insert image",
+    "uploading": "Uploading the image",
+    "uploadErrors": {
+      "failed": "The image could not be uploaded. Please try again.",
+      "type": "Choose a PNG, JPEG, GIF or WebP image.",
+      "size": "Choose an image of up to {maxMegabytes} MB."
+    }
+  },
+  "signOut": {
+    "action": "Sign out",
+    "failed": "You could not be signed out. Please try again."
+  },
+  "account": {
+    "loadFailed": "The account could not be loaded.",
+    "signedInAs": "Signed in as {nickname}"
+  },
+  "list": {
+    "search": "Search",
+    "apply": "Apply",
+    "from": "From (UTC)",
+    "to": "To (UTC)",
+    "applyPeriod": "Apply dates",
+    "pages": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "position": "page {page, number} of {lastPage, number}",
+    "sort": "Sort",
+    "retry": "Try again",
+    "refusals": {
+      "badId": "This is not an id.",
+      "reversedPeriod": "The first date is after the last one."
+    }
+  },
+  "posts": {
+    "search": "Search posts",
+    "count": "{count, plural, one {# post} other {# posts}}",
+    "newest": "Newest first",
+    "oldest": "Oldest first",
+    "searchUnavailable": "Search is not available right now.",
+    "clearSearch": "Clear the search",
+    "rateLimited": "Too many requests. Please try again shortly.",
+    "loadFailed": "The posts could not be loaded.",
+    "noMatch": "No posts match.",
+    "empty": "There are no posts yet.",
+    "likes": "{count, plural, one {# like} other {# likes}}",
+    "unnamedAuthor": "Member {id}"
+  },
+  "postForm": {
+    "title": "Title",
+    "content": "Content",
+    "submit": "Post",
+    "failed": "The post could not be published. Please try again."
+  }
+}

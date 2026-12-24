@@ -4,10 +4,13 @@
  */
 export const LEGAL = {
   serviceName: 'Microservices blueprint',
-  operator: 'microservices-blueprint 프로젝트 운영자',
+  operator: {
+    ko: 'microservices-blueprint 프로젝트 운영자',
+    en: 'The operator of the microservices-blueprint project',
+  },
   contactUrl:
     'https://github.com/paracosmos/microservices-blueprint-frontend/issues',
-  effectiveDate: '2026-12-16',
+  effectiveDate: { privacy: '2026-12-23', terms: '2026-12-16' },
 } as const;
 
 export const PRIVACY_PATH = '/privacy';

@@ -1,10 +1,11 @@
 'use client';
 
 import {
-  passwordResetErrorMessage,
+  passwordResetErrorKey,
   postPasswordResetConfirm,
   postPasswordResetRequest,
 } from '@blueprint/auth/client';
+import { useValidationErrors } from '@blueprint/i18n/use-validation-errors';
 import {
   newPasswordSchema,
   PASSWORD_MIN_LENGTH,
@@ -15,6 +16,7 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -50,7 +52,7 @@ const newPasswordFormSchema = z
   })
   .refine(({ newPassword, confirmation }) => newPassword === confirmation, {
     path: ['confirmation'],
-    message: '비밀번호가 서로 다릅니다.',
+    message: 'passwordMismatch',
   });
 type NewPasswordForm = z.infer<typeof newPasswordFormSchema>;
 
@@ -93,6 +95,8 @@ function EmailStep({
   pending,
   onSubmit,
 }: Readonly<EmailStepProps>) {
+  const t = useTranslations('passwordReset');
+  const toErrors = useValidationErrors();
   const form = useForm<PasswordResetRequest>({
     resolver: zodResolver(passwordResetRequestSchema),
     defaultValues: { email: defaultEmail },
@@ -103,12 +107,9 @@ function EmailStep({
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle>비밀번호 재설정</CardTitle>
+        <CardTitle>{t('title')}</CardTitle>
         <CardDescription>
-          가입한 이메일로 코드를 보내 드립니다.
-          {hasSocialSignIn
-            ? ' Google·GitHub로 가입했다면 해당 버튼으로 로그인해 주세요.'
-            : null}
+          {t(hasSocialSignIn ? 'descriptionSocial' : 'description')}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -119,7 +120,7 @@ function EmailStep({
         >
           <FieldGroup>
             <Field data-invalid={!!errors.email}>
-              <FieldLabel htmlFor="email">이메일</FieldLabel>
+              <FieldLabel htmlFor="email">{t('email')}</FieldLabel>
               <Input
                 id="email"
                 type="email"
@@ -130,12 +131,12 @@ function EmailStep({
                 aria-describedby={errors.email ? 'email-error' : undefined}
                 {...form.register('email')}
               />
-              <FieldError id="email-error" errors={[errors.email]} />
+              <FieldError id="email-error" errors={toErrors(errors.email)} />
             </Field>
             {error ? <FieldError>{error}</FieldError> : null}
             <Field>
               <Button type="submit" loading={pending || lock.pending}>
-                코드 받기
+                {t('getCode')}
               </Button>
             </Field>
           </FieldGroup>
@@ -168,6 +169,8 @@ function NewPasswordStep({
   onResend,
   onBack,
 }: Readonly<NewPasswordStepProps>) {
+  const t = useTranslations('passwordReset');
+  const toErrors = useValidationErrors();
   const form = useForm<NewPasswordForm>({
     resolver: zodResolver(newPasswordFormSchema),
     defaultValues: { code: '', newPassword: '', confirmation: '' },
@@ -176,16 +179,14 @@ function NewPasswordStep({
   const lock = useInFlight();
   const secondsLeft = useSecondsUntil(resendAt);
   const busy = pending || resending;
-  const sent = resent ? '다시 보냈습니다' : '보냈습니다';
+  const sent = resent ? 'resent' : 'sent';
 
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle>새 비밀번호 설정</CardTitle>
+        <CardTitle>{t('newTitle')}</CardTitle>
         <CardDescription id="code-sent" role="status">
-          {resending
-            ? '코드를 다시 요청하고 있습니다.'
-            : `입력한 주소로 가입된 계정이 있으면 코드를 ${sent}. 10분 안에 입력해 주세요.`}
+          {t(resending ? 'requesting' : sent)}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -196,7 +197,7 @@ function NewPasswordStep({
         >
           <FieldGroup>
             <Field data-invalid={!!errors.code}>
-              <FieldLabel htmlFor="code">코드</FieldLabel>
+              <FieldLabel htmlFor="code">{t('code')}</FieldLabel>
               <Input
                 id="code"
                 autoComplete="one-time-code"
@@ -209,10 +210,10 @@ function NewPasswordStep({
                 }
                 {...form.register('code')}
               />
-              <FieldError id="code-error" errors={[errors.code]} />
+              <FieldError id="code-error" errors={toErrors(errors.code)} />
             </Field>
             <Field data-invalid={!!errors.newPassword}>
-              <FieldLabel htmlFor="new-password">새 비밀번호</FieldLabel>
+              <FieldLabel htmlFor="new-password">{t('newPassword')}</FieldLabel>
               <Input
                 id="new-password"
                 type="password"
@@ -226,15 +227,17 @@ function NewPasswordStep({
                 {...form.register('newPassword')}
               />
               <FieldDescription id="new-password-hint">
-                {PASSWORD_MIN_LENGTH}자 이상 입력해 주세요.
+                {t('hint', { min: PASSWORD_MIN_LENGTH })}
               </FieldDescription>
               <FieldError
                 id="new-password-error"
-                errors={[errors.newPassword]}
+                errors={toErrors(errors.newPassword)}
               />
             </Field>
             <Field data-invalid={!!errors.confirmation}>
-              <FieldLabel htmlFor="confirmation">새 비밀번호 확인</FieldLabel>
+              <FieldLabel htmlFor="confirmation">
+                {t('confirmation')}
+              </FieldLabel>
               <Input
                 id="confirmation"
                 type="password"
@@ -247,7 +250,7 @@ function NewPasswordStep({
               />
               <FieldError
                 id="confirmation-error"
-                errors={[errors.confirmation]}
+                errors={toErrors(errors.confirmation)}
               />
             </Field>
             {error ? <FieldError>{error}</FieldError> : null}
@@ -257,7 +260,7 @@ function NewPasswordStep({
                 loading={pending || lock.pending}
                 disabled={resending}
               >
-                비밀번호 바꾸기
+                {t('submit')}
               </Button>
               <Button
                 type="button"
@@ -267,8 +270,8 @@ function NewPasswordStep({
                 onClick={onResend}
               >
                 {secondsLeft > 0
-                  ? `코드 다시 받기 (${secondsLeft}초)`
-                  : '코드 다시 받기'}
+                  ? t('resendIn', { seconds: secondsLeft })
+                  : t('resend')}
               </Button>
               <Button
                 type="button"
@@ -276,7 +279,7 @@ function NewPasswordStep({
                 disabled={busy}
                 onClick={onBack}
               >
-                이메일 다시 입력
+                {t('changeEmail')}
               </Button>
             </Field>
           </FieldGroup>
@@ -290,6 +293,7 @@ function NewPasswordStep({
 export function PasswordReset({
   hasSocialSignIn = false,
 }: Readonly<{ hasSocialSignIn?: boolean }>) {
+  const t = useTranslations();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [step, setStep] = useState<'email' | 'password'>('email');
@@ -325,7 +329,7 @@ export function PasswordReset({
     return request.mutateAsync(values);
   };
   const failed = request.error ?? confirm.error;
-  const error = failed ? passwordResetErrorMessage(failed) : null;
+  const error = failed ? t(passwordResetErrorKey(failed)) : null;
 
   if (step === 'email') {
     return (

@@ -1,5 +1,6 @@
 import { getSession } from '@blueprint/auth/next';
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
 import { PostList } from '@blueprint/app/post-list';
@@ -11,6 +12,7 @@ import { SiteHeader } from '@/components/site-header';
 import { NEW_POST_PATH, POSTS_PATH, signInHref } from '@/lib/routes';
 
 export default async function PostsPage() {
+  const t = await getTranslations('board');
   const session = await getSession();
   const searchable = await flagEnabled(
     BOARD_SEARCH_BOX,
@@ -24,13 +26,13 @@ export default async function PostsPage() {
       <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-10">
         <div className="flex items-center justify-between">
           <h1 className="font-heading text-3xl font-semibold tracking-tight">
-            게시판
+            {t('title')}
           </h1>
           <Link
             href={session ? NEW_POST_PATH : signInHref(NEW_POST_PATH)}
             className={buttonVariants()}
           >
-            새 글
+            {t('newPost')}
           </Link>
         </div>
         <Suspense fallback={<Skeleton className="h-24 w-full" />}>

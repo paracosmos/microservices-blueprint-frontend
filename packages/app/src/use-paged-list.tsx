@@ -6,7 +6,6 @@ import { useEffect } from 'react';
 import { retryList } from './api-error';
 import { PAGE_SIZE } from './board-api';
 import {
-  BAD_ID,
   hasBadId,
   isPeriodReversed,
   isSameList,
@@ -34,11 +33,12 @@ interface PagedListOptions<T> {
   refetchOnReturn?: boolean;
 }
 
+/** The message key for conditions that no request can answer. */
 const refusalOf = (query: ListQuery, rules: ListRules) => {
   if (isPeriodReversed(query)) {
-    return '시작일이 종료일보다 늦습니다.';
+    return 'list.refusals.reversedPeriod' as const;
   }
-  return hasBadId(query, rules) ? BAD_ID : null;
+  return hasBadId(query, rules) ? ('list.refusals.badId' as const) : null;
 };
 
 /** One page of a list whose conditions live in the address. */
@@ -89,7 +89,7 @@ export const usePagedList = <T,>({
     setFilter: address.setFilter,
     setPage: address.setPage,
     rows,
-    /** Why nothing is asked for, if so. */
+    /** The message key for why nothing is asked for, if so. */
     refusal,
     loading: rows.isPending || pastEnd,
     /** How many there are; null until the page shown is certain. */

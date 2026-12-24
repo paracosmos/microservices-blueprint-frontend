@@ -50,25 +50,18 @@ export type Comment = z.infer<typeof commentSchema>;
 export const commentPageSchema = pageSchema(commentSchema);
 export type CommentPage = z.infer<typeof commentPageSchema>;
 
-const text = (max: number, label: string) =>
-  z
-    .string()
-    .trim()
-    .min(1, `${label}을(를) 입력해 주세요.`)
-    .max(
-      max,
-      `${label}은(는) ${max.toLocaleString('ko-KR')}자 이하로 입력해 주세요.`,
-    );
+const text = (max: number, name: 'postTitle' | 'postContent' | 'comment') =>
+  z.string().trim().min(1, `${name}Required`).max(max, `${name}TooLong`);
 
 /** Body of POST /api/v1/posts. */
 export const newPostSchema = z.object({
-  title: text(POST_TITLE_MAX, '제목'),
-  content: text(POST_CONTENT_MAX, '내용'),
+  title: text(POST_TITLE_MAX, 'postTitle'),
+  content: text(POST_CONTENT_MAX, 'postContent'),
 });
 export type NewPost = z.infer<typeof newPostSchema>;
 
 /** Body of POST /api/v1/posts/{id}/comments. */
 export const newCommentSchema = z.object({
-  body: text(COMMENT_MAX, '댓글'),
+  body: text(COMMENT_MAX, 'comment'),
 });
 export type NewComment = z.infer<typeof newCommentSchema>;
