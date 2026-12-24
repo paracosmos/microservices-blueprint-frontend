@@ -1,0 +1,238 @@
+{
+  "pages": {
+    "description": "microservices blueprint 관리자 앱",
+    "dashboard": "대시보드",
+    "members": "회원",
+    "terms": "약관",
+    "posts": "게시글",
+    "comments": "댓글",
+    "files": "파일",
+    "audit": "감사 로그",
+    "newPost": "새 글",
+    "newTerms": "새 약관 버전",
+    "newVersion": "새 버전",
+    "management": "관리",
+    "termsNote": "발행한 버전은 고치거나 지울 수 없습니다. 바꾸려면 새 버전을 발행하세요."
+  },
+  "dashboard": {
+    "account": "로그인 정보",
+    "accountDescription": "BFF를 거쳐 백엔드에서 불러온 정보입니다.",
+    "role": "역할",
+    "memberId": "회원 ID"
+  },
+  "signInPage": {
+    "title": "관리자 로그인",
+    "description": "관리자 권한이 있는 계정만 들어갈 수 있습니다."
+  },
+  "forbidden": {
+    "totpTitle": "2단계 인증이 필요합니다",
+    "totpDescription": "관리자 계정은 인증 앱(OTP)을 등록해야 관리자 권한으로 로그인할 수 있습니다. 회원 사이트의 내 정보에서 2단계 인증을 켠 뒤, 로그아웃하고 다시 로그인해 주세요. 그때부터 로그인할 때 인증 앱 코드를 묻습니다.",
+    "totpSetup": "2단계 인증 설정하러 가기",
+    "title": "관리자 권한 없음",
+    "description": "로그인은 되었지만 이 계정에는 관리자 권한이 없습니다."
+  },
+  "statuses": {
+    "active": "활성",
+    "suspended": "정지",
+    "withdrawn": "탈퇴",
+    "visible": "보임",
+    "hidden": "숨김",
+    "deleted": "삭제됨",
+    "pending": "업로드 대기"
+  },
+  "roles": {
+    "admin": "관리자",
+    "member": "회원"
+  },
+  "fields": {
+    "status": "상태",
+    "role": "역할",
+    "nickname": "닉네임",
+    "email": "이메일",
+    "joined": "가입일",
+    "content": "내용",
+    "author": "작성자",
+    "post": "글",
+    "written": "작성일",
+    "manage": "관리",
+    "title": "제목",
+    "name": "이름",
+    "type": "형식",
+    "size": "크기",
+    "owner": "소유자",
+    "uploaded": "올린 날",
+    "kind": "종류",
+    "version": "버전",
+    "consent": "동의",
+    "effectiveAt": "시행 시각",
+    "time": "시각",
+    "admin": "관리자",
+    "action": "동작",
+    "target": "대상",
+    "detail": "상세",
+    "reason": "사유",
+    "postId": "글 id",
+    "authorId": "작성자 id",
+    "ownerId": "소유자 id",
+    "adminId": "관리자 id",
+    "targetId": "대상 id",
+    "log": "기록"
+  },
+  "filterAll": "{label}: 전체",
+  "searches": {
+    "comments": "내용 검색",
+    "posts": "제목 검색",
+    "members": "이메일·닉네임 검색"
+  },
+  "lists": {
+    "empty": "표시할 항목이 없습니다.",
+    "members": {
+      "name": "회원 목록",
+      "count": "회원 {count, number}개"
+    },
+    "posts": {
+      "name": "게시글 목록",
+      "count": "게시글 {count, number}개"
+    },
+    "comments": {
+      "name": "댓글 목록",
+      "count": "댓글 {count, number}개"
+    },
+    "files": {
+      "name": "파일 목록",
+      "count": "파일 {count, number}개"
+    },
+    "terms": {
+      "name": "약관 목록",
+      "count": "약관 {count, number}개"
+    },
+    "audit": {
+      "name": "기록 목록",
+      "count": "기록 {count, number}개"
+    }
+  },
+  "audit": {
+    "members": "회원·약관",
+    "content": "콘텐츠",
+    "trail": "감사 기록",
+    "openLog": "감사 로그에서 보기",
+    "actions": {
+      "memberSuspend": "회원 정지",
+      "memberUnsuspend": "회원 정지 해제",
+      "memberWithdraw": "회원 탈퇴",
+      "termsPublish": "약관 발행",
+      "postHide": "글 숨김",
+      "postUnhide": "글 숨김 해제",
+      "postDelete": "글 삭제",
+      "commentDelete": "댓글 삭제",
+      "fileDelete": "파일 삭제"
+    }
+  },
+  "remove": {
+    "label": "삭제",
+    "named": "삭제: {name}",
+    "comment": {
+      "title": "이 댓글을 삭제할까요?",
+      "description": "되돌릴 수 없습니다."
+    },
+    "file": {
+      "title": "이 파일을 삭제할까요?",
+      "description": "되돌릴 수 없습니다. 이 파일을 넣은 글에서는 이미지가 깨져 보입니다.",
+      "again": "이미 삭제한 파일입니다. 같은 주소로 다시 올라온 파일이 있으면 지웁니다.",
+      "gone": "이미 정리된 파일입니다."
+    },
+    "post": {
+      "title": "이 글을 삭제할까요?",
+      "description": "되돌릴 수 없습니다. 잠시 막으려면 삭제 대신 숨기세요."
+    }
+  },
+  "hide": {
+    "label": "숨김",
+    "named": "숨김: {name}",
+    "title": "이 글을 숨길까요?",
+    "description": "작성자를 포함해 아무도 볼 수 없습니다. 나중에 해제할 수 있습니다. 글에 넣은 이미지는 주소를 아는 사람에게 계속 열리므로, 필요하면 파일에서 지우세요."
+  },
+  "unhide": {
+    "label": "숨김 해제",
+    "named": "숨김 해제: {name}",
+    "title": "이 글을 다시 보이게 할까요?",
+    "description": "게시판과 검색에 다시 나옵니다."
+  },
+  "viewPost": "글 보기",
+  "openFile": "파일 열기",
+  "postNotFound": "존재하지 않는 게시글입니다.",
+  "confirm": {
+    "reasonHint": "1~{max}자. 이름·연락처 같은 개인정보는 적지 마세요. 기록은 지울 수 없습니다.",
+    "cancel": "취소"
+  },
+  "memberDetail": {
+    "id": "회원 ID",
+    "emailCheck": "이메일 확인",
+    "emailVerified": "확인함",
+    "emailUnverified": "확인하지 않음",
+    "suspendedAt": "정지한 시각",
+    "withdrawnAt": "탈퇴한 시각",
+    "own": "자기 계정은 여기서 바꿀 수 없습니다.",
+    "isAdmin": "관리자는 여기서 정지하거나 탈퇴시킬 수 없습니다. 운영자가 관리자 권한을 먼저 해제해야 합니다.",
+    "suspend": {
+      "label": "정지",
+      "title": "이 회원을 정지할까요?",
+      "description": "모든 기기에서 로그아웃되고, 해제할 때까지 로그인하거나 글을 쓸 수 없습니다."
+    },
+    "unsuspend": {
+      "label": "정지 해제",
+      "title": "정지를 해제할까요?",
+      "description": "다시 로그인하고 글을 쓸 수 있습니다.",
+      "withdrawn": "이 회원은 탈퇴한 상태입니다. 해제하면 탈퇴 뒤 30일 안에는 스스로 복구할 수 있습니다."
+    },
+    "withdraw": {
+      "label": "탈퇴",
+      "title": "이 회원을 탈퇴시킬까요?",
+      "active": "탈퇴한 회원은 30일 안에 스스로 복구할 수 있고, 그 뒤에는 같은 이메일로 다시 가입할 수 있습니다. 계속 막으려면 탈퇴시키지 말고 정지하세요.",
+      "suspended": "정지된 회원은 탈퇴 뒤 스스로 복구할 수 없습니다. 30일 뒤에는 같은 이메일로 다시 가입할 수 있으니, 계속 막으려면 탈퇴시키지 말고 정지로 두세요."
+    }
+  },
+  "termsKinds": {
+    "TOS": "이용약관",
+    "PRIVACY": "개인정보 처리",
+    "MARKETING": "마케팅 수신"
+  },
+  "termsList": {
+    "required": "필수",
+    "optional": "선택",
+    "scheduled": "시행 예정"
+  },
+  "termsForm": {
+    "url": "링크 (선택)",
+    "required": "가입할 때 꼭 동의해야 함",
+    "effectiveAt": "시행 시각 (선택)",
+    "effectiveAtHint": "비우면 바로 시행합니다. 시간대: {timeZone}",
+    "submit": "발행",
+    "confirmTitle": "이 약관을 발행할까요?",
+    "confirm": "발행하기",
+    "summary": {
+      "final": "발행한 약관은 고치거나 지울 수 없습니다.",
+      "kind": "종류: {kind}",
+      "version": "버전: {version}",
+      "effectiveAt": "시행 시각: {time} ({timeZone})",
+      "atOnce": "시행 시각: 발행 즉시",
+      "consent": "새로 가입하는 회원부터 동의를 받습니다. 기존 회원에게 다시 동의를 받는 화면은 아직 없습니다."
+    }
+  },
+  "adminErrors": {
+    "ownAccount": "자기 계정은 여기서 바꿀 수 없습니다.",
+    "adminRole": "관리자는 정지하거나 탈퇴시킬 수 없습니다. 운영자가 관리자 권한을 먼저 해제해야 합니다.",
+    "busy": "이 회원의 다른 변경을 처리하고 있습니다. 잠시 뒤 다시 시도하세요.",
+    "versionTaken": "같은 버전이 이미 있습니다. 버전을 바꿔 주세요.",
+    "timeTaken": "같은 시각에 시행되는 버전이 있습니다. 시행 시각을 바꿔 주세요.",
+    "conflict": "지금 상태에서는 처리할 수 없습니다. 새로 고친 뒤 확인하세요.",
+    "invalid": "입력한 값을 확인하세요.",
+    "invalidDetail": "입력한 값을 확인하세요. ({detail})",
+    "forbidden": "관리자 권한이 없거나 해제되었습니다.",
+    "notFound": "대상이 없습니다. 목록을 새로 고치세요.",
+    "rateLimited": "요청이 많습니다. 잠시 뒤 다시 시도해 주세요.",
+    "loadFailed": "불러오지 못했습니다.",
+    "unavailable": "지금은 처리할 수 없습니다. 다시 시도해 주세요.",
+    "unknown": "처리됐는지 확인할 수 없습니다. 목록을 확인하세요."
+  }
+}

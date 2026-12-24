@@ -1,9 +1,12 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { render, serverIntl } from '../../../test/intl';
 import Page from './page';
 
+vi.mock('next-intl/server', () => serverIntl);
+vi.mock('@blueprint/app/locale-select', () => ({ LocaleSelect: () => null }));
 vi.mock('@/components/sign-in', () => ({
   SignIn: ({ passwordHint }: { passwordHint?: ReactNode }) => passwordHint,
 }));

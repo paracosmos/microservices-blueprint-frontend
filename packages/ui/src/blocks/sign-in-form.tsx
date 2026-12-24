@@ -1,7 +1,9 @@
 'use client';
 
+import { useValidationErrors } from '@blueprint/i18n/use-validation-errors';
 import { signInSchema, type SignIn } from '@blueprint/schema';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -37,14 +39,16 @@ interface SignInFormProps {
 
 /** Email and password sign-in card, after the shadcn/ui login-01 block. */
 function SignInForm({
-  title = '로그인',
-  description = '계정의 이메일과 비밀번호를 입력해 주세요.',
+  title,
+  description,
   defaultEmail = '',
   error,
   pending = false,
   passwordHint,
   onSubmit,
 }: SignInFormProps) {
+  const t = useTranslations('signInForm');
+  const toErrors = useValidationErrors();
   const form = useForm<SignIn>({
     resolver: zodResolver(signInSchema),
     defaultValues: { email: defaultEmail, password: '' },
@@ -55,8 +59,8 @@ function SignInForm({
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
+        <CardTitle>{title ?? t('title')}</CardTitle>
+        <CardDescription>{description ?? t('description')}</CardDescription>
       </CardHeader>
       <CardContent>
         <form
@@ -66,7 +70,7 @@ function SignInForm({
         >
           <FieldGroup>
             <Field data-invalid={!!errors.email}>
-              <FieldLabel htmlFor="email">이메일</FieldLabel>
+              <FieldLabel htmlFor="email">{t('email')}</FieldLabel>
               <Input
                 id="email"
                 type="email"
@@ -74,10 +78,10 @@ function SignInForm({
                 aria-invalid={!!errors.email}
                 {...form.register('email')}
               />
-              <FieldError errors={[errors.email]} />
+              <FieldError errors={toErrors(errors.email)} />
             </Field>
             <Field data-invalid={!!errors.password}>
-              <FieldLabel htmlFor="password">비밀번호</FieldLabel>
+              <FieldLabel htmlFor="password">{t('password')}</FieldLabel>
               <Input
                 id="password"
                 type="password"
@@ -85,13 +89,13 @@ function SignInForm({
                 aria-invalid={!!errors.password}
                 {...form.register('password')}
               />
-              <FieldError errors={[errors.password]} />
+              <FieldError errors={toErrors(errors.password)} />
               {passwordHint}
             </Field>
             {error ? <FieldError>{error}</FieldError> : null}
             <Field>
               <Button type="submit" loading={pending || lock.pending}>
-                로그인
+                {t('submit')}
               </Button>
             </Field>
           </FieldGroup>

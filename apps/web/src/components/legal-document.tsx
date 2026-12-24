@@ -1,6 +1,5 @@
+import { useTranslations } from 'next-intl';
 import type * as React from 'react';
-
-import { LEGAL } from '@/lib/legal';
 
 import { SiteFooter } from './site-footer';
 import { SiteHeader } from './site-header';
@@ -8,8 +7,14 @@ import { SiteHeader } from './site-header';
 /** Page shell for a policy: title, effective date, then numbered sections. */
 export function LegalDocument({
   title,
+  effectiveDate,
   children,
-}: Readonly<{ title: string; children: React.ReactNode }>) {
+}: Readonly<{
+  title: string;
+  effectiveDate: string;
+  children: React.ReactNode;
+}>) {
+  const t = useTranslations('legal');
   return (
     <>
       <SiteHeader />
@@ -18,7 +23,9 @@ export function LegalDocument({
           <h1 className="font-heading text-2xl font-semibold tracking-tight">
             {title}
           </h1>
-          <p className="text-muted-foreground">시행일: {LEGAL.effectiveDate}</p>
+          <p className="text-muted-foreground">
+            {t('effectiveDate', { date: effectiveDate })}
+          </p>
         </header>
         {children}
       </main>

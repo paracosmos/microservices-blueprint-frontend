@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { Button } from '@blueprint/ui/components/button';
@@ -12,6 +13,7 @@ interface RecoveryCodesProps {
 
 /** Shows new recovery codes once, so the member can keep them where the phone is not. */
 export function RecoveryCodes({ codes, onDone }: RecoveryCodesProps) {
+  const t = useTranslations('recoveryCodes');
   const [copied, setCopied] = useState(false);
 
   return (
@@ -20,13 +22,9 @@ export function RecoveryCodes({ codes, onDone }: RecoveryCodesProps) {
       className="flex flex-col gap-3 rounded-md border p-4"
     >
       <h3 id="recovery-codes-title" className="text-sm font-medium">
-        복구 코드
+        {t('title')}
       </h3>
-      <p className="text-sm text-muted-foreground">
-        휴대폰을 쓸 수 없을 때 인증 앱 코드 대신 입력합니다. 각 코드는 한 번만
-        쓸 수 있고, 이 화면을 닫으면 다시 볼 수 없습니다. 비밀번호 관리자처럼
-        안전한 곳에 보관해 주세요.
-      </p>
+      <p className="text-sm text-muted-foreground">{t('description')}</p>
       <ul className="grid gap-1 font-mono text-sm sm:grid-cols-2">
         {codes.map((code) => (
           <li key={code}>{code}</li>
@@ -43,10 +41,10 @@ export function RecoveryCodes({ codes, onDone }: RecoveryCodesProps) {
               .catch(() => setCopied(false))
           }
         >
-          {copied ? '복사했습니다' : '복사'}
+          {t(copied ? 'copied' : 'copy')}
         </Button>
         <Button type="button" onClick={onDone}>
-          보관했습니다
+          {t('done')}
         </Button>
       </div>
     </section>

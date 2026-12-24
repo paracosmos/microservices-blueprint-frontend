@@ -5,6 +5,7 @@ import {
 } from '@blueprint/auth';
 import { getSession } from '@blueprint/auth/next';
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 
 import { AccountCard } from '@blueprint/app/account-card';
 import { SignOutButton } from '@blueprint/app/sign-out-button';
@@ -29,6 +30,7 @@ export default async function MePage({
     redirect('/signin?next=/me');
   }
 
+  const t = await getTranslations('me');
   // VAPID public key (RFC 8292) the backend signs pushes with; unset hides notifications.
   const vapidPublicKey = process.env.WEB_PUSH_PUBLIC_KEY;
 
@@ -39,7 +41,10 @@ export default async function MePage({
       </SiteHeader>
       <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-10">
         <div className="flex w-full max-w-md flex-col gap-6">
-          <AccountCard title="내 계정" description={`회원 ID ${session.sub}`} />
+          <AccountCard
+            title={t('title')}
+            description={t('memberId', { id: session.sub })}
+          />
           <SettingsAccordion
             initial={
               query.linked || query.link_error ? [SECTION.signIn] : undefined

@@ -15,6 +15,7 @@ the same API and token settings, so switching backends changes only
 | `apps/admin`            | admin app: sidebar dashboard, admin role required                                    |
 | `packages/ui`           | shadcn/ui components, theme tokens, shared blocks, Storybook                         |
 | `packages/auth`         | BFF auth: sign-in, sign-out, token refresh, JWT verification, API proxy              |
+| `packages/i18n`         | display language, shared texts in Korean and English, test helpers                   |
 | `packages/schema`       | Zod schemas and types of the backend API                                             |
 | `packages/flags`        | feature flags: OpenFeature server SDK with a flagd flag file                         |
 | `packages/config`       | shared ESLint and TypeScript configuration                                           |
@@ -254,6 +255,19 @@ the calls stay. The backend gates search with its own flag (`board-search`) in
 its own flag file: turn both on, or the box shows and searches answer 503.
 `board-search-box` replaces the former `BOARD_SEARCH_ENABLED` variable, which
 is no longer read.
+
+## Languages
+
+The screens come in Korean, the default, and English through
+[next-intl](https://next-intl.dev/). The `NEXT_LOCALE` cookie, set by the
+language menu, decides; without it the first offered language of the browser
+does. The address stays the same in both.
+
+Texts live in `packages/i18n/messages/<language>/common.json` for the shared
+packages and in `apps/<app>/messages/<language>.json` for one app. A key missing
+in Korean fails the type check, and the tests of `packages/i18n` fail when the
+languages differ in keys or arguments, or when a source file holds Korean text.
+The privacy policy and the terms of service are pages in `apps/web/src/content`.
 
 ## Theme
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, type SubmitEvent } from 'react';
 
 import {
@@ -38,13 +39,14 @@ interface OneTimeCodeFormProps {
 
 /** The second step of a sign-in: the 6-digit code from an authenticator app, or a recovery code. */
 function OneTimeCodeForm({
-  title = '2단계 인증',
-  description = '인증 앱에 표시된 6자리 코드를 입력해 주세요. 휴대폰을 쓸 수 없다면 복구 코드를 입력하세요.',
+  title,
+  description,
   error,
   pending = false,
   onSubmit,
   onCancel,
 }: OneTimeCodeFormProps) {
+  const t = useTranslations('oneTimeCode');
   const [code, setCode] = useState('');
   const complete = isOneTimeCode(code);
   const lock = useInFlight();
@@ -52,8 +54,8 @@ function OneTimeCodeForm({
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
+        <CardTitle>{title ?? t('title')}</CardTitle>
+        <CardDescription>{description ?? t('description')}</CardDescription>
       </CardHeader>
       <CardContent>
         <form
@@ -65,7 +67,7 @@ function OneTimeCodeForm({
         >
           <FieldGroup>
             <Field data-invalid={!!error}>
-              <FieldLabel htmlFor="one-time-code">인증 코드</FieldLabel>
+              <FieldLabel htmlFor="one-time-code">{t('code')}</FieldLabel>
               <Input
                 id="one-time-code"
                 autoComplete="one-time-code"
@@ -87,11 +89,11 @@ function OneTimeCodeForm({
                 loading={pending || lock.pending}
                 disabled={!complete}
               >
-                확인
+                {t('submit')}
               </Button>
               {onCancel ? (
                 <Button type="button" variant="ghost" onClick={onCancel}>
-                  다시 로그인
+                  {t('signInAgain')}
                 </Button>
               ) : null}
             </Field>

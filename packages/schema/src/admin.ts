@@ -80,15 +80,21 @@ export const auditEntrySchema = z.object({
 export type AuditEntry = z.infer<typeof auditEntrySchema>;
 export const auditPageSchema = pageSchema(auditEntrySchema);
 
-const limited = (max: number, label: string) =>
+/** Limits the backends enforce on a terms version, in characters. */
+export const TERMS_VERSION_MAX = 20;
+export const TERMS_TITLE_MAX = 200;
+export const TERMS_CONTENT_MAX = 50_000;
+export const TERMS_URL_MAX = 500;
+
+const limited = (
+  max: number,
+  name: 'termsVersion' | 'termsTitle' | 'termsContent',
+) =>
   z
     .string()
     .trim()
-    .min(1, `${label}을(를) 입력해 주세요.`)
-    .refine(
-      (value) => characters(value) <= max,
-      `${label}은(는) ${max.toLocaleString('ko-KR')}자 이하로 입력해 주세요.`,
-    );
+    .min(1, `${name}Required`)
+    .refine((value) => characters(value) <= max, `${name}TooLong`);
 
 const isHttps = (value: string) =>
   URL.canParse(value) && new URL(value).protocol === 'https:';
@@ -96,23 +102,20 @@ const isHttps = (value: string) =>
 /** The form of a new terms version. `effectiveAt` is a local date and time, empty for "now". */
 export const newTermsSchema = z.object({
   kind: termsSchema.shape.kind,
-  version: limited(20, '버전'),
-  title: limited(200, '제목'),
-  content: limited(50_000, '내용'),
+  version: limited(TERMS_VERSION_MAX, 'termsVersion'),
+  title: limited(TERMS_TITLE_MAX, 'termsTitle'),
+  content: limited(TERMS_CONTENT_MAX, 'termsContent'),
   contentUrl: z
     .string()
     .trim()
-    .max(500, '링크는 500자 이하로 입력해 주세요.')
-    .refine(
-      (value) => value === '' || isHttps(value),
-      'https로 시작하는 주소를 입력해 주세요.',
-    ),
+    .max(TERMS_URL_MAX, 'termsUrlTooLong')
+    .refine((value) => value === '' || isHttps(value), 'httpsUrl'),
   required: z.boolean(),
   effectiveAt: z
     .string()
     .refine(
       (value) => value === '' || Date.parse(value) > Date.now(),
-      '지금보다 뒤의 시각을 입력하거나, 바로 시행하려면 비워 두세요.',
+      'futureTime',
     ),
 });
 export type NewTerms = z.infer<typeof newTermsSchema>;

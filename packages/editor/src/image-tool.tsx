@@ -1,6 +1,7 @@
 'use client';
 
 import { ImageIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { KEYS } from 'platejs';
 import { useEditorRef } from 'platejs/react';
 import { useEffect, useRef, useState } from 'react';
@@ -10,25 +11,31 @@ import { Button } from '@blueprint/ui/components/button';
 /** Stores the picked image and resolves to the URL it is served from. */
 export type UploadImage = (file: File) => Promise<string>;
 
-/** A refusal whose message is written for the person who picked the file. */
+/** Why a picked file is refused, as a key under `editor.uploadErrors`. */
+type UploadRefusal = 'type' | 'size';
+
+/** A refusal that the person who picked the file can act on. */
 export class UploadError extends Error {
-  constructor(message: string) {
-    super(message);
+  constructor(
+    readonly reason: UploadRefusal,
+    readonly values?: { maxMegabytes: number },
+  ) {
+    super(`The picked file is refused by its ${reason}`);
     this.name = 'UploadError';
   }
 }
 
 const ACCEPT = 'image/png,image/jpeg,image/gif,image/webp';
-const FALLBACK_ERROR = '이미지를 올리지 못했습니다. 다시 시도해 주세요.';
 const EXTENSION = /\.[^.]+$/;
 
 /** Picks an image, uploads it and inserts it where the cursor was when the upload began. */
 export const ImageTool = ({ uploadImage }: { uploadImage: UploadImage }) => {
+  const t = useTranslations('editor');
   const editor = useEditorRef();
   const input = useRef<HTMLInputElement>(null);
   const isMounted = useRef(true);
   const [isUploading, setIsUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
     isMounted.current = true;
@@ -49,7 +56,7 @@ export const ImageTool = ({ uploadImage }: { uploadImage: UploadImage }) => {
       url = await uploadImage(file);
     } catch (cause) {
       if (isMounted.current) {
-        setError(cause instanceof UploadError ? cause.message : FALLBACK_ERROR);
+        setError(cause);
       }
     }
     const at = target?.unref() ?? undefined;
@@ -74,7 +81,7 @@ export const ImageTool = ({ uploadImage }: { uploadImage: UploadImage }) => {
         type="button"
         size="icon-sm"
         variant="ghost"
-        aria-label="이미지 넣기"
+        aria-label={t('insertImage')}
         aria-disabled={isUploading}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => {
@@ -96,11 +103,13 @@ export const ImageTool = ({ uploadImage }: { uploadImage: UploadImage }) => {
         }}
       />
       <span role="status" className="sr-only">
-        {isUploading ? '이미지 올리는 중' : ''}
+        {isUploading ? t('uploading') : ''}
       </span>
       {error ? (
         <p role="alert" className="basis-full px-1 text-sm text-destructive">
-          {error}
+          {error instanceof UploadError
+            ? t(`uploadErrors.${error.reason}`, error.values)
+            : t('uploadErrors.failed')}
         </p>
       ) : null}
     </>

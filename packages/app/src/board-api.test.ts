@@ -2,14 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError, isNotFound, retryList } from './api-error';
 import {
-  authorLabel,
   createPost,
   deletePost,
   fetchComments,
   fetchLiked,
   fetchPost,
   fetchPosts,
-  formatDate,
   postHref,
   searchPosts,
   setLiked,
@@ -151,17 +149,8 @@ describe('board api', () => {
     expect(isNotFound(new Error('x'))).toBe(false);
   });
 
-  it('shows dates in UTC, as labelled', () => {
-    const midnight = formatDate(Date.UTC(2026, 0, 2));
-    expect(midnight).toMatch(/2026\. 1\. 2\..*12:00 UTC$/);
-    expect(formatDate(Date.UTC(2026, 0, 2) - 1)).toContain('2026. 1. 1.');
-  });
-
-  it('builds links and labels', () => {
+  it('builds links', () => {
     expect(postHref('/posts', 'a/b')).toBe('/posts/a%2Fb');
-    expect(authorLabel('0123456789')).toBe('회원 01234567');
-    expect(authorLabel('0123456789', null)).toBe('회원 01234567');
-    expect(authorLabel('0123456789', 'kim')).toBe('kim');
   });
 });
 
@@ -226,10 +215,11 @@ describe('uploadImage', () => {
 
     await expect(
       uploadImage(new File(['x'], 'a.pdf', { type: 'application/pdf' })),
-    ).rejects.toThrow('PNG, JPEG, GIF, WebP');
-    await expect(uploadImage(png(10 * 1024 * 1024 + 1))).rejects.toThrow(
-      '10MB 이하',
-    );
+    ).rejects.toMatchObject({ reason: 'type' });
+    await expect(uploadImage(png(10 * 1024 * 1024 + 1))).rejects.toMatchObject({
+      reason: 'size',
+      values: { maxMegabytes: 10 },
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

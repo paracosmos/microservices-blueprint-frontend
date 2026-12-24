@@ -1,37 +1,41 @@
 import type { AuditEntry } from '@blueprint/schema';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
 import type { Column } from '@/components/data-table';
 import { Person } from '@/components/person';
-import { formatTime, NONE } from '@/lib/format';
+import { Text } from '@/components/text';
+import { Time } from '@/components/time';
+import type { TextKey } from '@/i18n/text-key';
+import { NONE } from '@/lib/format';
 import { MEMBERS_PATH, POSTS_PATH } from '@/lib/routes';
 
 export const MEMBER_ACTIONS = [
-  { value: 'member.suspend', label: '회원 정지' },
-  { value: 'member.unsuspend', label: '회원 정지 해제' },
-  { value: 'member.withdraw', label: '회원 탈퇴' },
-  { value: 'terms.publish', label: '약관 발행' },
-];
+  { value: 'member.suspend', label: 'audit.actions.memberSuspend' },
+  { value: 'member.unsuspend', label: 'audit.actions.memberUnsuspend' },
+  { value: 'member.withdraw', label: 'audit.actions.memberWithdraw' },
+  { value: 'terms.publish', label: 'audit.actions.termsPublish' },
+] as const;
 export const CONTENT_ACTIONS = [
-  { value: 'post.hide', label: '글 숨김' },
-  { value: 'post.unhide', label: '글 숨김 해제' },
-  { value: 'post.delete', label: '글 삭제' },
-  { value: 'comment.delete', label: '댓글 삭제' },
-  { value: 'file.delete', label: '파일 삭제' },
-];
-const ACTION_LABELS = new Map(
+  { value: 'post.hide', label: 'audit.actions.postHide' },
+  { value: 'post.unhide', label: 'audit.actions.postUnhide' },
+  { value: 'post.delete', label: 'audit.actions.postDelete' },
+  { value: 'comment.delete', label: 'audit.actions.commentDelete' },
+  { value: 'file.delete', label: 'audit.actions.fileDelete' },
+] as const;
+const ACTION_LABELS = new Map<string, TextKey>(
   [...MEMBER_ACTIONS, ...CONTENT_ACTIONS].map(({ value, label }) => [
     value,
     label,
   ]),
 );
 
-const DETAIL_LABELS: Record<string, string> = {
-  reason: '사유',
-  authorId: '작성자',
-  ownerId: '소유자',
-  kind: '종류',
-  version: '버전',
+const DETAIL_LABELS: Record<string, TextKey> = {
+  reason: 'fields.reason',
+  authorId: 'fields.author',
+  ownerId: 'fields.owner',
+  kind: 'fields.kind',
+  version: 'fields.version',
 };
 
 const detailText = (value: unknown) => {
@@ -61,24 +65,38 @@ const Target = ({ targetType, targetId }: AuditEntry) => {
   );
 };
 
+const Action = ({ action }: AuditEntry) => {
+  const label = ACTION_LABELS.get(action);
+  return label ? <Text name={label} /> : action;
+};
+
+const Detail = ({ detail }: AuditEntry) => {
+  const t = useTranslations();
+  const labelOf = (name: string) => {
+    const label = DETAIL_LABELS[name];
+    return label ? t(label) : name;
+  };
+  return (
+    <ul className="max-w-md whitespace-pre-wrap">
+      {Object.entries(detail).map(([name, value]) => (
+        <li key={name}>
+          {labelOf(name)}: {detailText(value)}
+        </li>
+      ))}
+    </ul>
+  );
+};
+
 export const AUDIT_COLUMNS: Column<AuditEntry>[] = [
-  { header: '시각', cell: ({ createdAt }) => formatTime(createdAt) },
-  { header: '관리자', cell: ({ actorId }) => <Person id={actorId} /> },
+  { header: 'fields.time', cell: ({ createdAt }) => <Time at={createdAt} /> },
+  { header: 'fields.admin', cell: ({ actorId }) => <Person id={actorId} /> },
   {
-    header: '동작',
-    cell: ({ action }) => ACTION_LABELS.get(action) ?? action,
+    header: 'fields.action',
+    cell: (entry) => <Action {...entry} />,
   },
-  { header: '대상', cell: Target },
+  { header: 'fields.target', cell: Target },
   {
-    header: '상세',
-    cell: ({ detail }) => (
-      <ul className="max-w-md whitespace-pre-wrap">
-        {Object.entries(detail).map(([name, value]) => (
-          <li key={name}>
-            {DETAIL_LABELS[name] ?? name}: {detailText(value)}
-          </li>
-        ))}
-      </ul>
-    ),
+    header: 'fields.detail',
+    cell: (entry) => <Detail {...entry} />,
   },
 ];

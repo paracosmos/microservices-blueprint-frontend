@@ -1,0 +1,56 @@
+{
+  "name": "@blueprint/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./locales": "./src/locales.ts",
+    "./common": "./src/common.ts",
+    "./request": "./src/request.ts",
+    "./resolve-locale": "./src/resolve-locale.ts",
+    "./set-locale": "./src/set-locale.ts",
+    "./testing": "./src/testing.tsx",
+    "./use-validation-errors": "./src/use-validation-errors.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "check-types": "tsc --noEmit",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@blueprint/schema": "workspace:*",
+    "negotiator": "catalog:",
+    "next-intl": "catalog:"
+  },
+  "peerDependencies": {
+    "@testing-library/react": "catalog:",
+    "next": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "@testing-library/react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@blueprint/config": "workspace:*",
+    "@formatjs/icu-messageformat-parser": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@types/negotiator": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "eslint": "catalog:",
+    "jsdom": "catalog:",
+    "next": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "zod": "catalog:"
+  }
+}

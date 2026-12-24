@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useRef, useSyncExternalStore } from 'react';
 
 import { Button, buttonVariants } from '@blueprint/ui/components/button';
@@ -57,17 +58,21 @@ function Step({
   );
 }
 
-const AccountLink = () => (
-  <Link href={ACCOUNT_PATH} className={buttonVariants()}>
-    내 계정으로 가기
-  </Link>
-);
+const AccountLink = () => {
+  const t = useTranslations('verifyEmail');
+  return (
+    <Link href={ACCOUNT_PATH} className={buttonVariants()}>
+      {t('toAccount')}
+    </Link>
+  );
+};
 
 /**
  * Confirms the mailed link only on a press, since mail scanners open links on their own,
  * and only for a signed-in member.
  */
 export function VerifyEmail({ signedIn }: Readonly<{ signedIn: boolean }>) {
+  const t = useTranslations('verifyEmail');
   const queryClient = useQueryClient();
   // undefined until the browser has read the address.
   const token = useSyncExternalStore(watchToken, currentToken, () => undefined);
@@ -94,47 +99,35 @@ export function VerifyEmail({ signedIn }: Readonly<{ signedIn: boolean }>) {
     }
     if (settled && confirm.isSuccess) {
       return (
-        <Step replacesButton message="이메일이 인증되었습니다.">
+        <Step replacesButton message={t('done')}>
           <AccountLink />
         </Step>
       );
     }
     if (token === null || failure === 400) {
       return (
-        <Step
-          alert
-          replacesButton={failure === 400}
-          message="링크가 만료되었거나 이 계정의 링크가 아닙니다. 내 계정에서 다시 보내 주세요."
-        >
+        <Step alert replacesButton={failure === 400} message={t('expired')}>
           <AccountLink />
         </Step>
       );
     }
     if (!signedIn || failure === 401) {
       return (
-        <Step
-          replacesButton={failure === 401}
-          message="아직 인증되지 않았습니다. 가입한 계정으로 로그인한 뒤 인증하기를 눌러 주세요."
-        >
+        <Step replacesButton={failure === 401} message={t('needsSignIn')}>
           <Link
             href={signInHref(VERIFY_EMAIL_PATH)}
             className={buttonVariants()}
           >
-            로그인하고 인증하기
+            {t('signIn')}
           </Link>
         </Step>
       );
     }
     return (
       <>
-        {failure === null ? null : (
-          <Step
-            alert
-            message="지금은 인증할 수 없습니다. 잠시 후 다시 시도해 주세요."
-          />
-        )}
+        {failure === null ? null : <Step alert message={t('unavailable')} />}
         <Button onClick={() => confirm.mutateAsync(token)}>
-          {failure === null ? '인증하기' : '다시 시도'}
+          {t(failure === null ? 'verify' : 'retry')}
         </Button>
       </>
     );
@@ -143,10 +136,8 @@ export function VerifyEmail({ signedIn }: Readonly<{ signedIn: boolean }>) {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle>이메일 인증</CardTitle>
-        <CardDescription>
-          가입한 이메일 주소가 본인의 것인지 확인합니다.
-        </CardDescription>
+        <CardTitle>{t('title')}</CardTitle>
+        <CardDescription>{t('description')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">{step()}</CardContent>
     </Card>

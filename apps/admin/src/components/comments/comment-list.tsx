@@ -3,14 +3,16 @@
 import { postHref } from '@blueprint/app/board-api';
 import type { AdminComment } from '@blueprint/schema';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
 import { AdminList, rulesOf } from '@/components/admin-list';
 import type { Column } from '@/components/data-table';
 import { Person } from '@/components/person';
 import { ActionButton } from '@/components/reason-dialog';
 import { StatusBadge, statusOptions } from '@/components/status-badge';
+import { Text } from '@/components/text';
+import { Time } from '@/components/time';
 import { adminKeys, fetchAdminComments, removeContent } from '@/lib/admin-api';
-import { formatTime } from '@/lib/format';
 import { POSTS_PATH } from '@/lib/routes';
 
 /** Enough of a comment to tell its button apart. */
@@ -19,69 +21,81 @@ const LABEL_LENGTH = 30;
 const FILTERS = [
   {
     name: 'status',
-    label: '상태',
+    label: 'fields.status',
     options: statusOptions('visible', 'deleted'),
   },
-  { name: 'postId', label: '글 id' },
-  { name: 'authorId', label: '작성자 id' },
-];
+  { name: 'postId', label: 'fields.postId' },
+  { name: 'authorId', label: 'fields.authorId' },
+] as const;
 const RULES = rulesOf(FILTERS, true);
+
+const DeleteComment = ({
+  comment: { id, body },
+}: {
+  comment: AdminComment;
+}) => {
+  const t = useTranslations('remove');
+  return (
+    <ActionButton
+      destructive
+      label={t('label')}
+      accessibleLabel={t('named', { name: body.slice(0, LABEL_LENGTH) })}
+      title={t('comment.title')}
+      description={t('comment.description')}
+      action={() => removeContent('comments', id)}
+    />
+  );
+};
 
 const COLUMNS: Column<AdminComment>[] = [
   {
-    header: '내용',
+    header: 'fields.content',
     cell: ({ body }) => (
       <p className="line-clamp-2 max-w-md whitespace-normal">{body}</p>
     ),
   },
   {
-    header: '작성자',
+    header: 'fields.author',
     cell: ({ authorId, authorNickname }) => (
       <Person id={authorId} nickname={authorNickname} />
     ),
   },
   {
-    header: '글',
+    header: 'fields.post',
     cell: ({ postId }) => (
       <Link
         href={postHref(POSTS_PATH, postId)}
         className="underline-offset-4 hover:underline"
       >
-        글 보기
+        <Text name="viewPost" />
       </Link>
     ),
   },
   {
-    header: '상태',
+    header: 'fields.status',
     cell: ({ deletedAt }) => (
       <StatusBadge status={deletedAt ? 'deleted' : 'visible'} />
     ),
   },
-  { header: '작성일', cell: ({ createdAt }) => formatTime(createdAt) },
   {
-    header: '관리',
-    cell: ({ id, body, deletedAt }) =>
-      deletedAt ? null : (
-        <ActionButton
-          destructive
-          label="삭제"
-          accessibleLabel={`삭제: ${body.slice(0, LABEL_LENGTH)}`}
-          title="이 댓글을 삭제할까요?"
-          description="되돌릴 수 없습니다."
-          action={() => removeContent('comments', id)}
-        />
-      ),
+    header: 'fields.written',
+    cell: ({ createdAt }) => <Time at={createdAt} />,
+  },
+  {
+    header: 'fields.manage',
+    cell: (comment) =>
+      comment.deletedAt ? null : <DeleteComment comment={comment} />,
   },
 ];
 
 export const CommentList = () => (
   <AdminList
-    noun="댓글"
+    items="comments"
     rules={RULES}
     filters={FILTERS}
     columns={COLUMNS}
     keyOf={adminKeys.comments}
     fetchPage={fetchAdminComments}
-    searchLabel="내용 검색"
+    searchLabel="searches.comments"
   />
 );

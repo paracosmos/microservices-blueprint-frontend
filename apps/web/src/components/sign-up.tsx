@@ -4,11 +4,12 @@ import {
   createSubmissionKey,
   postSignUp,
   safeNextPath,
-  signUpErrorMessage,
+  signUpErrorKey,
 } from '@blueprint/auth/client';
 import type { SignUp as SignUpValues, Terms } from '@blueprint/schema';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { SignUpForm } from '@blueprint/ui/blocks/sign-up-form';
@@ -17,6 +18,7 @@ import { usePreferencesStore } from '@/providers/preferences-store-provider';
 
 /** Sign-up form wired to the BFF; on success it follows `?next=`, signed in. */
 export function SignUp({ terms }: Readonly<{ terms: Terms[] }>) {
+  const t = useTranslations();
   const router = useRouter();
   const next = safeNextPath(useSearchParams().get('next'), ACCOUNT_PATH);
   const setLastEmail = usePreferencesStore((state) => state.setLastEmail);
@@ -36,7 +38,7 @@ export function SignUp({ terms }: Readonly<{ terms: Terms[] }>) {
     <SignUpForm
       terms={terms}
       pending={signUp.isPending || signUp.isSuccess}
-      error={signUp.isError ? signUpErrorMessage(signUp.error) : null}
+      error={signUp.isError ? t(signUpErrorKey(signUp.error)) : null}
       onSubmit={(values) => signUp.mutateAsync(values)}
     />
   );

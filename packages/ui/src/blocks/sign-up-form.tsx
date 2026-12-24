@@ -1,5 +1,6 @@
 'use client';
 
+import { useValidationErrors } from '@blueprint/i18n/use-validation-errors';
 import {
   PASSWORD_MIN_LENGTH,
   signUpSchema,
@@ -7,6 +8,7 @@ import {
   type Terms,
 } from '@blueprint/schema';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { useController, useForm, type Control } from 'react-hook-form';
 
@@ -44,7 +46,7 @@ const withRequiredTerms = (terms: Terms[]) =>
   signUpSchema.extend({
     agreedTermsIds: signUpSchema.shape.agreedTermsIds.refine(
       (ids) => terms.every(({ id, required }) => !required || ids.includes(id)),
-      '필수 약관에 모두 동의해 주세요.',
+      'requiredTerms',
     ),
   });
 
@@ -58,6 +60,8 @@ function TermsAgreement({
   terms,
   control,
 }: Readonly<{ terms: Terms[]; control: Control<SignUp> }>) {
+  const t = useTranslations('signUpForm');
+  const toErrors = useValidationErrors();
   const {
     field: { value: agreed, onChange, onBlur, ref },
     fieldState: { error },
@@ -75,7 +79,7 @@ function TermsAgreement({
       className="min-w-0"
       aria-describedby={error ? 'terms-error' : undefined}
     >
-      <FieldLegend variant="label">약관 동의</FieldLegend>
+      <FieldLegend variant="label">{t('terms')}</FieldLegend>
       {terms.length > 1 ? (
         <FieldLabel>
           <input
@@ -87,7 +91,7 @@ function TermsAgreement({
             }
             onBlur={onBlur}
           />
-          <span>전체 동의</span>
+          <span>{t('agreeToAll')}</span>
         </FieldLabel>
       ) : null}
       {terms.map((item, index) => (
@@ -103,12 +107,14 @@ function TermsAgreement({
               onBlur={onBlur}
             />
             <span>
-              {item.required ? '[필수]' : '[선택]'} {item.title}
+              {t(item.required ? 'requiredItem' : 'optionalItem', {
+                title: item.title,
+              })}
             </span>
           </FieldLabel>
           <details className="pl-6 text-xs text-muted-foreground">
             <summary className="w-fit cursor-pointer">
-              {item.title} 내용 보기
+              {t('readTerms', { title: item.title })}
             </summary>
             <div className="mt-1.5 rounded-lg border p-2 wrap-anywhere whitespace-pre-wrap">
               {item.content}
@@ -120,13 +126,13 @@ function TermsAgreement({
                 rel="noopener noreferrer"
                 className="mt-1.5 inline-block underline"
               >
-                {item.title} 새 탭에서 보기
+                {t('openTerms', { title: item.title })}
               </a>
             ) : null}
           </details>
         </div>
       ))}
-      <FieldError id="terms-error" errors={[error]} />
+      <FieldError id="terms-error" errors={toErrors(error)} />
     </FieldSet>
   );
 }
@@ -138,6 +144,8 @@ function SignUpForm({
   pending = false,
   onSubmit,
 }: SignUpFormProps) {
+  const t = useTranslations('signUpForm');
+  const toErrors = useValidationErrors();
   const schema = useMemo(() => withRequiredTerms(terms), [terms]);
   const [isPasswordShown, setIsPasswordShown] = useState(false);
   const form = useForm<SignUp>({
@@ -155,10 +163,8 @@ function SignUpForm({
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle>회원가입</CardTitle>
-        <CardDescription>
-          이메일과 비밀번호로 새 계정을 만듭니다.
-        </CardDescription>
+        <CardTitle>{t('title')}</CardTitle>
+        <CardDescription>{t('description')}</CardDescription>
       </CardHeader>
       <CardContent>
         <form
@@ -168,7 +174,7 @@ function SignUpForm({
         >
           <FieldGroup>
             <Field data-invalid={!!errors.email}>
-              <FieldLabel htmlFor="email">이메일</FieldLabel>
+              <FieldLabel htmlFor="email">{t('email')}</FieldLabel>
               <Input
                 id="email"
                 type="email"
@@ -177,10 +183,10 @@ function SignUpForm({
                 aria-describedby={errors.email ? 'email-error' : undefined}
                 {...form.register('email')}
               />
-              <FieldError id="email-error" errors={[errors.email]} />
+              <FieldError id="email-error" errors={toErrors(errors.email)} />
             </Field>
             <Field data-invalid={!!errors.password}>
-              <FieldLabel htmlFor="password">비밀번호</FieldLabel>
+              <FieldLabel htmlFor="password">{t('password')}</FieldLabel>
               <div className="flex gap-2">
                 <Input
                   id="password"
@@ -198,21 +204,23 @@ function SignUpForm({
                   type="button"
                   variant="outline"
                   className="text-foreground"
-                  aria-label="입력한 값 표시"
+                  aria-label={t('showPassword')}
                   aria-pressed={isPasswordShown}
                   onClick={() => setIsPasswordShown((shown) => !shown)}
                 >
-                  표시
+                  {t('show')}
                 </Button>
               </div>
               <FieldDescription id="password-hint">
-                {PASSWORD_MIN_LENGTH}자 이상 입력해 주세요. 여러 단어를 이어
-                쓰면 기억하기 쉽습니다.
+                {t('passwordHint', { min: PASSWORD_MIN_LENGTH })}
               </FieldDescription>
-              <FieldError id="password-error" errors={[errors.password]} />
+              <FieldError
+                id="password-error"
+                errors={toErrors(errors.password)}
+              />
             </Field>
             <Field data-invalid={!!errors.nickname}>
-              <FieldLabel htmlFor="nickname">닉네임</FieldLabel>
+              <FieldLabel htmlFor="nickname">{t('nickname')}</FieldLabel>
               <Input
                 id="nickname"
                 autoComplete="nickname"
@@ -222,7 +230,10 @@ function SignUpForm({
                 }
                 {...form.register('nickname')}
               />
-              <FieldError id="nickname-error" errors={[errors.nickname]} />
+              <FieldError
+                id="nickname-error"
+                errors={toErrors(errors.nickname)}
+              />
             </Field>
             {terms.length > 0 ? (
               <TermsAgreement terms={terms} control={form.control} />
@@ -230,7 +241,7 @@ function SignUpForm({
             {error ? <FieldError>{error}</FieldError> : null}
             <Field>
               <Button type="submit" loading={pending || lock.pending}>
-                가입하기
+                {t('submit')}
               </Button>
             </Field>
           </FieldGroup>

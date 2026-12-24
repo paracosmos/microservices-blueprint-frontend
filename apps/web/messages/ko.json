@@ -1,0 +1,240 @@
+{
+  "pages": {
+    "description": "microservices blueprint 회원용 앱",
+    "privacy": "개인정보처리방침",
+    "terms": "이용약관",
+    "signUp": "회원가입",
+    "passwordReset": "비밀번호 재설정",
+    "verifyEmail": "이메일 인증"
+  },
+  "home": {
+    "intro": "Rust와 Kotlin 백엔드를 위한 프런트엔드 스타터입니다. 게시판은 누구나 읽을 수 있고, 로그인하면 글과 댓글을 쓰고 내 계정을 볼 수 있습니다.",
+    "account": "내 계정",
+    "signIn": "로그인"
+  },
+  "board": {
+    "title": "게시판",
+    "newPost": "새 글"
+  },
+  "legal": {
+    "effectiveDate": "시행일: {date}"
+  },
+  "me": {
+    "title": "내 계정",
+    "memberId": "회원 ID {id}"
+  },
+  "signInPage": {
+    "joined": "가입되었습니다. 로그인해 주세요.",
+    "passwordChanged": "비밀번호를 바꿨습니다. 새 비밀번호로 로그인해 주세요.",
+    "forgotPassword": "비밀번호를 잊으셨나요?",
+    "signUp": "계정이 없으신가요? <link>회원가입</link>",
+    "consent": "로그인하면 <terms>이용약관</terms>과 <privacy>개인정보처리방침</privacy>에 동의하는 것으로 봅니다."
+  },
+  "signUpPage": {
+    "unavailable": "지금은 가입할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+    "consent": "가입하면 <terms>이용약관</terms>과 <privacy>개인정보처리방침</privacy>에 동의하는 것으로 봅니다.",
+    "signIn": "이미 계정이 있으신가요? <link>로그인</link>",
+    "signInOrSocial": "이미 계정이 있거나 Google·GitHub로 시작하려면 <link>로그인</link>"
+  },
+  "socialSignIn": {
+    "continueWith": {
+      "google": "Google로 계속하기",
+      "github": "GitHub로 계속하기"
+    },
+    "linking": {
+      "google": "이 이메일로 가입된 계정이 있습니다. 위에서 비밀번호로 로그인하면 Google 계정이 연결되고, 이후 Google로도 로그인할 수 있습니다.",
+      "github": "이 이메일로 가입된 계정이 있습니다. 위에서 비밀번호로 로그인하면 GitHub 계정이 연결되고, 이후 GitHub로도 로그인할 수 있습니다."
+    },
+    "errors": {
+      "oauth": "소셜 로그인을 완료하지 못했습니다. 다시 시도해 주세요.",
+      "suspended": "정지된 계정입니다. 관리자에게 문의하세요.",
+      "unavailable": "지금은 로그인할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+      "accountExists": "이 이메일로 가입된 계정이 있어 연결할 수 없습니다. 그 계정으로 로그인하거나 다른 계정을 사용해 주세요."
+    }
+  },
+  "passwordReset": {
+    "title": "비밀번호 재설정",
+    "description": "가입한 이메일로 코드를 보내 드립니다.",
+    "descriptionSocial": "가입한 이메일로 코드를 보내 드립니다. Google·GitHub로 가입했다면 해당 버튼으로 로그인해 주세요.",
+    "email": "이메일",
+    "getCode": "코드 받기",
+    "newTitle": "새 비밀번호 설정",
+    "requesting": "코드를 다시 요청하고 있습니다.",
+    "sent": "입력한 주소로 가입된 계정이 있으면 코드를 보냈습니다. 10분 안에 입력해 주세요.",
+    "resent": "입력한 주소로 가입된 계정이 있으면 코드를 다시 보냈습니다. 10분 안에 입력해 주세요.",
+    "code": "코드",
+    "newPassword": "새 비밀번호",
+    "hint": "{min}자 이상 입력해 주세요.",
+    "confirmation": "새 비밀번호 확인",
+    "submit": "비밀번호 바꾸기",
+    "resend": "코드 다시 받기",
+    "resendIn": "코드 다시 받기 ({seconds}초)",
+    "changeEmail": "이메일 다시 입력",
+    "back": "로그인으로 돌아가기"
+  },
+  "verifyEmail": {
+    "title": "이메일 인증",
+    "description": "가입한 이메일 주소가 본인의 것인지 확인합니다.",
+    "done": "이메일이 인증되었습니다.",
+    "expired": "링크가 만료되었거나 이 계정의 링크가 아닙니다. 내 계정에서 다시 보내 주세요.",
+    "needsSignIn": "아직 인증되지 않았습니다. 가입한 계정으로 로그인한 뒤 인증하기를 눌러 주세요.",
+    "signIn": "로그인하고 인증하기",
+    "unavailable": "지금은 인증할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+    "verify": "인증하기",
+    "retry": "다시 시도",
+    "toAccount": "내 계정으로 가기"
+  },
+  "unverifiedEmail": {
+    "label": "이메일 미인증",
+    "send": "인증 메일 보내기",
+    "sent": "메일을 보냈습니다. 메일의 링크를 열어 인증을 마쳐 주세요.",
+    "errors": {
+      "unavailable": "지금은 메일을 보낼 수 없습니다. 잠시 후 다시 시도해 주세요.",
+      "dailyLimit": "오늘 보낼 수 있는 횟수를 넘었습니다.",
+      "tooSoon": "잠시 후 다시 시도해 주세요."
+    }
+  },
+  "confirmCode": {
+    "codeHint": "인증 앱에 표시된 6자리 코드나 복구 코드를 입력해 주세요.",
+    "code": "인증 코드",
+    "offer": "2단계 인증을 켜면 이런 변경에 휴대폰 인증 코드를 요구해 계정을 보호합니다. <link>2단계 인증 설정하기</link>",
+    "cancel": "취소"
+  },
+  "mfaErrors": {
+    "held": "비밀번호를 재설정한 직후에는 로그인 수단을 추가할 수 없습니다. 20분 뒤에 다시 시도해 주세요.",
+    "setupFailed": "설정을 시작하지 못했습니다. 다시 시도해 주세요.",
+    "wrongCode": "코드가 틀렸거나 이미 사용되었습니다. 다음 코드를 입력해 주세요.",
+    "tooManyCodes": "잘못된 코드를 너무 많이 입력했습니다. 잠시 후 다시 시도해 주세요.",
+    "expired": "설정 시간이 만료되었거나 상태가 바뀌었습니다. 처음부터 다시 해 주세요.",
+    "unknown": "문제가 발생했습니다. 다시 시도해 주세요.",
+    "codeNeeded": "인증 앱의 6자리 코드나 복구 코드를 입력해 주세요."
+  },
+  "connectedAccounts": {
+    "title": "로그인 수단",
+    "withPassword": "비밀번호와 연결된 계정으로 로그인할 수 있습니다.",
+    "withoutPassword": "아래 연결된 계정으로 로그인합니다.",
+    "loadFailed": "로그인 수단을 불러오지 못했습니다.",
+    "local": "이메일·비밀번호",
+    "connected": "연결됨",
+    "notConnected": "연결 안 됨",
+    "connect": "연결",
+    "disconnect": "연결 해제",
+    "confirmTitle": "{provider} 연결을 해제할까요?",
+    "confirmDescription": "이 계정으로는 더 이상 로그인할 수 없습니다.",
+    "lastWay": "유일한 로그인 수단이라 연결을 해제할 수 없습니다.",
+    "localLinked": "이메일·비밀번호 로그인이 연결되었습니다.",
+    "linked": "{provider} 계정이 연결되었습니다. 이제 이 계정으로 로그인할 수 있습니다.",
+    "errors": {
+      "taken": "이 계정은 다른 회원에게 이미 연결되어 있거나, 같은 서비스의 다른 계정이 이미 연결되어 있습니다.",
+      "oauth": "연결을 완료하지 못했습니다. 다시 시도해 주세요.",
+      "unavailable": "지금은 연결할 수 없습니다. 잠시 후 다시 시도해 주세요."
+    }
+  },
+  "localSignIn": {
+    "form": "이메일·비밀번호 로그인 연결",
+    "description": "계정 이메일로 코드를 보내 본인 확인을 한 뒤 비밀번호를 정합니다. 연결하면 이메일과 비밀번호로도 로그인할 수 있습니다.",
+    "getCode": "코드 받기",
+    "resend": "코드 다시 받기",
+    "sent": "계정 이메일로 코드를 보냈습니다. 10분 안에 입력해 주세요.",
+    "mailedCode": "메일로 받은 코드",
+    "password": "새 비밀번호",
+    "passwordHint": "{min}자 이상",
+    "confirmation": "새 비밀번호 확인",
+    "mfaCode": "인증 앱 코드",
+    "submit": "연결",
+    "cancel": "취소",
+    "errors": {
+      "alreadyLinked": "이미 이메일·비밀번호 로그인이 연결되어 있습니다.",
+      "codeJustSent": "방금 코드를 보냈습니다. 1분 뒤에 다시 요청해 주세요.",
+      "sendFailed": "코드를 보내지 못했습니다. 잠시 후 다시 시도해 주세요.",
+      "wrongCode": "메일로 받은 코드가 틀렸거나 만료되었습니다. 코드를 다시 받아 주세요.",
+      "linkFailed": "연결하지 못했습니다. 잠시 후 다시 시도해 주세요."
+    }
+  },
+  "passwordChange": {
+    "title": "비밀번호 변경",
+    "description": "바꾸면 모든 기기에서 로그아웃됩니다.",
+    "current": "현재 비밀번호",
+    "new": "새 비밀번호",
+    "hint": "{min}자 이상",
+    "confirmation": "새 비밀번호 확인",
+    "mfaCode": "인증 앱 코드",
+    "done": "비밀번호를 바꿨습니다. 새 비밀번호로 다시 로그인해 주세요.",
+    "errors": {
+      "wrongPassword": "현재 비밀번호가 틀렸습니다.",
+      "length": "새 비밀번호는 {min}자 이상 {max}자 이하여야 합니다.",
+      "tooManyTries": "너무 많이 틀렸습니다. 잠시 후 다시 시도해 주세요.",
+      "sessionsLeft": "비밀번호는 바뀌었지만 다른 기기의 로그인을 끝내지 못했습니다. 새 비밀번호로 다시 로그인한 뒤 비밀번호를 한 번 더 바꿔 주세요.",
+      "failed": "비밀번호를 바꾸지 못했습니다. 잠시 후 다시 시도해 주세요."
+    }
+  },
+  "twoStep": {
+    "title": "2단계 인증",
+    "on": "사용 중입니다. 로그인, 계정 연결 해제, 2단계 인증 해제 때 인증 앱의 코드나 복구 코드를 입력합니다.",
+    "off": "사용하지 않습니다. 켜면 로그인할 때마다 인증 앱(Google OTP 등)의 코드를 추가로 입력합니다.",
+    "codesLeft": "남은 복구 코드: {count}개",
+    "codesLow": "(얼마 남지 않았습니다. 새로 만들어 두세요.)",
+    "renew": "복구 코드 새로 만들기",
+    "turnOff": "해제",
+    "scan": "인증 앱으로 QR 코드를 스캔한 뒤 앱에 표시된 6자리 코드를 입력해 주세요.",
+    "qrAlt": "인증 앱 등록용 QR 코드",
+    "secret": "스캔할 수 없다면 이 키를 직접 입력하세요: <key></key>",
+    "code": "인증 코드",
+    "activate": "사용",
+    "cancel": "취소",
+    "setUp": "설정",
+    "turnOffTitle": "2단계 인증을 해제할까요?",
+    "turnOffDescription": "해제하면 비밀번호나 연결된 계정만으로 로그인됩니다.",
+    "renewTitle": "복구 코드를 새로 만들까요?",
+    "renewDescription": "새 코드를 만들면 지금까지의 복구 코드는 모두 쓸 수 없게 됩니다.",
+    "renewConfirm": "새로 만들기"
+  },
+  "recoveryCodes": {
+    "title": "복구 코드",
+    "description": "휴대폰을 쓸 수 없을 때 인증 앱 코드 대신 입력합니다. 각 코드는 한 번만 쓸 수 있고, 이 화면을 닫으면 다시 볼 수 없습니다. 비밀번호 관리자처럼 안전한 곳에 보관해 주세요.",
+    "copy": "복사",
+    "copied": "복사했습니다",
+    "done": "보관했습니다"
+  },
+  "push": {
+    "title": "알림",
+    "description": "내 글에 댓글이 달리면 브라우저 알림을 받습니다.",
+    "unsupported": "이 브라우저는 푸시 알림을 받을 수 없습니다.",
+    "blocked": "알림이 차단되어 있습니다. 브라우저 설정에서 이 사이트의 알림을 허용한 뒤 페이지를 새로고침해 주세요.",
+    "turnOn": "알림 켜기",
+    "turnOff": "알림 끄기",
+    "isOn": "이 브라우저의 알림이 켜져 있습니다.",
+    "isOff": "이 브라우저의 알림이 꺼져 있습니다.",
+    "failed": "문제가 발생했습니다. 다시 시도해 주세요."
+  },
+  "postDetail": {
+    "notFound": "존재하지 않는 게시글입니다.",
+    "loadFailed": "게시글을 불러오지 못했습니다.",
+    "delete": "게시글 삭제",
+    "deleteTitle": "이 게시글을 삭제할까요?",
+    "deleteDescription": "게시판에서 더 이상 보이지 않습니다.",
+    "deleteFailed": "게시글을 삭제하지 못했습니다.",
+    "cancel": "취소",
+    "confirmDelete": "삭제",
+    "like": {
+      "signIn": "{likes}, 로그인하고 좋아요 누르기",
+      "rateLimited": "요청이 많습니다. 잠시 뒤 다시 시도해 주세요.",
+      "unavailable": "지금은 좋아요를 반영할 수 없습니다. 잠시 뒤 다시 시도해 주세요.",
+      "failed": "좋아요를 반영하지 못했습니다."
+    },
+    "comments": {
+      "title": "댓글",
+      "loadFailed": "댓글을 불러오지 못했습니다.",
+      "empty": "아직 댓글이 없습니다.",
+      "more": "댓글 더 보기",
+      "signIn": "로그인하고 댓글 쓰기",
+      "deleteLabel": "댓글 삭제: {start}",
+      "deleteTitle": "이 댓글을 삭제할까요?",
+      "deleteDescription": "되돌릴 수 없습니다.",
+      "deleteFailed": "댓글을 삭제하지 못했습니다. 다시 시도해 주세요.",
+      "write": "댓글 쓰기",
+      "submit": "등록",
+      "failed": "댓글을 등록하지 못했습니다. 다시 시도해 주세요."
+    }
+  }
+}

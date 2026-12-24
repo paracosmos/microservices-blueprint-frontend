@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { renderCommon as render } from '@blueprint/i18n/testing';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -35,7 +36,7 @@ describe('ImageTool', () => {
   });
 
   it('shows why an upload failed', async () => {
-    const refused = new UploadError('10MB 이하 이미지를 선택해 주세요.');
+    const refused = new UploadError('size', { maxMegabytes: 10 });
     renderEditor(vi.fn().mockRejectedValue(refused));
     await userEvent.upload(screen.getByTestId('image-input'), png());
     expect(await screen.findByRole('alert')).toHaveTextContent(

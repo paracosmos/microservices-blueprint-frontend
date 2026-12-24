@@ -1,3 +1,5 @@
+import { getTranslations } from 'next-intl/server';
+
 import {
   Card,
   CardDescription,
@@ -11,26 +13,27 @@ import { verifyAdmin } from '@/lib/dal';
 
 export default async function DashboardPage() {
   const session = await verifyAdmin();
+  const t = await getTranslations();
 
   return (
     <>
       <h1 className="font-heading text-2xl font-semibold tracking-tight">
-        대시보드
+        {t('pages.dashboard')}
       </h1>
       <div className="grid gap-4 md:grid-cols-3">
         <AccountCard
-          title="로그인 정보"
-          description="BFF를 거쳐 백엔드에서 불러온 정보입니다."
+          title={t('dashboard.account')}
+          description={t('dashboard.accountDescription')}
         />
         <Card>
           <CardHeader>
-            <CardDescription>역할</CardDescription>
+            <CardDescription>{t('dashboard.role')}</CardDescription>
             <CardTitle data-testid="role">{session.role}</CardTitle>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader>
-            <CardDescription>회원 ID</CardDescription>
+            <CardDescription>{t('dashboard.memberId')}</CardDescription>
             <CardTitle>{session.sub}</CardTitle>
           </CardHeader>
         </Card>

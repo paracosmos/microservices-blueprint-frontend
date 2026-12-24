@@ -1,10 +1,12 @@
 'use client';
 
+import { useValidationErrors } from '@blueprint/i18n/use-validation-errors';
 import { newPostSchema, type NewPost } from '@blueprint/schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createSubmissionKey } from '@blueprint/auth/client';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
@@ -25,6 +27,8 @@ import { boardKeys, createPost, postHref, uploadImage } from './board-api';
 
 /** Writes a post, then opens it. */
 export const PostForm = ({ basePath }: { basePath: string }) => {
+  const t = useTranslations('postForm');
+  const toErrors = useValidationErrors();
   const router = useRouter();
   const queryClient = useQueryClient();
   const form = useForm<NewPost>({
@@ -53,17 +57,17 @@ export const PostForm = ({ basePath }: { basePath: string }) => {
     >
       <FieldGroup>
         <Field data-invalid={!!errors.title}>
-          <FieldLabel htmlFor="title">제목</FieldLabel>
+          <FieldLabel htmlFor="title">{t('title')}</FieldLabel>
           <Input
             id="title"
             aria-invalid={!!errors.title}
             aria-describedby="title-error"
             {...form.register('title')}
           />
-          <FieldError id="title-error" errors={[errors.title]} />
+          <FieldError id="title-error" errors={toErrors(errors.title)} />
         </Field>
         <Field data-invalid={!!errors.content}>
-          <FieldTitle id="content-label">내용</FieldTitle>
+          <FieldTitle id="content-label">{t('content')}</FieldTitle>
           <Controller
             control={form.control}
             name="content"
@@ -79,17 +83,13 @@ export const PostForm = ({ basePath }: { basePath: string }) => {
               />
             )}
           />
-          <FieldError id="content-error" errors={[errors.content]} />
+          <FieldError id="content-error" errors={toErrors(errors.content)} />
         </Field>
-        {create.isError ? (
-          <FieldError>
-            게시글을 등록하지 못했습니다. 다시 시도해 주세요.
-          </FieldError>
-        ) : null}
+        {create.isError ? <FieldError>{t('failed')}</FieldError> : null}
         <Field>
           {/* Stays busy after success until the post opens. */}
           <Button type="submit" loading={lock.pending || create.isSuccess}>
-            등록
+            {t('submit')}
           </Button>
         </Field>
       </FieldGroup>

@@ -1,27 +1,32 @@
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
+import { LocaleSelect } from '@blueprint/app/locale-select';
 import { Logo } from '@blueprint/ui/components/logo';
 import { ModeToggle } from '@blueprint/ui/components/mode-toggle';
 
 import { POSTS_PATH } from '@/lib/routes';
 
 export function SiteHeader({ children }: { children?: React.ReactNode }) {
+  const t = useTranslations('board');
   return (
     <header className="border-b">
       <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-        <nav className="flex items-center gap-4">
+        <nav className="flex items-center gap-2 sm:gap-4">
           <Link href="/">
-            <Logo />
+            {/* The mark alone where the menu needs the room; the name stays for screen readers. */}
+            <Logo className="max-[359px]:[&_[data-slot=logo-text]]:sr-only" />
           </Link>
           <Link
             href={POSTS_PATH}
-            className="text-sm text-muted-foreground hover:text-foreground"
+            className="text-sm whitespace-nowrap text-muted-foreground hover:text-foreground"
           >
-            게시판
+            {t('title')}
           </Link>
         </nav>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           {children}
+          <LocaleSelect />
           <ModeToggle />
         </div>
       </div>

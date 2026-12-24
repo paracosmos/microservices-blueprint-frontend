@@ -1,7 +1,9 @@
+import type { Locale } from '@blueprint/i18n/locales';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
+
+import { render } from './intl';
 
 const BASE = '/api/backend/api/v1/admin';
 
@@ -39,7 +41,7 @@ export const done = () => new Response(null, { status: 204 });
 export const refused = (status: number, detail?: string) =>
   Response.json({ status, detail }, { status });
 
-export const renderScreen = (screen: ReactNode) =>
+export const renderScreen = (screen: ReactNode, locale?: Locale) =>
   render(
     <QueryClientProvider
       client={
@@ -48,4 +50,5 @@ export const renderScreen = (screen: ReactNode) =>
     >
       {screen}
     </QueryClientProvider>,
+    { locale },
   );

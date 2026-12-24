@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 
 import {
   Card,
@@ -21,6 +22,7 @@ export function AccountCard({
   title: string;
   description: string;
 }) {
+  const t = useTranslations('account');
   const me = useQuery({ queryKey: ['users', 'me'], queryFn: fetchMe });
 
   return (
@@ -32,12 +34,12 @@ export function AccountCard({
       <CardContent>
         {me.isPending ? <Skeleton className="h-5 w-40" /> : null}
         {me.isError ? (
-          <p className="text-sm text-destructive">
-            계정 정보를 불러오지 못했습니다.
-          </p>
+          <p className="text-sm text-destructive">{t('loadFailed')}</p>
         ) : null}
         {me.data ? (
-          <p data-testid="nickname">{me.data.nickname} 님으로 로그인됨</p>
+          <p data-testid="nickname">
+            {t('signedInAs', { nickname: me.data.nickname })}
+          </p>
         ) : null}
       </CardContent>
     </Card>

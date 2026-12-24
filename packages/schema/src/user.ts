@@ -14,11 +14,8 @@ export const NICKNAME_MAX_LENGTH = 50;
 export const nicknameSchema = z
   .string()
   .trim()
-  .min(1, '닉네임을 입력해 주세요.')
-  .max(
-    NICKNAME_MAX_LENGTH,
-    `닉네임은 ${NICKNAME_MAX_LENGTH}자 이하로 입력해 주세요.`,
-  );
+  .min(1, 'nicknameRequired')
+  .max(NICKNAME_MAX_LENGTH, 'nicknameTooLong');
 
 /** A published version of the terms; its text never changes. */
 export const termsSchema = z.object({

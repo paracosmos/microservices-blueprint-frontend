@@ -1,5 +1,6 @@
 'use client';
 
+import { useValidationErrors } from '@blueprint/i18n/use-validation-errors';
 import {
   cleanCodeInput,
   isOneTimeCode,
@@ -10,6 +11,7 @@ import {
 } from '@blueprint/schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -31,11 +33,7 @@ import {
   METHODS_KEY,
   sendLocalCode,
 } from '@/lib/identities';
-import {
-  CODE_NEEDED_MESSAGE,
-  HELD_MESSAGE,
-  stepUpErrorMessage,
-} from '@/lib/mfa';
+import { HELD_KEY, stepUpErrorKey } from '@/lib/mfa';
 
 const localFormSchema = z
   .object({
@@ -46,7 +44,7 @@ const localFormSchema = z
   })
   .refine(({ password, confirmation }) => password === confirmation, {
     path: ['confirmation'],
-    message: '비밀번호가 서로 다릅니다.',
+    message: 'passwordMismatch',
   });
 type LocalFormInput = z.input<typeof localFormSchema>;
 type LocalForm = z.output<typeof localFormSchema>;
@@ -54,34 +52,34 @@ type LocalForm = z.output<typeof localFormSchema>;
 const statusOf = (error: unknown) =>
   error instanceof IdentityError ? error.status : 0;
 
-/** The message for a code that was not sent. */
-export const sendErrorMessage = (error: unknown): string => {
+/** The message key for a code that was not sent. */
+export const sendErrorKey = (error: unknown) => {
   switch (statusOf(error)) {
     case 409:
-      return '이미 이메일·비밀번호 로그인이 연결되어 있습니다.';
+      return 'localSignIn.errors.alreadyLinked';
     case 429:
-      return '방금 코드를 보냈습니다. 1분 뒤에 다시 요청해 주세요.';
+      return 'localSignIn.errors.codeJustSent';
     default:
-      return '코드를 보내지 못했습니다. 잠시 후 다시 시도해 주세요.';
+      return 'localSignIn.errors.sendFailed';
   }
 };
 
-/** The message for a link the backend refused. */
-export const linkErrorMessage = (error: unknown): string => {
+/** The message key for a link the backend refused. */
+export const linkErrorKey = (error: unknown) => {
   if (error instanceof IdentityError && error.status === 403) {
-    return stepUpErrorMessage(error);
+    return stepUpErrorKey(error);
   }
   switch (statusOf(error)) {
     case 400:
-      return '메일로 받은 코드가 틀렸거나 만료되었습니다. 코드를 다시 받아 주세요.';
+      return 'localSignIn.errors.wrongCode';
     case 409:
-      return '이미 이메일·비밀번호 로그인이 연결되어 있습니다.';
+      return 'localSignIn.errors.alreadyLinked';
     case 423:
-      return HELD_MESSAGE;
+      return HELD_KEY;
     case 429:
-      return '잘못된 코드를 너무 많이 입력했습니다. 잠시 후 다시 시도해 주세요.';
+      return 'mfaErrors.tooManyCodes';
     default:
-      return '연결하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+      return 'localSignIn.errors.linkFailed';
   }
 };
 
@@ -100,6 +98,8 @@ export function LocalSignIn({
   needsCode,
   onLinked,
 }: Readonly<LocalSignInProps>) {
+  const t = useTranslations();
+  const toErrors = useValidationErrors();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const openButton = useRef<HTMLButtonElement>(null);
@@ -132,8 +132,10 @@ export function LocalSignIn({
     return (
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm">
-          이메일·비밀번호
-          <span className="text-muted-foreground"> · 연결 안 됨</span>
+          {t('connectedAccounts.local')}
+          <span className="text-muted-foreground">
+            {` · ${t('connectedAccounts.notConnected')}`}
+          </span>
         </span>
         <Button
           ref={openButton}
@@ -146,7 +148,7 @@ export function LocalSignIn({
             setOpen(true);
           }}
         >
-          연결
+          {t('connectedAccounts.connect')}
         </Button>
       </div>
     );
@@ -156,11 +158,11 @@ export function LocalSignIn({
     <form
       method="post"
       noValidate
-      aria-label="이메일·비밀번호 로그인 연결"
+      aria-label={t('localSignIn.form')}
       onSubmit={lock.guard(
         form.handleSubmit((values) => {
           if (needsCode && !isOneTimeCode(values.mfaCode)) {
-            form.setError('mfaCode', { message: CODE_NEEDED_MESSAGE });
+            form.setError('mfaCode', { message: 'oneTimeCode' });
             return;
           }
           return link.mutateAsync({
@@ -173,29 +175,28 @@ export function LocalSignIn({
     >
       <FieldGroup>
         <Field>
-          <FieldDescription>
-            계정 이메일로 코드를 보내 본인 확인을 한 뒤 비밀번호를 정합니다.
-            연결하면 이메일과 비밀번호로도 로그인할 수 있습니다.
-          </FieldDescription>
+          <FieldDescription>{t('localSignIn.description')}</FieldDescription>
           <Button
             ref={sendButton}
             type="button"
             variant="outline"
             onClick={() => send.mutateAsync()}
           >
-            {send.isSuccess ? '코드 다시 받기' : '코드 받기'}
+            {t(send.isSuccess ? 'localSignIn.resend' : 'localSignIn.getCode')}
           </Button>
           {send.isSuccess ? (
             <FieldDescription role="status">
-              계정 이메일로 코드를 보냈습니다. 10분 안에 입력해 주세요.
+              {t('localSignIn.sent')}
             </FieldDescription>
           ) : null}
           {send.isError ? (
-            <FieldError>{sendErrorMessage(send.error)}</FieldError>
+            <FieldError>{t(sendErrorKey(send.error))}</FieldError>
           ) : null}
         </Field>
         <Field data-invalid={!!errors.code}>
-          <FieldLabel htmlFor="local-code">메일로 받은 코드</FieldLabel>
+          <FieldLabel htmlFor="local-code">
+            {t('localSignIn.mailedCode')}
+          </FieldLabel>
           <Input
             id="local-code"
             autoComplete="one-time-code"
@@ -204,10 +205,12 @@ export function LocalSignIn({
             aria-invalid={!!errors.code}
             {...form.register('code')}
           />
-          <FieldError errors={[errors.code]} />
+          <FieldError errors={toErrors(errors.code)} />
         </Field>
         <Field data-invalid={!!errors.password}>
-          <FieldLabel htmlFor="local-password">새 비밀번호</FieldLabel>
+          <FieldLabel htmlFor="local-password">
+            {t('localSignIn.password')}
+          </FieldLabel>
           <Input
             id="local-password"
             type="password"
@@ -215,11 +218,15 @@ export function LocalSignIn({
             aria-invalid={!!errors.password}
             {...form.register('password')}
           />
-          <FieldDescription>{PASSWORD_MIN_LENGTH}자 이상</FieldDescription>
-          <FieldError errors={[errors.password]} />
+          <FieldDescription>
+            {t('localSignIn.passwordHint', { min: PASSWORD_MIN_LENGTH })}
+          </FieldDescription>
+          <FieldError errors={toErrors(errors.password)} />
         </Field>
         <Field data-invalid={!!errors.confirmation}>
-          <FieldLabel htmlFor="local-confirmation">새 비밀번호 확인</FieldLabel>
+          <FieldLabel htmlFor="local-confirmation">
+            {t('localSignIn.confirmation')}
+          </FieldLabel>
           <Input
             id="local-confirmation"
             type="password"
@@ -227,11 +234,13 @@ export function LocalSignIn({
             aria-invalid={!!errors.confirmation}
             {...form.register('confirmation')}
           />
-          <FieldError errors={[errors.confirmation]} />
+          <FieldError errors={toErrors(errors.confirmation)} />
         </Field>
         {needsCode ? (
           <Field data-invalid={!!errors.mfaCode}>
-            <FieldLabel htmlFor="local-mfa-code">인증 앱 코드</FieldLabel>
+            <FieldLabel htmlFor="local-mfa-code">
+              {t('localSignIn.mfaCode')}
+            </FieldLabel>
             <Input
               id="local-mfa-code"
               autoComplete="one-time-code"
@@ -243,18 +252,18 @@ export function LocalSignIn({
                 setValueAs: (value: string) => cleanCodeInput(value),
               })}
             />
-            <FieldError errors={[errors.mfaCode]} />
+            <FieldError errors={toErrors(errors.mfaCode)} />
           </Field>
         ) : null}
         {link.isError ? (
-          <FieldError>{linkErrorMessage(link.error)}</FieldError>
+          <FieldError>{t(linkErrorKey(link.error))}</FieldError>
         ) : null}
         <Field orientation="horizontal">
           <Button type="submit" loading={lock.pending}>
-            연결
+            {t('localSignIn.submit')}
           </Button>
           <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
-            취소
+            {t('localSignIn.cancel')}
           </Button>
         </Field>
       </FieldGroup>

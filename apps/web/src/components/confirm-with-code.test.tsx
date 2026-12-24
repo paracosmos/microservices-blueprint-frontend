@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { render } from '../../test/intl';
 import { ConfirmWithCode } from './confirm-with-code';
 
 describe('ConfirmWithCode', () => {

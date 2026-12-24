@@ -101,7 +101,6 @@ export const toSearchParams = (
 export const isSameList = (a: ListQuery, b: ListQuery) =>
   JSON.stringify({ ...a, page: 0 }) === JSON.stringify({ ...b, page: 0 });
 
-export const BAD_ID = 'id 형식이 아닙니다.';
 /** The shape of every member or resource id. */
 export const isId = (value: string) => /^[0-9A-Za-z-]{1,36}$/.test(value);
 

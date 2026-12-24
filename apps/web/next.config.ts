@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import createNextIntlPlugin from 'next-intl/plugin';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -8,6 +9,7 @@ const nextConfig: NextConfig = {
     '@blueprint/auth',
     '@blueprint/editor',
     '@blueprint/flags',
+    '@blueprint/i18n',
     '@blueprint/schema',
   ],
   // A service worker script is checked for updates on each visit: never cache it.
@@ -26,4 +28,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default createNextIntlPlugin()(nextConfig);

@@ -15,6 +15,7 @@ import {
   QuoteIcon,
   StrikethroughIcon,
 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { KEYS } from 'platejs';
 import {
   useEditorRef,
@@ -112,24 +113,51 @@ export const EditorToolbar = ({
   uploadImage,
 }: {
   uploadImage?: UploadImage;
-}) => (
-  <TooltipProvider>
-    <fieldset className="flex flex-wrap items-center gap-1 border-b p-1">
-      <legend className="sr-only">서식</legend>
-      <BlockTool nodeType={KEYS.h2} label="큰 제목" icon={Heading2Icon} />
-      <BlockTool nodeType={KEYS.h3} label="작은 제목" icon={Heading3Icon} />
-      <BlockTool nodeType={KEYS.blockquote} label="인용" icon={QuoteIcon} />
-      <MarkTool nodeType={KEYS.bold} label="굵게" icon={BoldIcon} />
-      <MarkTool nodeType={KEYS.italic} label="기울임" icon={ItalicIcon} />
-      <MarkTool
-        nodeType={KEYS.strikethrough}
-        label="취소선"
-        icon={StrikethroughIcon}
-      />
-      <MarkTool nodeType={KEYS.code} label="코드" icon={CodeIcon} />
-      <ListTool nodeType={KEYS.ul} label="글머리 목록" icon={ListIcon} />
-      <ListTool nodeType={KEYS.ol} label="번호 목록" icon={ListOrderedIcon} />
-      {uploadImage ? <ImageTool uploadImage={uploadImage} /> : null}
-    </fieldset>
-  </TooltipProvider>
-);
+}) => {
+  const t = useTranslations('editor');
+  return (
+    <TooltipProvider>
+      <fieldset className="flex flex-wrap items-center gap-1 border-b p-1">
+        <legend className="sr-only">{t('toolbar')}</legend>
+        <BlockTool
+          nodeType={KEYS.h2}
+          label={t('heading2')}
+          icon={Heading2Icon}
+        />
+        <BlockTool
+          nodeType={KEYS.h3}
+          label={t('heading3')}
+          icon={Heading3Icon}
+        />
+        <BlockTool
+          nodeType={KEYS.blockquote}
+          label={t('quote')}
+          icon={QuoteIcon}
+        />
+        <MarkTool nodeType={KEYS.bold} label={t('bold')} icon={BoldIcon} />
+        <MarkTool
+          nodeType={KEYS.italic}
+          label={t('italic')}
+          icon={ItalicIcon}
+        />
+        <MarkTool
+          nodeType={KEYS.strikethrough}
+          label={t('strikethrough')}
+          icon={StrikethroughIcon}
+        />
+        <MarkTool nodeType={KEYS.code} label={t('code')} icon={CodeIcon} />
+        <ListTool
+          nodeType={KEYS.ul}
+          label={t('bulletedList')}
+          icon={ListIcon}
+        />
+        <ListTool
+          nodeType={KEYS.ol}
+          label={t('numberedList')}
+          icon={ListOrderedIcon}
+        />
+        {uploadImage ? <ImageTool uploadImage={uploadImage} /> : null}
+      </fieldset>
+    </TooltipProvider>
+  );
+};

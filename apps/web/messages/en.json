@@ -1,0 +1,240 @@
+{
+  "pages": {
+    "description": "The member app of microservices blueprint",
+    "privacy": "Privacy policy",
+    "terms": "Terms of service",
+    "signUp": "Sign up",
+    "passwordReset": "Reset password",
+    "verifyEmail": "Verify email"
+  },
+  "home": {
+    "intro": "A frontend starter for the Rust and Kotlin backends. Anyone can read the board; sign in to write posts and comments and to see your account.",
+    "account": "My account",
+    "signIn": "Sign in"
+  },
+  "board": {
+    "title": "Board",
+    "newPost": "New post"
+  },
+  "legal": {
+    "effectiveDate": "Effective date: {date}"
+  },
+  "me": {
+    "title": "My account",
+    "memberId": "Member ID {id}"
+  },
+  "signInPage": {
+    "joined": "You are signed up. Please sign in.",
+    "passwordChanged": "Your password is changed. Sign in with the new one.",
+    "forgotPassword": "Forgot your password?",
+    "signUp": "No account yet? <link>Sign up</link>",
+    "consent": "By signing in you agree to the <terms>terms of service</terms> and the <privacy>privacy policy</privacy>."
+  },
+  "signUpPage": {
+    "unavailable": "You cannot sign up right now. Please try again shortly.",
+    "consent": "By signing up you agree to the <terms>terms of service</terms> and the <privacy>privacy policy</privacy>.",
+    "signIn": "Already have an account? <link>Sign in</link>",
+    "signInOrSocial": "Already have an account, or want to start with Google or GitHub? <link>Sign in</link>"
+  },
+  "socialSignIn": {
+    "continueWith": {
+      "google": "Continue with Google",
+      "github": "Continue with GitHub"
+    },
+    "linking": {
+      "google": "An account with this email already exists. Sign in with your password above to connect your Google account; after that you can sign in with Google too.",
+      "github": "An account with this email already exists. Sign in with your password above to connect your GitHub account; after that you can sign in with GitHub too."
+    },
+    "errors": {
+      "oauth": "The sign-in could not be completed. Please try again.",
+      "suspended": "This account is suspended. Please contact an administrator.",
+      "unavailable": "You cannot sign in right now. Please try again shortly.",
+      "accountExists": "An account with this email already exists, so this one cannot be connected. Sign in with that account or use another one."
+    }
+  },
+  "passwordReset": {
+    "title": "Reset password",
+    "description": "We send a code to the email you signed up with.",
+    "descriptionSocial": "We send a code to the email you signed up with. If you signed up with Google or GitHub, sign in with that button instead.",
+    "email": "Email",
+    "getCode": "Get a code",
+    "newTitle": "Set a new password",
+    "requesting": "Asking for another code.",
+    "sent": "If an account exists for this address, we sent a code to it. Enter it within 10 minutes.",
+    "resent": "If an account exists for this address, we sent another code to it. Enter it within 10 minutes.",
+    "code": "Code",
+    "newPassword": "New password",
+    "hint": "Use at least {min} characters.",
+    "confirmation": "Confirm new password",
+    "submit": "Change password",
+    "resend": "Get another code",
+    "resendIn": "Get another code ({seconds}s)",
+    "changeEmail": "Use another email",
+    "back": "Back to sign-in"
+  },
+  "verifyEmail": {
+    "title": "Verify email",
+    "description": "This confirms that the email you signed up with is yours.",
+    "done": "Your email is verified.",
+    "expired": "The link has expired or belongs to another account. Send a new one from your account page.",
+    "needsSignIn": "Not verified yet. Sign in with the account you signed up with, then press Verify.",
+    "signIn": "Sign in and verify",
+    "unavailable": "The email cannot be verified right now. Please try again shortly.",
+    "verify": "Verify",
+    "retry": "Try again",
+    "toAccount": "Go to my account"
+  },
+  "unverifiedEmail": {
+    "label": "Email not verified",
+    "send": "Send verification mail",
+    "sent": "The mail is on its way. Open its link to finish.",
+    "errors": {
+      "unavailable": "The mail cannot be sent right now. Please try again shortly.",
+      "dailyLimit": "You have reached the limit of mails for today.",
+      "tooSoon": "Please try again shortly."
+    }
+  },
+  "confirmCode": {
+    "codeHint": "Enter the 6-digit code from your authenticator app or a recovery code.",
+    "code": "Code",
+    "offer": "With two-step sign-in on, changes like this ask for a code from your phone, which protects your account. <link>Set up two-step sign-in</link>",
+    "cancel": "Cancel"
+  },
+  "mfaErrors": {
+    "held": "Right after a password reset you cannot add a way to sign in. Please try again in 20 minutes.",
+    "setupFailed": "The setup could not start. Please try again.",
+    "wrongCode": "The code is wrong or was already used. Enter the next code.",
+    "tooManyCodes": "Too many wrong codes. Please try again shortly.",
+    "expired": "The setup has expired or something changed. Please start over.",
+    "unknown": "Something went wrong. Please try again.",
+    "codeNeeded": "Enter the 6-digit code from your authenticator app or a recovery code."
+  },
+  "connectedAccounts": {
+    "title": "Ways to sign in",
+    "withPassword": "You can sign in with your password or a connected account.",
+    "withoutPassword": "You sign in with the accounts connected below.",
+    "loadFailed": "Your ways to sign in could not be loaded.",
+    "local": "Email and password",
+    "connected": "Connected",
+    "notConnected": "Not connected",
+    "connect": "Connect",
+    "disconnect": "Disconnect",
+    "confirmTitle": "Disconnect {provider}?",
+    "confirmDescription": "You will no longer be able to sign in with this account.",
+    "lastWay": "This is your only way to sign in, so it cannot be disconnected.",
+    "localLinked": "Sign-in with email and password is connected.",
+    "linked": "Your {provider} account is connected. You can now sign in with it.",
+    "errors": {
+      "taken": "This account is already connected to another member, or another account of the same service is already connected.",
+      "oauth": "The account could not be connected. Please try again.",
+      "unavailable": "Accounts cannot be connected right now. Please try again shortly."
+    }
+  },
+  "localSignIn": {
+    "form": "Connect sign-in with email and password",
+    "description": "We send a code to your account email to confirm it is you, then you choose a password. After that you can also sign in with your email and password.",
+    "getCode": "Get a code",
+    "resend": "Get another code",
+    "sent": "We sent a code to your account email. Enter it within 10 minutes.",
+    "mailedCode": "Code from the mail",
+    "password": "New password",
+    "passwordHint": "At least {min} characters",
+    "confirmation": "Confirm new password",
+    "mfaCode": "Authenticator code",
+    "submit": "Connect",
+    "cancel": "Cancel",
+    "errors": {
+      "alreadyLinked": "Sign-in with email and password is already connected.",
+      "codeJustSent": "A code was just sent. Ask for another in a minute.",
+      "sendFailed": "The code could not be sent. Please try again shortly.",
+      "wrongCode": "The code from the mail is wrong or has expired. Get another code.",
+      "linkFailed": "It could not be connected. Please try again shortly."
+    }
+  },
+  "passwordChange": {
+    "title": "Change password",
+    "description": "Changing it signs you out on every device.",
+    "current": "Current password",
+    "new": "New password",
+    "hint": "At least {min} characters",
+    "confirmation": "Confirm new password",
+    "mfaCode": "Authenticator code",
+    "done": "Your password is changed. Sign in again with the new one.",
+    "errors": {
+      "wrongPassword": "The current password is wrong.",
+      "length": "The new password must be {min} to {max} characters long.",
+      "tooManyTries": "Too many wrong tries. Please try again shortly.",
+      "sessionsLeft": "Your password is changed, but other devices could not be signed out. Sign in with the new password and change it once more.",
+      "failed": "The password could not be changed. Please try again shortly."
+    }
+  },
+  "twoStep": {
+    "title": "Two-step sign-in",
+    "on": "On. You enter a code from your authenticator app or a recovery code to sign in, disconnect an account or turn this off.",
+    "off": "Off. When on, each sign-in also asks for a code from an authenticator app such as Google Authenticator.",
+    "codesLeft": "Recovery codes left: {count}",
+    "codesLow": "(Running low. Make new ones.)",
+    "renew": "Make new recovery codes",
+    "turnOff": "Turn off",
+    "scan": "Scan the QR code with your authenticator app, then enter the 6-digit code it shows.",
+    "qrAlt": "QR code for the authenticator app",
+    "secret": "If you cannot scan it, type this key: <key></key>",
+    "code": "Code",
+    "activate": "Turn on",
+    "cancel": "Cancel",
+    "setUp": "Set up",
+    "turnOffTitle": "Turn off two-step sign-in?",
+    "turnOffDescription": "After that, your password or a connected account is enough to sign in.",
+    "renewTitle": "Make new recovery codes?",
+    "renewDescription": "The new codes replace all the codes you have now.",
+    "renewConfirm": "Make new codes"
+  },
+  "recoveryCodes": {
+    "title": "Recovery codes",
+    "description": "Enter one instead of the authenticator code when you cannot use your phone. Each code works once, and you cannot see them again after closing this. Keep them somewhere safe, such as a password manager.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "done": "I have saved them"
+  },
+  "push": {
+    "title": "Notifications",
+    "description": "Get a browser notification when someone comments on your post.",
+    "unsupported": "This browser cannot receive push notifications.",
+    "blocked": "Notifications are blocked. Allow them for this site in the browser settings, then reload the page.",
+    "turnOn": "Turn on notifications",
+    "turnOff": "Turn off notifications",
+    "isOn": "Notifications are on in this browser.",
+    "isOff": "Notifications are off in this browser.",
+    "failed": "Something went wrong. Please try again."
+  },
+  "postDetail": {
+    "notFound": "This post does not exist.",
+    "loadFailed": "The post could not be loaded.",
+    "delete": "Delete post",
+    "deleteTitle": "Delete this post?",
+    "deleteDescription": "It will no longer appear on the board.",
+    "deleteFailed": "The post could not be deleted.",
+    "cancel": "Cancel",
+    "confirmDelete": "Delete",
+    "like": {
+      "signIn": "{likes}, sign in to like this post",
+      "rateLimited": "Too many requests. Please try again shortly.",
+      "unavailable": "Likes cannot be saved right now. Please try again shortly.",
+      "failed": "Your like could not be saved."
+    },
+    "comments": {
+      "title": "Comments",
+      "loadFailed": "The comments could not be loaded.",
+      "empty": "There are no comments yet.",
+      "more": "Show more comments",
+      "signIn": "Sign in to comment",
+      "deleteLabel": "Delete comment: {start}",
+      "deleteTitle": "Delete this comment?",
+      "deleteDescription": "This cannot be undone.",
+      "deleteFailed": "The comment could not be deleted. Please try again.",
+      "write": "Write a comment",
+      "submit": "Post",
+      "failed": "The comment could not be posted. Please try again."
+    }
+  }
+}

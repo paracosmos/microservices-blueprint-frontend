@@ -23,11 +23,13 @@
   },
   "dependencies": {
     "@base-ui/react": "catalog:",
+    "@blueprint/i18n": "workspace:*",
     "@blueprint/schema": "workspace:*",
     "@hookform/resolvers": "catalog:",
     "class-variance-authority": "catalog:",
     "cn": "catalog:",
     "lucide-react": "catalog:",
+    "next-intl": "catalog:",
     "next-themes": "catalog:",
     "react-hook-form": "catalog:",
     "tw-animate-css": "catalog:"

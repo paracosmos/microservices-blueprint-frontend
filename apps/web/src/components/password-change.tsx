@@ -1,5 +1,6 @@
 'use client';
 
+import { useValidationErrors } from '@blueprint/i18n/use-validation-errors';
 import {
   cleanCodeInput,
   isOneTimeCode,
@@ -10,6 +11,7 @@ import {
 } from '@blueprint/schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -32,42 +34,42 @@ import {
   METHODS_KEY,
   PROBLEM,
 } from '@/lib/identities';
-import { CODE_NEEDED_MESSAGE, stepUpErrorMessage } from '@/lib/mfa';
+import { stepUpErrorKey } from '@/lib/mfa';
 
 const changeFormSchema = z
   .object({
     currentPassword: z
       .string()
-      .min(1, '현재 비밀번호를 입력해 주세요.')
-      .max(PASSWORD_MAX_LENGTH, '비밀번호가 너무 깁니다.'),
+      .min(1, 'currentPasswordRequired')
+      .max(PASSWORD_MAX_LENGTH, 'passwordTooLong'),
     newPassword: newPasswordSchema,
     confirmation: z.string(),
     mfaCode: z.string(),
   })
   .refine(({ newPassword, confirmation }) => newPassword === confirmation, {
     path: ['confirmation'],
-    message: '비밀번호가 서로 다릅니다.',
+    message: 'passwordMismatch',
   });
 type ChangeForm = z.infer<typeof changeFormSchema>;
 
-/** The message for a change the backend refused. */
-export const changeErrorMessage = (error: unknown): string => {
+/** The message key for a change the backend refused. */
+export const changeErrorKey = (error: unknown) => {
   const status = error instanceof IdentityError ? error.status : 0;
   if (status === 403 && error instanceof IdentityError) {
     if (error.type === PROBLEM.wrongPassword) {
-      return '현재 비밀번호가 틀렸습니다.';
+      return 'passwordChange.errors.wrongPassword';
     }
-    return stepUpErrorMessage(error);
+    return stepUpErrorKey(error);
   }
   switch (status) {
     case 400:
-      return `새 비밀번호는 ${PASSWORD_MIN_LENGTH}자 이상 ${PASSWORD_MAX_LENGTH}자 이하여야 합니다.`;
+      return 'passwordChange.errors.length';
     case 429:
-      return '너무 많이 틀렸습니다. 잠시 후 다시 시도해 주세요.';
+      return 'passwordChange.errors.tooManyTries';
     case 503:
-      return '비밀번호는 바뀌었지만 다른 기기의 로그인을 끝내지 못했습니다. 새 비밀번호로 다시 로그인한 뒤 비밀번호를 한 번 더 바꿔 주세요.';
+      return 'passwordChange.errors.sessionsLeft';
     default:
-      return '비밀번호를 바꾸지 못했습니다. 잠시 후 다시 시도해 주세요.';
+      return 'passwordChange.errors.failed';
   }
 };
 
@@ -76,6 +78,8 @@ export const changeErrorMessage = (error: unknown): string => {
  * also asks for a fresh one-time code. Every session ends.
  */
 export function PasswordChange() {
+  const t = useTranslations();
+  const toErrors = useValidationErrors();
   const methods = useQuery({
     queryKey: METHODS_KEY,
     queryFn: fetchSignInMethods,
@@ -104,17 +108,17 @@ export function PasswordChange() {
   return (
     <SettingsSection
       value={SECTION.password}
-      title="비밀번호 변경"
-      description="바꾸면 모든 기기에서 로그아웃됩니다."
+      title={t('passwordChange.title')}
+      description={t('passwordChange.description')}
     >
       <form
         method="post"
         noValidate
-        aria-label="비밀번호 변경"
+        aria-label={t('passwordChange.title')}
         onSubmit={lock.guard(
           form.handleSubmit((values) => {
             if (needsCode && !isOneTimeCode(values.mfaCode)) {
-              form.setError('mfaCode', { message: CODE_NEEDED_MESSAGE });
+              form.setError('mfaCode', { message: 'oneTimeCode' });
               return;
             }
             return change.mutateAsync({
@@ -127,7 +131,9 @@ export function PasswordChange() {
       >
         <FieldGroup>
           <Field data-invalid={!!errors.currentPassword}>
-            <FieldLabel htmlFor="current-password">현재 비밀번호</FieldLabel>
+            <FieldLabel htmlFor="current-password">
+              {t('passwordChange.current')}
+            </FieldLabel>
             <Input
               id="current-password"
               type="password"
@@ -135,10 +141,12 @@ export function PasswordChange() {
               aria-invalid={!!errors.currentPassword}
               {...form.register('currentPassword')}
             />
-            <FieldError errors={[errors.currentPassword]} />
+            <FieldError errors={toErrors(errors.currentPassword)} />
           </Field>
           <Field data-invalid={!!errors.newPassword}>
-            <FieldLabel htmlFor="new-password">새 비밀번호</FieldLabel>
+            <FieldLabel htmlFor="new-password">
+              {t('passwordChange.new')}
+            </FieldLabel>
             <Input
               id="new-password"
               type="password"
@@ -146,12 +154,14 @@ export function PasswordChange() {
               aria-invalid={!!errors.newPassword}
               {...form.register('newPassword')}
             />
-            <FieldDescription>{PASSWORD_MIN_LENGTH}자 이상</FieldDescription>
-            <FieldError errors={[errors.newPassword]} />
+            <FieldDescription>
+              {t('passwordChange.hint', { min: PASSWORD_MIN_LENGTH })}
+            </FieldDescription>
+            <FieldError errors={toErrors(errors.newPassword)} />
           </Field>
           <Field data-invalid={!!errors.confirmation}>
             <FieldLabel htmlFor="new-password-confirmation">
-              새 비밀번호 확인
+              {t('passwordChange.confirmation')}
             </FieldLabel>
             <Input
               id="new-password-confirmation"
@@ -160,11 +170,13 @@ export function PasswordChange() {
               aria-invalid={!!errors.confirmation}
               {...form.register('confirmation')}
             />
-            <FieldError errors={[errors.confirmation]} />
+            <FieldError errors={toErrors(errors.confirmation)} />
           </Field>
           {needsCode ? (
             <Field data-invalid={!!errors.mfaCode}>
-              <FieldLabel htmlFor="change-mfa-code">인증 앱 코드</FieldLabel>
+              <FieldLabel htmlFor="change-mfa-code">
+                {t('passwordChange.mfaCode')}
+              </FieldLabel>
               <Input
                 id="change-mfa-code"
                 autoComplete="one-time-code"
@@ -176,20 +188,25 @@ export function PasswordChange() {
                   setValueAs: (value: string) => cleanCodeInput(value),
                 })}
               />
-              <FieldError errors={[errors.mfaCode]} />
+              <FieldError errors={toErrors(errors.mfaCode)} />
             </Field>
           ) : null}
           {change.isError ? (
-            <FieldError>{changeErrorMessage(change.error)}</FieldError>
+            <FieldError>
+              {t(changeErrorKey(change.error), {
+                min: PASSWORD_MIN_LENGTH,
+                max: PASSWORD_MAX_LENGTH,
+              })}
+            </FieldError>
           ) : null}
           {change.isSuccess ? (
             <p role="status" className="text-sm text-muted-foreground">
-              비밀번호를 바꿨습니다. 새 비밀번호로 다시 로그인해 주세요.
+              {t('passwordChange.done')}
             </p>
           ) : null}
           <Field>
             <Button type="submit" loading={lock.pending}>
-              비밀번호 변경
+              {t('passwordChange.title')}
             </Button>
           </Field>
         </FieldGroup>

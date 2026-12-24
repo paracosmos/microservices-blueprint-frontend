@@ -1,6 +1,7 @@
 'use client';
 
 import { MarkdownPlugin } from '@platejs/markdown';
+import { useTranslations } from 'next-intl';
 import { Plate, PlateContent, usePlateEditor } from 'platejs/react';
 
 import { cn } from '@blueprint/ui/lib/utils';
@@ -32,6 +33,7 @@ export const PostEditor = ({
   describedBy,
   uploadImage,
 }: PostEditorProps) => {
+  const t = useTranslations('editor');
   const editor = usePlateEditor({
     plugins: editorKit,
     value: (e) => e.getApi(MarkdownPlugin).markdown.deserialize(defaultValue),
@@ -60,7 +62,7 @@ export const PostEditor = ({
           aria-multiline
           role="textbox"
           onBlur={onBlur}
-          placeholder="내용을 입력하세요. 마크다운 단축 입력도 됩니다."
+          placeholder={t('placeholder')}
           className="min-h-48 px-3 py-2 text-base outline-none md:text-sm"
         />
       </div>

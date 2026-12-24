@@ -1,12 +1,4 @@
-import { formatDate } from '@blueprint/app/board-api';
-
 export const NONE = '-';
-
-/** A time the API gives in milliseconds or as RFC 3339, if it has one. */
-export const formatTime = (time: number | string | null | undefined) =>
-  time === null || time === undefined
-    ? NONE
-    : formatDate(new Date(time).getTime());
 
 const KIB = 1024;
 const UNITS = ['B', 'KB', 'MB'];

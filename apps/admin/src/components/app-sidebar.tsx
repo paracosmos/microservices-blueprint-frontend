@@ -8,6 +8,7 @@ import {
   UsersIcon,
 } from 'lucide-react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
 import { LogoMark } from '@blueprint/ui/components/logo';
 import {
@@ -32,17 +33,18 @@ import {
 } from '@/lib/routes';
 
 const items = [
-  { title: '대시보드', href: '/', icon: LayoutDashboardIcon },
-  { title: '회원', href: MEMBERS_PATH, icon: UsersIcon },
-  { title: '약관', href: TERMS_PATH, icon: ScrollTextIcon },
-  { title: '게시글', href: POSTS_PATH, icon: NewspaperIcon },
-  { title: '댓글', href: COMMENTS_PATH, icon: MessageSquareIcon },
-  { title: '파일', href: FILES_PATH, icon: FileIcon },
-  { title: '감사 로그', href: AUDIT_PATH, icon: HistoryIcon },
-];
+  { title: 'dashboard', href: '/', icon: LayoutDashboardIcon },
+  { title: 'members', href: MEMBERS_PATH, icon: UsersIcon },
+  { title: 'terms', href: TERMS_PATH, icon: ScrollTextIcon },
+  { title: 'posts', href: POSTS_PATH, icon: NewspaperIcon },
+  { title: 'comments', href: COMMENTS_PATH, icon: MessageSquareIcon },
+  { title: 'files', href: FILES_PATH, icon: FileIcon },
+  { title: 'audit', href: AUDIT_PATH, icon: HistoryIcon },
+] as const;
 
 /** After the shadcn/ui sidebar-07 block, trimmed to plain links. */
 export function AppSidebar() {
+  const t = useTranslations('pages');
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="flex-row items-center gap-2 p-3 font-heading font-semibold">
@@ -53,17 +55,17 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>관리</SidebarGroupLabel>
+          <SidebarGroupLabel>{t('management')}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {items.map((item) => (
                 <SidebarMenuItem key={item.href}>
                   <SidebarMenuButton
-                    tooltip={item.title}
+                    tooltip={t(item.title)}
                     render={<Link href={item.href} />}
                   >
                     <item.icon />
-                    <span>{item.title}</span>
+                    <span>{t(item.title)}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}

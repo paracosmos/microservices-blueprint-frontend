@@ -1,6 +1,7 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import {
   useEffect,
   useId,
@@ -18,7 +19,7 @@ import {
   NativeSelectOption,
 } from '@blueprint/ui/components/native-select';
 
-import { BAD_ID, isId, LAST_DATE } from './list-query';
+import { isId, LAST_DATE } from './list-query';
 
 /** An editable copy of a value; any change of the address drops the edit. */
 const useDraft = (value: string) => {
@@ -52,6 +53,7 @@ export const SearchBox = ({
   onSearch,
   inputRef,
 }: SearchBoxProps) => {
+  const t = useTranslations('list');
   const [draft, setDraft] = useDraft(value);
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -69,7 +71,7 @@ export const SearchBox = ({
         onChange={(event) => setDraft(event.target.value)}
       />
       <Button type="submit" variant="outline">
-        검색
+        {t('search')}
       </Button>
     </form>
   );
@@ -83,6 +85,7 @@ interface IdFilterProps {
 
 /** Narrows a list to one id, applied on submit. Anything else, such as an email, stays out of the address. */
 export const IdFilter = ({ label, value, onApply }: IdFilterProps) => {
+  const t = useTranslations('list');
   const errorId = useId();
   const [draft, setDraft] = useDraft(value);
   // The text refused, so the message goes when the text does.
@@ -102,7 +105,7 @@ export const IdFilter = ({ label, value, onApply }: IdFilterProps) => {
     <form onSubmit={submit} className="flex flex-col gap-1">
       {isRefused && (
         <p id={errorId} role="alert" className="text-sm text-destructive">
-          {BAD_ID}
+          {t('refusals.badId')}
         </p>
       )}
       <div className="flex gap-2">
@@ -115,7 +118,7 @@ export const IdFilter = ({ label, value, onApply }: IdFilterProps) => {
           onChange={(event) => setDraft(event.target.value)}
         />
         <Button type="submit" variant="outline">
-          적용
+          {t('apply')}
         </Button>
       </div>
     </form>
@@ -133,6 +136,7 @@ interface PeriodFilterProps extends Period {
 
 /** Whole UTC days, both included; applied together on submit. */
 export const PeriodFilter = ({ from, to, onApply }: PeriodFilterProps) => {
+  const t = useTranslations('list');
   const id = useId();
   const [first, setFirst] = useDraft(from);
   const [last, setLast] = useDraft(to);
@@ -143,7 +147,7 @@ export const PeriodFilter = ({ from, to, onApply }: PeriodFilterProps) => {
   return (
     <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
       <div className="flex flex-col gap-1">
-        <Label htmlFor={`${id}-from`}>시작일(UTC)</Label>
+        <Label htmlFor={`${id}-from`}>{t('from')}</Label>
         <Input
           id={`${id}-from`}
           type="date"
@@ -153,7 +157,7 @@ export const PeriodFilter = ({ from, to, onApply }: PeriodFilterProps) => {
         />
       </div>
       <div className="flex flex-col gap-1">
-        <Label htmlFor={`${id}-to`}>종료일(UTC)</Label>
+        <Label htmlFor={`${id}-to`}>{t('to')}</Label>
         <Input
           id={`${id}-to`}
           type="date"
@@ -163,7 +167,7 @@ export const PeriodFilter = ({ from, to, onApply }: PeriodFilterProps) => {
         />
       </div>
       <Button type="submit" variant="outline">
-        기간 적용
+        {t('applyPeriod')}
       </Button>
     </form>
   );
@@ -201,30 +205,33 @@ interface PagerProps {
   onPage: (page: number) => void;
 }
 
-export const Pager = ({ page, lastPage, onPage }: PagerProps) => (
-  <nav aria-label="페이지 이동" className="flex gap-2">
-    <Button
-      variant="outline"
-      size="sm"
-      disabled={page === 0}
-      onClick={() => onPage(page - 1)}
-    >
-      이전
-    </Button>
-    <Button
-      variant="outline"
-      size="sm"
-      disabled={page >= lastPage}
-      onClick={() => onPage(page + 1)}
-    >
-      다음
-    </Button>
-  </nav>
-);
+export const Pager = ({ page, lastPage, onPage }: PagerProps) => {
+  const t = useTranslations('list');
+  return (
+    <nav aria-label={t('pages')} className="flex gap-2">
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={page === 0}
+        onClick={() => onPage(page - 1)}
+      >
+        {t('previous')}
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={page >= lastPage}
+        onClick={() => onPage(page + 1)}
+      >
+        {t('next')}
+      </Button>
+    </nav>
+  );
+};
 
 interface ListFooterProps {
-  /** What the list holds, for its count. */
-  noun: string;
+  /** Says how many there are, such as "20 posts". */
+  countLabel: (count: number) => string;
   list: {
     /** Null until the page shown is certain. */
     total: number | null;
@@ -234,17 +241,27 @@ interface ListFooterProps {
   };
 }
 
-export const ListFooter = ({ noun, list }: ListFooterProps) => (
-  <div className="flex items-center justify-between text-sm text-muted-foreground">
-    <span role="status">
-      {list.total !== null &&
-        `${noun} ${list.total}개 · ${list.page + 1}/${list.lastPage + 1}쪽`}
-    </span>
-    {list.total !== null && (
-      <Pager page={list.page} lastPage={list.lastPage} onPage={list.setPage} />
-    )}
-  </div>
-);
+export const ListFooter = ({ countLabel, list }: ListFooterProps) => {
+  const t = useTranslations('list');
+  return (
+    <div className="flex items-center justify-between text-sm text-muted-foreground">
+      <span role="status">
+        {list.total !== null &&
+          `${countLabel(list.total)} · ${t('position', {
+            page: list.page + 1,
+            lastPage: list.lastPage + 1,
+          })}`}
+      </span>
+      {list.total !== null && (
+        <Pager
+          page={list.page}
+          lastPage={list.lastPage}
+          onPage={list.setPage}
+        />
+      )}
+    </div>
+  );
+};
 
 interface ListErrorProps {
   message: string;

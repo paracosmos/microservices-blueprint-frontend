@@ -2,15 +2,16 @@
 
 import {
   isMfaExpired,
-  mfaErrorMessage,
+  mfaErrorKey,
   postMfaCode,
   postSignIn,
   safeNextPath,
-  signInErrorMessage,
+  signInErrorKey,
 } from '@blueprint/auth/client';
 import type { SignIn as SignInValues } from '@blueprint/schema';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { OneTimeCodeForm } from '@blueprint/ui/blocks/one-time-code-form';
@@ -37,6 +38,7 @@ export function SignIn({
   onSignedIn,
   ...formProps
 }: SignInProps) {
+  const t = useTranslations();
   const router = useRouter();
   const query = useSearchParams();
   const next = safeNextPath(query.get('next'), fallbackPath);
@@ -65,7 +67,7 @@ export function SignIn({
     return (
       <OneTimeCodeForm
         pending={verify.isPending || verify.isSuccess}
-        error={verify.isError ? mfaErrorMessage(verify.error) : null}
+        error={verify.isError ? t(mfaErrorKey(verify.error)) : null}
         onSubmit={(code) => verify.mutateAsync(code)}
         onCancel={
           verify.isError && isMfaExpired(verify.error)
@@ -85,7 +87,7 @@ export function SignIn({
       key={formProps.defaultEmail}
       {...formProps}
       pending={signIn.isPending || signIn.isSuccess}
-      error={signIn.isError ? signInErrorMessage(signIn.error) : null}
+      error={signIn.isError ? t(signInErrorKey(signIn.error)) : null}
       onSubmit={(values) => signIn.mutateAsync(values)}
     />
   );

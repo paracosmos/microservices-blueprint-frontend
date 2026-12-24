@@ -33,7 +33,6 @@ export const boardKeys = {
   comments: (id: string) => [...boardKeys.post(id), 'comments'],
   liked: (id: string) => [...boardKeys.post(id), 'liked'],
 };
-const AUTHOR_LABEL_LENGTH = 8;
 
 type Paths = board.paths;
 type NewPostBody = RequestBody<Paths['/api/v1/posts'], 'post'>;
@@ -158,30 +157,14 @@ export const setLiked = async (id: string, liked: boolean): Promise<void> => {
 export const postHref = (basePath: string, id: string) =>
   `${basePath}/${encodeURIComponent(id)}`;
 
-/** The author's nickname, else a short, stable label from the author id. */
-export const authorLabel = (authorId: string, nickname?: string | null) =>
-  nickname ?? `회원 ${authorId.slice(0, AUTHOR_LABEL_LENGTH)}`;
-
-const dateFormat = new Intl.DateTimeFormat('ko-KR', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'UTC',
-});
-
-const countFormat = new Intl.NumberFormat('ko-KR');
-
-/** A count with digit grouping, as 1,200. */
-export const formatCount = (n: number) => countFormat.format(n);
-
-/** Dates show in UTC so the server and browser render the same text. */
-export const formatDate = (ms: number) => `${dateFormat.format(ms)} UTC`;
-
 const checkImage = (file: File) => {
   if (!IMAGE_TYPES.includes(file.type)) {
-    throw new UploadError('PNG, JPEG, GIF, WebP 이미지를 선택해 주세요.');
+    throw new UploadError('type');
   }
   if (file.size > FILE_MAX_BYTES) {
-    throw new UploadError('10MB 이하 이미지를 선택해 주세요.');
+    throw new UploadError('size', {
+      maxMegabytes: FILE_MAX_BYTES / 1024 / 1024,
+    });
   }
 };
 

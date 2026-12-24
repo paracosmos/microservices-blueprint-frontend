@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { renderCommon as render } from '@blueprint/i18n/testing';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { PostEditor } from './post-editor';

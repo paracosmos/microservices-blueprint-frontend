@@ -1,0 +1,4 @@
+{
+  "extends": "@blueprint/config/typescript/react-library.json",
+  "include": ["src", "*.ts"]
+}
