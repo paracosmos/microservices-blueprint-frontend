@@ -105,7 +105,7 @@ describe('the profile photo', () => {
     const fetch = open([{ ...member, avatar: null }]);
     const dialog = await pick();
     expect(context.drawImage).toHaveBeenLastCalledWith(
-      ...[bitmap, 200, 0, 400, 400, 0, 0, 512, 512],
+      ...[bitmap, 200, 0, 400, 400, 0, 0, 256, 256],
     );
     expect(dialog.getByRole('slider', { name: '세로 위치' })).toBeDisabled();
     fireEvent.change(dialog.getByRole('slider', { name: '가로 위치' }), {
@@ -115,7 +115,7 @@ describe('the profile photo', () => {
       target: { value: '2' },
     });
     expect(context.drawImage).toHaveBeenLastCalledWith(
-      ...[bitmap, 600, 100, 200, 200, 0, 0, 512, 512],
+      ...[bitmap, 600, 100, 200, 200, 0, 0, 256, 256],
     );
     fireEvent.click(dialog.getByRole('button', { name: '저장' }));
 
