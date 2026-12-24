@@ -30,12 +30,15 @@ export const boardKeys = {
   lists: () => [...boardKeys.all, 'list'],
   list: (query: ListQuery) => [...boardKeys.lists(), query],
   post: (id: string) => [...boardKeys.all, 'detail', id],
+  /** The read an edit form starts from, apart from what the post's page changes. */
+  edit: (id: string) => [...boardKeys.all, 'edit', id],
   comments: (id: string) => [...boardKeys.post(id), 'comments'],
   liked: (id: string) => [...boardKeys.post(id), 'liked'],
 };
 
 type Paths = board.paths;
 type NewPostBody = RequestBody<Paths['/api/v1/posts'], 'post'>;
+type PostEditBody = RequestBody<Paths['/api/v1/posts/{id}'], 'put'>;
 type NewCommentBody = RequestBody<Paths['/api/v1/posts/{id}/comments'], 'post'>;
 
 /** Page and dates of a list request. */
@@ -101,6 +104,15 @@ export const createPost = (post: NewPost, idempotencyKey: string) =>
     json(post satisfies NewPostBody, idempotencyHeader(idempotencyKey)),
   );
 
+/** Replaces a post's title and content; the backend refuses anyone but its author. */
+export const updatePost = (id: string, post: NewPost) =>
+  call(
+    'PUT /api/v1/posts/{id}',
+    `${BASE}/${encodeURIComponent(id)}`,
+    postSchema,
+    { ...json(post satisfies PostEditBody), method: 'PUT' },
+  );
+
 export const addComment = (
   id: string,
   comment: NewComment,
@@ -156,6 +168,10 @@ export const setLiked = async (id: string, liked: boolean): Promise<void> => {
 /** Page of one post under the screen's base path. */
 export const postHref = (basePath: string, id: string) =>
   `${basePath}/${encodeURIComponent(id)}`;
+
+/** Page that edits the post. */
+export const editPostHref = (basePath: string, id: string) =>
+  `${postHref(basePath, id)}/edit`;
 
 const checkImage = (file: File) => {
   if (!IMAGE_TYPES.includes(file.type)) {

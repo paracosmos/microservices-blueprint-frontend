@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+const FORBIDDEN = 403;
 const NOT_FOUND = 404;
 const TOO_MANY_REQUESTS = 429;
 const SERVER_ERROR = 500;
@@ -60,6 +61,9 @@ const hasStatus = (error: unknown, status: number) =>
 
 /** Whether the backend has no such resource. */
 export const isNotFound = (error: unknown) => hasStatus(error, NOT_FOUND);
+
+/** Whether the backend refused this member. */
+export const isForbidden = (error: unknown) => hasStatus(error, FORBIDDEN);
 
 /** Whether the edge's rate limit refused the call. */
 export const isRateLimited = (error: unknown) =>

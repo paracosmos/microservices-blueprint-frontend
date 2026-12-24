@@ -14,7 +14,8 @@
   },
   "board": {
     "title": "Board",
-    "newPost": "New post"
+    "newPost": "New post",
+    "editPost": "Edit post"
   },
   "legal": {
     "effectiveDate": "Effective date: {date}"
@@ -217,6 +218,10 @@
   "postDetail": {
     "notFound": "This post does not exist.",
     "loadFailed": "The post could not be loaded.",
+    "edit": "Edit post",
+    "editForbidden": "Only the author can edit this post.",
+    "editRefused": "You cannot edit this post.",
+    "editFailed": "The post could not be saved. Please try again.",
     "delete": "Delete post",
     "deleteTitle": "Delete this post?",
     "deleteDescription": "It will no longer appear on the board.",

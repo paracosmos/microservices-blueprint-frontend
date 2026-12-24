@@ -34,6 +34,11 @@ test('board reads carry the member mark only after signing in', async ({
   expect((await memberRead).headers()['x-blueprint-viewer']).toBe('member');
 });
 
+test('editing a post asks a visitor to sign in first', async ({ page }) => {
+  await page.goto('/posts/p1/edit');
+  await expect(page).toHaveURL(/\/signin\?next=%2Fposts%2Fp1%2Fedit$/);
+});
+
 test('writing a post asks a visitor to sign in first', async ({ page }) => {
   await page.goto('/posts/new');
   await expect(page).toHaveURL(/\/signin\?next=%2Fposts%2Fnew$/);
@@ -112,6 +117,26 @@ test('a member posts, comments and deletes', async ({ page }) => {
   await page.getByRole('button', { name: '삭제', exact: true }).click();
   await expect(page.getByTestId('comments')).not.toContainText('First comment');
   await expect(page.getByRole('heading', { name: '댓글' })).toBeFocused();
+
+  await page.getByRole('link', { name: '게시글 수정' }).click();
+  await expect(page).toHaveURL(/\/posts\/[^/]+\/edit$/);
+  await page.getByLabel('제목', { exact: true }).fill(`${title} again`);
+  await page
+    .getByRole('textbox', { name: '내용' })
+    .getByText('Written by the')
+    .click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' Edited.');
+  await page.getByRole('button', { name: '저장' }).click();
+  await expect(
+    page.getByRole('heading', { name: `${title} again` }),
+  ).toBeVisible();
+  await expect(page.getByTestId('post-content')).toContainText(
+    'Written by the end-to-end test. Edited.',
+  );
+  await expect(page.getByTestId('post-content').locator('strong')).toHaveText(
+    'end-to-end',
+  );
 
   await page.getByRole('button', { name: '게시글 삭제' }).click();
   await page.getByRole('button', { name: '삭제', exact: true }).click();
