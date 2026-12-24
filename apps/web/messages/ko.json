@@ -223,6 +223,11 @@
     "deleteFailed": "게시글을 삭제하지 못했습니다.",
     "cancel": "취소",
     "confirmDelete": "삭제",
+    "share": {
+      "button": "공유",
+      "copied": "링크를 복사했습니다.",
+      "failed": "공유하지 못했습니다. 주소창의 주소를 복사해 주세요."
+    },
     "like": {
       "signIn": "{likes}, 로그인하고 좋아요 누르기",
       "rateLimited": "요청이 많습니다. 잠시 뒤 다시 시도해 주세요.",

@@ -223,6 +223,11 @@
     "deleteFailed": "The post could not be deleted.",
     "cancel": "Cancel",
     "confirmDelete": "Delete",
+    "share": {
+      "button": "Share",
+      "copied": "Link copied.",
+      "failed": "The post could not be shared. Please copy the address from the address bar."
+    },
     "like": {
       "signIn": "{likes}, sign in to like this post",
       "rateLimited": "Too many requests. Please try again shortly.",

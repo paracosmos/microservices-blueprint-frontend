@@ -175,3 +175,49 @@ test('a search stays in the address and the back button restores it', async ({
   await expect(page).toHaveURL(/\/posts$/);
   await expect(box).toHaveValue('');
 });
+
+test('a post is shared by its link and previewed until it is deleted', async ({
+  page,
+  context,
+  request,
+}) => {
+  const title = `E2E share ${Date.now()}`;
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  // Without a share sheet, as on most desktops.
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'share', { value: undefined }),
+  );
+  await page.goto('/signin?next=%2Fposts%2Fnew');
+  await page.getByLabel('이메일').fill(email);
+  await page.getByLabel('비밀번호').fill(password);
+  await page.getByRole('button', { name: '로그인' }).click();
+  await expect(page).toHaveURL(/\/posts\/new$/);
+  await page.getByLabel('제목', { exact: true }).fill(title);
+  const content = page.getByRole('textbox', { name: '내용' });
+  await content.click();
+  await content.pressSequentially('Worth sharing.');
+  await page.getByRole('button', { name: '등록' }).click();
+  await expect(page.getByRole('heading', { name: title })).toBeVisible();
+
+  await page.getByRole('button', { name: '공유' }).click();
+  await expect(page.getByText('링크를 복사했습니다.')).toBeVisible();
+  const url = page.url();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
+
+  const previewHead = async () => {
+    const response = await request.get(url, {
+      headers: { 'user-agent': 'facebookexternalhit/1.1' },
+    });
+    return (await response.text()).split('</head>')[0] ?? '';
+  };
+  const head = await previewHead();
+  expect(head).toContain(`<meta property="og:title" content="${title}"/>`);
+  expect(head).toContain(
+    '<meta property="og:description" content="Worth sharing."/>',
+  );
+
+  await page.getByRole('button', { name: '게시글 삭제' }).click();
+  await page.getByRole('button', { name: '삭제', exact: true }).click();
+  await expect(page).toHaveURL(/\/posts$/);
+  expect(await previewHead()).not.toContain(title);
+});
