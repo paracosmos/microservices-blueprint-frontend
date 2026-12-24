@@ -27,6 +27,7 @@ afterEach(() => {
 it('shows the first letter of the name without a photo', () => {
   const { container } = render(<AuthorPhoto name="kim" url={null} />);
   expect(container).toHaveTextContent(/^K$/);
+  expect(container.firstChild).toHaveAttribute('aria-hidden', 'true');
   expect(container.querySelector('img')).toBeNull();
 });
 

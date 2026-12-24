@@ -188,7 +188,7 @@ const PostRows = ({
             name={format.author(post.authorId, post.authorNickname)}
             url={post.authorAvatarUrl}
           />
-          <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1 wrap-anywhere">
             {basePath ? (
               <Link
                 href={postHref(basePath, post.id)}
