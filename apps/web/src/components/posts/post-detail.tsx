@@ -67,6 +67,8 @@ import {
 } from '@blueprint/app/board-api';
 import { useBoardFormat } from '@blueprint/app/use-board-format';
 
+import { ShareButton } from './share-button';
+
 interface PostDetailProps {
   id: string;
   /** Member id of the signed-in reader, or null for a visitor. */
@@ -132,13 +134,16 @@ export const PostDetail = ({
         </p>
       </header>
       <PostContent markdown={post.data.content} />
-      <LikeButton
-        id={id}
-        count={post.data.likeCount}
-        viewerId={viewerId}
-        signInHref={signInHref}
-        liked={liked}
-      />
+      <div className="flex flex-wrap items-start gap-2">
+        <LikeButton
+          id={id}
+          count={post.data.likeCount}
+          viewerId={viewerId}
+          signInHref={signInHref}
+          liked={liked}
+        />
+        <ShareButton title={post.data.title} />
+      </div>
       {viewerId === post.data.authorId ? (
         <div className="flex flex-col gap-2">
           <AlertDialog open={isConfirming} onOpenChange={setIsConfirming}>
