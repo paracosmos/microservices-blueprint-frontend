@@ -16,7 +16,7 @@ import type {
   NewReport,
   Post,
 } from './board';
-import type { Notification, ReadNotifications } from './user';
+import type { Avatar, Notification, ReadNotifications } from './user';
 
 /** Compiles only when `A` is assignable to `B`. */
 type Fits<A extends B, B> = A;
@@ -38,6 +38,7 @@ export type ContractChecks = [
     NewReport,
     RequestBody<board.paths['/api/v1/posts/{id}/reports'], 'post'>
   >,
+  Fits<UserSchema<'AvatarResponse'>, Avatar>,
   Fits<UserSchema<'NotificationResponse'>, Notification>,
   Fits<
     ReadNotifications,
