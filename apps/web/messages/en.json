@@ -233,6 +233,27 @@
       "copied": "Link copied.",
       "failed": "The post could not be shared. Please copy the address from the address bar."
     },
+    "report": {
+      "signIn": "Sign in to report this post",
+      "button": "Report",
+      "title": "Report this post?",
+      "description": "An admin will review it. The author is not told who reported it.",
+      "reason": "Reason",
+      "submit": "Report",
+      "done": "Reported.",
+      "gone": "This post is no longer available.",
+      "rateLimited": "Too many requests. Please try again shortly.",
+      "unavailable": "Reports cannot be sent right now. Please try again shortly.",
+      "failed": "The post could not be reported. Please try again.",
+      "reasons": {
+        "spam": "Spam or advertising",
+        "abuse": "Abuse or harassment",
+        "sexual": "Sexual content",
+        "privacy": "Personal data exposed",
+        "illegal": "Illegal content",
+        "other": "Something else"
+      }
+    },
     "like": {
       "signIn": "{likes}, sign in to like this post",
       "rateLimited": "Too many requests. Please try again shortly.",

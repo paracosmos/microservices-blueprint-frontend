@@ -266,3 +266,20 @@ describe('liking a post', () => {
     expect(sent).toEqual([]);
   });
 });
+
+describe('reporting a post', () => {
+  it.each([
+    ['its author', 'u-admin', 0, 0],
+    ['another member', 'u-kim', 1, 0],
+    ['a visitor', null, 0, 1],
+  ])('is offered to %s', async (_name, viewerId, buttons, links) => {
+    open(() => new Response(null, { status: 204 }), viewerId);
+    await screen.findByText('By u-lee');
+    expect(screen.queryAllByRole('button', { name: '신고' })).toHaveLength(
+      buttons,
+    );
+    expect(
+      screen.queryAllByRole('link', { name: '로그인하고 신고하기' }),
+    ).toHaveLength(links);
+  });
+});

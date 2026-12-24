@@ -60,6 +60,22 @@ export const newPostSchema = z.object({
 });
 export type NewPost = z.infer<typeof newPostSchema>;
 
+/** Why a member reports a post, in the order the choices are shown. */
+export const REPORT_REASONS = [
+  'spam',
+  'abuse',
+  'sexual',
+  'privacy',
+  'illegal',
+  'other',
+] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+/** Body of POST /api/v1/posts/{id}/reports. */
+export interface NewReport {
+  reason: ReportReason;
+}
+
 /** Body of POST /api/v1/posts/{id}/comments. */
 export const newCommentSchema = z.object({
   body: text(COMMENT_MAX, 'comment'),

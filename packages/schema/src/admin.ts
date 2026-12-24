@@ -39,9 +39,20 @@ const hiddenOrDeleted = {
   hiddenAt: z.number().nullish(),
   deletedAt: z.number().nullish(),
 };
-export const adminPostSchema = postSchema.extend(hiddenOrDeleted);
+export const adminPostSchema = postSchema.extend({
+  ...hiddenOrDeleted,
+  /** Reports no admin has settled yet; absent from older backends. */
+  openReports: z.number().int().nonnegative().default(0),
+  /** How many of them give each reason; a newer backend may know more reasons. */
+  reportReasons: z
+    .array(z.object({ reason: z.string(), count: z.number().int().positive() }))
+    .default([]),
+});
 export type AdminPost = z.infer<typeof adminPostSchema>;
-export const adminPostSummarySchema = adminPostSchema.omit({ content: true });
+export const adminPostSummarySchema = adminPostSchema.omit({
+  content: true,
+  reportReasons: true,
+});
 export type AdminPostSummary = z.infer<typeof adminPostSummarySchema>;
 export const adminPostPageSchema = pageSchema(adminPostSummarySchema);
 

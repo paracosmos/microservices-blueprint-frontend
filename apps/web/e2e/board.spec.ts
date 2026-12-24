@@ -246,3 +246,52 @@ test('a post is shared by its link and previewed until it is deleted', async ({
   await expect(page).toHaveURL(/\/posts$/);
   expect(await previewHead()).not.toContain(title);
 });
+
+test('a member reports a post of someone else', async ({ page, browser }) => {
+  // Against a real backend each run would leave a report behind.
+  test.skip(!!process.env.E2E_API_BASE_URL, 'a report cannot be taken back');
+  const origin = 'http://localhost:3000';
+  const written = await browser.newContext();
+  const signedUp = await written.request.post('/api/auth/signup', {
+    headers: { origin },
+    data: {
+      email: `reported-${Date.now()}@example.com`,
+      password,
+      nickname: 'reported',
+      agreedTermsIds: ['terms-tos-1'],
+    },
+  });
+  expect(signedUp.ok()).toBe(true);
+  const created = await written.request.post('/api/backend/api/v1/posts', {
+    headers: { origin },
+    data: { title: 'Report me', content: 'Text' },
+  });
+  const { id } = await created.json();
+  await written.close();
+
+  await page.goto(`/signin?next=%2Fposts%2F${id}`);
+  await page.getByLabel('이메일').fill(email);
+  await page.getByLabel('비밀번호').fill(password);
+  await page.getByRole('button', { name: '로그인' }).click();
+  const report = page.getByRole('button', { name: '신고' });
+  for (const width of [320, 360]) {
+    await page.setViewportSize({ width, height: 500 });
+    await expect(report).toBeVisible();
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+      `${width}px`,
+    ).toBe(0);
+  }
+  await report.click();
+  const dialog = page.getByRole('alertdialog');
+  await dialog.getByRole('radio', { name: '스팸·광고' }).check();
+  await dialog.getByRole('button', { name: '신고' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('신고했습니다.')).toBeVisible();
+  await expect(report).toBeDisabled();
+  await expect(report).toBeFocused();
+});

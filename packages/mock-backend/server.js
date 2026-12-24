@@ -33,6 +33,8 @@ const seeded = (id, nickname, more) => ({
 const users = new Map([
   ['kim@example.com', seeded('u-kim', 'kim')],
   ['admin@example.com', seeded('u-admin', 'admin', { role: 'admin' })],
+  ['lee@example.com', seeded('u-lee', 'lee')],
+  ['park@example.com', seeded('u-park', 'park')],
   // Only the admin tests suspend this one, so no other test loses its member.
   ['suspend@example.com', seeded('u-suspend', 'suspend')],
 ]);
@@ -252,11 +254,22 @@ const PAGE_MAX = 1_000;
 const SIZE_MAX = 100;
 const DAY_MS = 86_400_000;
 const POST_PATH =
-  /^\/api\/v1\/posts(?:\/([^/]+)(\/comments(?:\/([^/]+))?|\/like)?)?$/;
+  /^\/api\/v1\/posts(?:\/([^/]+)(\/comments(?:\/([^/]+))?|\/like|\/reports)?)?$/;
 const LIKED_PATH = '/api/v1/me/likes';
 const LIKED_QUERY_MAX = 50;
 // Members who liked each post, by post id.
 const likes = new Map();
+// Reports by post id, each { sub, reason, settled }.
+const reports = new Map();
+const REPORT_REASONS = new Set([
+  'spam',
+  'abuse',
+  'sexual',
+  'privacy',
+  'illegal',
+  'other',
+]);
+const HIDE_THRESHOLD = 3;
 
 const paged = (all, url) => {
   const page = Number(url.searchParams.get('page') ?? 0);
@@ -348,6 +361,22 @@ const setLike = (response, sub, id, post, liked) => {
   else members.delete(sub);
   likes.set(id, members);
   post.likeCount = members.size;
+  return send(response, 204);
+};
+
+/** Keeps one report per member and hides the post once enough are open. */
+const reportPost = async ({ request, response, sub, id, post }) => {
+  const body = await readJson(request);
+  if (!REPORT_REASONS.has(body?.reason))
+    return send(response, 400, { status: 400 });
+  if (post.authorId === sub) return send(response, 403, { status: 403 });
+  const list = reports.get(id) ?? [];
+  if (!list.some((report) => report.sub === sub)) {
+    list.push({ sub, reason: body.reason, settled: false });
+    reports.set(id, list);
+    if (list.filter(({ settled }) => !settled).length >= HIDE_THRESHOLD)
+      post.hiddenAt = Date.now();
+  }
   return send(response, 204);
 };
 
@@ -470,6 +499,7 @@ const boardHandlers = {
     send(response, 200, paged((comments.get(id) ?? []).filter(isShown), url)),
   'POST comments': addComment,
   'DELETE comment': deleteComment,
+  'POST report': reportPost,
   'PUT like': ({ response, sub, id, post }) =>
     setLike(response, sub, id, post, true),
   'DELETE like': ({ response, sub, id, post }) =>
@@ -478,6 +508,7 @@ const boardHandlers = {
 
 const resourceOf = (id, commentPath, commentId) => {
   if (commentPath === '/like') return 'like';
+  if (commentPath === '/reports') return 'report';
   if (commentId) return 'comment';
   if (!id) return 'list';
   if (id === 'search' && !commentPath) return 'search';
@@ -646,6 +677,7 @@ const adminApi = createAdminApi({
   users,
   terms,
   posts,
+  reports,
   comments,
   files,
   storageUrl,
