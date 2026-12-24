@@ -129,8 +129,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Everyone else, the author included, gets 404 until the post is shown again. A hidden post stays as is. */
+        /** @description Everyone else, the author included, gets 404 until the post is shown again. A hidden post stays hidden. Its open reports are settled. */
         post: operations["hide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/posts/{id}/reports/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Settles the open reports of a post and shows it again if they hid it. Without open reports nothing changes: a post an administrator hid, or whose reporters were purged, is shown with unhide. */
+        post: operations["dismiss_reports"];
         delete?: never;
         options?: never;
         head?: never;
@@ -146,7 +163,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Shows a hidden post again. A visible post stays as is. */
+        /** @description Shows a hidden post again and settles its open reports. A visible post stays as is. */
         post: operations["unhide_post"];
         delete?: never;
         options?: never;
@@ -305,6 +322,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/posts/{id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Reports a post to the administrators. Reports from enough members hide it until one decides. A member's first report counts; repeating it changes nothing. */
+        post: operations["report_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/posts/{postId}/comments/{commentId}": {
         parameters: {
             query?: never;
@@ -358,6 +392,8 @@ export interface components {
         };
         AdminPostResponse: components["schemas"]["AdminPostSummaryResponse"] & {
             content: string;
+            /** @description The open reports by reason, most first. */
+            reportReasons: components["schemas"]["ReportReasonResponse"][];
         };
         AdminPostSummaryResponse: {
             authorId: string;
@@ -370,6 +406,11 @@ export interface components {
             /** Format: int64 */
             hiddenAt?: number | null;
             id: string;
+            /**
+             * Format: int64
+             * @description Members' reports no administrator has dealt with.
+             */
+            openReports: number;
             title: string;
         };
         AuditEntryResponse: {
@@ -459,6 +500,11 @@ export interface components {
                 /** Format: int64 */
                 hiddenAt?: number | null;
                 id: string;
+                /**
+                 * Format: int64
+                 * @description Members' reports no administrator has dealt with.
+                 */
+                openReports: number;
                 title: string;
             }[];
             /** Format: int64 */
@@ -600,6 +646,16 @@ export interface components {
              * @description 1 to 500 characters, kept in the audit log for good: no names or
              *     contact details.
              */
+            reason: string;
+        };
+        ReportPost: {
+            /** @description `spam`, `abuse`, `sexual`, `privacy`, `illegal` or `other`. */
+            reason: string;
+        };
+        ReportReasonResponse: {
+            /** Format: int64 */
+            count: number;
+            /** @description As in `ReportPost`. */
             reason: string;
         };
         /** @description A post found by search, read from the database. */
@@ -961,6 +1017,8 @@ export interface operations {
                 size?: number;
                 /** @description `visible`, `hidden` or `deleted` (also when hidden as well). */
                 status?: string;
+                /** @description `true`: only posts with open reports, deleted ones left out. */
+                reported?: string;
                 authorId?: string;
                 /** @description Part of the title, at most 100 characters, case ignored. */
                 q?: string;
@@ -1211,6 +1269,76 @@ export interface operations {
         };
     };
     hide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description post id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description invalid reason */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description not an admin, or the admin withdrew or was suspended */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description no such post, or deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description the member check is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    dismiss_reports: {
         parameters: {
             query?: never;
             header?: never;
@@ -2237,6 +2365,78 @@ export interface operations {
                 };
             };
             /** @description no like to take back and no such post */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description the member check is unavailable, or the post is busy; only a busy post carries Retry-After */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying a busy post */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    report_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description post id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportPost"];
+            };
+        };
+        responses: {
+            /** @description No Content: the member reported the post */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description unknown reason */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description the member's own post, or the member is withdrawn */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
             404: {
                 headers: {
                     [name: string]: unknown;

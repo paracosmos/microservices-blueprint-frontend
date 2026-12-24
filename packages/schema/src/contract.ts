@@ -8,7 +8,14 @@ import type {
 
 import type { NewTermsTranslation } from './admin';
 import type { SignUpRequest } from './auth';
-import type { Comment, LikedPosts, NewComment, NewPost, Post } from './board';
+import type {
+  Comment,
+  LikedPosts,
+  NewComment,
+  NewPost,
+  NewReport,
+  Post,
+} from './board';
 import type { Notification, ReadNotifications } from './user';
 
 /** Compiles only when `A` is assignable to `B`. */
@@ -26,6 +33,10 @@ export type ContractChecks = [
   Fits<
     NewComment,
     RequestBody<board.paths['/api/v1/posts/{id}/comments'], 'post'>
+  >,
+  Fits<
+    NewReport,
+    RequestBody<board.paths['/api/v1/posts/{id}/reports'], 'post'>
   >,
   Fits<UserSchema<'NotificationResponse'>, Notification>,
   Fits<
