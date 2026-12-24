@@ -19,6 +19,7 @@ vi.mock('next/headers', () => ({
   cookies: async () => ({
     get: () => (verified.cookie ? { value: verified.cookie } : undefined),
   }),
+  headers: async () => new Headers({ 'x-real-ip': '203.0.113.7' }),
 }));
 vi.mock('next/navigation', () => ({
   redirect: (path: string) => {
@@ -39,6 +40,8 @@ const {
   handleSignUp,
   isPublicPath,
   needsAdminTotp,
+  publicOrigin,
+  readAsVisitor,
   refreshSessionOnce,
   requireSession,
 } = await import('./next');
@@ -1498,5 +1501,48 @@ describe('a rate-limited backend', () => {
     );
     expect(response.status).toBe(429);
     expect(response.headers.has('retry-after')).toBe(false);
+  });
+});
+
+describe('readAsVisitor', () => {
+  const segments = ['api', 'v1', 'posts', 'p1'];
+
+  it('leaves the session out and names the visitor to the edge', async () => {
+    const secret = 's'.repeat(43);
+    vi.stubEnv('EDGE_CLIENT_SECRET', secret);
+    verified.cookie = 'fresh';
+    const sent = vi.fn(async () => Response.json({}, { status: 404 }));
+    vi.stubGlobal('fetch', sent);
+    const response = await readAsVisitor(segments, 1000);
+    expect(response.status).toBe(404);
+    expect(sent).toHaveBeenCalledWith(
+      new URL('http://edge.test/api/v1/posts/p1'),
+      expect.objectContaining({
+        redirect: 'manual',
+        cache: 'no-store',
+        headers: {
+          accept: 'application/json',
+          'x-edge-client-secret': secret,
+          'x-edge-client-ip': '203.0.113.7',
+        },
+      }),
+    );
+  });
+
+  it('refuses a path that climbs out of the backend', async () => {
+    const sent = vi.fn();
+    vi.stubGlobal('fetch', sent);
+    await expect(readAsVisitor(['api', '..'], 1000)).rejects.toThrow(
+      RangeError,
+    );
+    expect(sent).not.toHaveBeenCalled();
+  });
+});
+
+describe('publicOrigin', () => {
+  it('is the configured origin, if any', () => {
+    expect(publicOrigin()).toBeUndefined();
+    vi.stubEnv('AUTH_PUBLIC_ORIGIN', 'https://www.example.com/');
+    expect(publicOrigin()).toBe('https://www.example.com');
   });
 });

@@ -13,7 +13,7 @@ export interface AuthConfig {
   timeoutMs: number;
   /** Secure, __Host- prefixed cookies; off only outside production. */
   secureCookies: boolean;
-  /** This site's origin as registered with the OAuth providers; unset means the request's own origin. */
+  /** This site's public origin; unset, OAuth uses the request's origin and link previews carry none. */
   publicOrigin?: string;
   /** Shared with the edge, which then believes the visitor address sent along; unset sends neither. */
   edgeClientSecret?: string;

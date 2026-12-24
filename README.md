@@ -80,7 +80,7 @@ admin's base32 secret; admin sign-ins then run in one worker.
 | `AUTH_BACKEND_TIMEOUT_MS` | `10000`                                 | limit for one backend call, so a stopped backend fails fast              |
 | `AUTH_GOOGLE_CLIENT_ID`   | none (off)                              | user app: Google OAuth client ID, shows Google sign-in                   |
 | `AUTH_GITHUB_CLIENT_ID`   | none (off)                              | user app: GitHub OAuth app client ID, shows GitHub sign-in               |
-| `AUTH_PUBLIC_ORIGIN`      | the request's origin                    | user app: origin registered with the OAuth providers                     |
+| `AUTH_PUBLIC_ORIGIN`      | the request's origin                    | user app: origin for OAuth; post link previews carry it only when set    |
 | `WEB_PUSH_PUBLIC_KEY`     | none (off)                              | user app: the backend's VAPID public key, shows notifications            |
 | `PASSWORD_RESET_ENABLED`  | off                                     | user app: only `true` opens the password reset by mail                   |
 | `FLAGS_FILE`              | the bundled `packages/flags/flags.json` | feature flag file (flagd schema), read again when it changes             |
