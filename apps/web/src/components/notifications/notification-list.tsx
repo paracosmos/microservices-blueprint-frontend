@@ -20,7 +20,7 @@ import {
 } from '@/lib/notifications';
 
 /** The member's latest notifications; opening one marks it as read, seeing the list does not. */
-export function NotificationList({ memberId }: { memberId: string }) {
+export const NotificationList = ({ memberId }: { memberId: string }) => {
   const t = useTranslations();
   const list = useRef<HTMLUListElement>(null);
   const notifications = useQuery(notificationsQuery(memberId));
@@ -90,7 +90,7 @@ export function NotificationList({ memberId }: { memberId: string }) {
       </ul>
     </div>
   );
-}
+};
 
 interface NotificationItemProps {
   notification: Notification;

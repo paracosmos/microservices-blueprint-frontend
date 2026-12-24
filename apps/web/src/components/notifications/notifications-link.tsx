@@ -13,7 +13,7 @@ import { notificationsQuery, unreadIds } from '@/lib/notifications';
 import { NOTIFICATIONS_PATH } from '@/lib/routes';
 
 /** Links to the notifications with the number unread; without a number when it cannot be read. */
-export function NotificationsLink({ memberId }: { memberId: string }) {
+export const NotificationsLink = ({ memberId }: { memberId: string }) => {
   const t = useTranslations('notifications');
   const { data = [] } = useQuery(notificationsQuery(memberId));
   const unread = unreadIds(data).length;
@@ -38,4 +38,4 @@ export function NotificationsLink({ memberId }: { memberId: string }) {
       )}
     </Link>
   );
-}
+};
