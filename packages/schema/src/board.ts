@@ -20,11 +20,15 @@ export const pageSchema = <T extends z.ZodType>(item: T) =>
  */
 const authorNickname = z.string().nullish();
 
+/** The address of the author's photo; null as for the nickname, or without a photo. */
+const authorAvatarUrl = z.string().nullish();
+
 /** A post; createdAt is milliseconds since the epoch. */
 export const postSchema = z.object({
   id: z.string(),
   authorId: z.string(),
   authorNickname,
+  authorAvatarUrl,
   title: z.string(),
   content: z.string(),
   createdAt: z.number(),
@@ -43,6 +47,7 @@ export const commentSchema = z.object({
   id: z.string(),
   authorId: z.string(),
   authorNickname,
+  authorAvatarUrl,
   body: z.string(),
   createdAt: z.number(),
 });

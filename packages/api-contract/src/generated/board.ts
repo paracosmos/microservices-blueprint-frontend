@@ -424,6 +424,8 @@ export interface components {
             targetType: string;
         };
         CommentResponse: {
+            /** @description The author's photo; null as for the nickname, or when there is none. */
+            authorAvatarUrl?: string | null;
             authorId: string;
             /** @description As in [`PostResponse`]. */
             authorNickname?: string | null;
@@ -534,6 +536,8 @@ export interface components {
         };
         PageResponse_CommentResponse: {
             items: {
+                /** @description The author's photo; null as for the nickname, or when there is none. */
+                authorAvatarUrl?: string | null;
                 authorId: string;
                 /** @description As in [`PostResponse`]. */
                 authorNickname?: string | null;
@@ -551,6 +555,8 @@ export interface components {
         };
         PageResponse_PostResponse: {
             items: {
+                /** @description The author's photo; null as for the nickname, or when there is none. */
+                authorAvatarUrl?: string | null;
                 authorId: string;
                 /**
                  * @description The author's current nickname; null when the author withdrew, was
@@ -577,6 +583,8 @@ export interface components {
         };
         PageResponse_SearchHit: {
             items: {
+                /** @description The author's photo, as in the post list. */
+                authorAvatarUrl?: string | null;
                 authorId: string;
                 /** @description The author's current nickname, as in the post list. */
                 authorNickname?: string | null;
@@ -600,6 +608,8 @@ export interface components {
             title: string;
         };
         PostResponse: {
+            /** @description The author's photo; null as for the nickname, or when there is none. */
+            authorAvatarUrl?: string | null;
             authorId: string;
             /**
              * @description The author's current nickname; null when the author withdrew, was
@@ -660,6 +670,8 @@ export interface components {
         };
         /** @description A post found by search, read from the database. */
         SearchHit: {
+            /** @description The author's photo, as in the post list. */
+            authorAvatarUrl?: string | null;
             authorId: string;
             /** @description The author's current nickname, as in the post list. */
             authorNickname?: string | null;

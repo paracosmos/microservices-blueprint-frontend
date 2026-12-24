@@ -55,7 +55,10 @@ export const PrivacyEn = () => (
           Providing posts and comments on the board, showing their authors and
           sending notifications
         </li>
-        <li>Showing your profile photo on your account page</li>
+        <li>
+          Showing your profile photo on your account page and beside your posts
+          and comments, where anyone who reads them can see it
+        </li>
         <li>
           Preventing abuse (such as limiting the number of requests) and
           analyzing failures
@@ -107,8 +110,9 @@ export const PrivacyEn = () => (
         </li>
         <li>
           Google, GitHub: confirming who you are, if you choose to sign in with
-          them, and serving the profile photo of that account (your browser
-          loads it from the provider, which receives your IP address)
+          them, and serving the profile photo of that account (the browser of
+          anyone who sees the photo loads it from the provider, which receives
+          that person&apos;s IP address)
         </li>
       </ul>
     </section>

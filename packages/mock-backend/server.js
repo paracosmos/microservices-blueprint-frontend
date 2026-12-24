@@ -300,6 +300,11 @@ const postText = (body) => {
   return title && content ? { title, content } : null;
 };
 
+/** The photo the author shows, as the board's copy of the member has it. */
+const photoUrlOf = (sub) =>
+  avatarOf([...users.values()].find((user) => user.id === sub) ?? {})?.url ??
+  null;
+
 const createPost = async ({ request, response, sub }) => {
   const written = postText(await readJson(request));
   if (!written) return send(response, 400, { status: 400 });
@@ -307,6 +312,7 @@ const createPost = async ({ request, response, sub }) => {
     id: randomUUID(),
     authorId: sub,
     authorNickname: nicknameOf(sub),
+    authorAvatarUrl: photoUrlOf(sub),
     ...written,
     createdAt: Date.now(),
     likeCount: 0,
@@ -329,6 +335,7 @@ const addComment = async ({ request, response, sub, id, post }) => {
     id: randomUUID(),
     authorId: sub,
     authorNickname: nicknameOf(sub),
+    authorAvatarUrl: photoUrlOf(sub),
     body,
     createdAt: Date.now(),
   };
