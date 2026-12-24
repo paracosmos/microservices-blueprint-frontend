@@ -71,7 +71,7 @@ test('a member crops a photo, sees it and deletes it', async ({ page }) => {
       img.naturalWidth,
       img.naturalHeight,
     ]),
-  ).toEqual([512, 512]);
+  ).toEqual([256, 256]);
 
   await page.getByRole('button', { name: '사진 지우기' }).click();
   await page

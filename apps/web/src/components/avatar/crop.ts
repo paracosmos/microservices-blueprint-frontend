@@ -1,5 +1,5 @@
 /** Longest side of a stored photo, which is square. */
-export const PHOTO_SIDE = 512;
+export const PHOTO_SIDE = 256;
 
 export const MAX_ZOOM = 4;
 
