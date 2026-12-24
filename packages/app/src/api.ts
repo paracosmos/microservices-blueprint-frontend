@@ -1,11 +1,13 @@
 import type { Locale } from '@blueprint/i18n/locales';
-import { userSchema } from '@blueprint/schema';
+import { avatarSchema, userSchema } from '@blueprint/schema';
 
-import { call, json } from './api-error';
+import { call, json, request } from './api-error';
 
 const ME = '/api/backend/api/v1/users/me';
 
 export const ME_KEY = ['users', 'me'] as const;
+
+const AVATAR = `${ME}/avatar`;
 
 /** Calls the backend through this app's BFF route, which adds the session token. */
 export async function fetchMe() {
@@ -22,3 +24,15 @@ export const changeMailLocale = (locale: Locale) =>
     ...json({ locale }),
     method: 'PATCH',
   });
+
+/** Stores a square WebP or JPEG as the member's photo. */
+export const changePhoto = (photo: Blob) =>
+  call('PUT /api/v1/users/me/avatar', AVATAR, avatarSchema, {
+    method: 'PUT',
+    headers: { 'content-type': photo.type },
+    body: photo,
+  });
+
+/** Deletes the photo the member uploaded. */
+export const deletePhoto = () =>
+  request('DELETE /api/v1/users/me/avatar', AVATAR, { method: 'DELETE' });

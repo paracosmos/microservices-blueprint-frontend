@@ -17,6 +17,8 @@ import {
 import { createAdminApi } from './admin.js';
 
 const port = Number(process.env.MOCK_BACKEND_PORT ?? 4010);
+// Uploaded profile photos come from an origin of their own, as from the user service's store.
+const photoPort = Number(process.env.MOCK_PHOTO_PORT ?? port + 100);
 const accessTtl = Number(process.env.MOCK_ACCESS_TTL_SECS ?? 900);
 const REFRESH_TTL_SECS = 1_209_600;
 const issuer = 'blueprint-auth';
@@ -644,6 +646,45 @@ const storage = async (request, response, id) => {
   return response.end();
 };
 
+const PHOTO_MAX_BYTES = 512 * 1024;
+const PHOTO_TYPES = new Set(['image/webp', 'image/jpeg']);
+
+const avatarOf = (user) =>
+  user.photo
+    ? {
+        url: `http://localhost:${photoPort}/avatars/${user.id}?v=${user.photo.version}`,
+        source: 'upload',
+      }
+    : null;
+
+const photoApi = async (request, response) => {
+  const sub = await memberId(request);
+  if (!sub) return unauthorized(response);
+  const user = [...users.values()].find((u) => u.id === sub);
+  if (request.method === 'DELETE') {
+    user.photo = null;
+    return send(response, 204);
+  }
+  if (request.method !== 'PUT') return send(response, 405, { status: 405 });
+  const type = request.headers['content-type'];
+  const bytes = await readBytes(request);
+  if (bytes.length > PHOTO_MAX_BYTES)
+    return send(response, 413, { status: 413 });
+  if (!PHOTO_TYPES.has(type)) return send(response, 415, { status: 415 });
+  user.photo = { type, bytes, version: Date.now() };
+  return send(response, 200, avatarOf(user));
+};
+
+const photoStore = createServer((request, response) => {
+  const { pathname } = new URL(request.url, `http://localhost:${photoPort}`);
+  const photo = [...users.values()].find(
+    (u) => pathname === `/avatars/${u.id}`,
+  )?.photo;
+  if (!photo) return send(response, 404, { status: 404 });
+  response.writeHead(200, { 'content-type': photo.type });
+  return response.end(photo.bytes);
+});
+
 const listNotifications = async (request, response) => {
   const sub = await memberId(request);
   if (!sub) return unauthorized(response);
@@ -761,7 +802,12 @@ const server = createServer(async (request, response) => {
       email,
       nickname: user.nickname,
       locale: user.locale ?? 'ko',
+      avatar: avatarOf(user),
     });
+  }
+
+  if (url.pathname === '/api/v1/users/me/avatar') {
+    return photoApi(request, response);
   }
 
   // Sign-in methods: password accounts only, no providers linked.
@@ -864,6 +910,7 @@ const server = createServer(async (request, response) => {
   send(response, 404, { title: 'Not Found', status: 404 });
 });
 
+photoStore.listen(photoPort);
 server.listen(port, () => {
   console.warn(`mock backend on http://localhost:${port}`);
 });

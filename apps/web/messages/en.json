@@ -24,6 +24,26 @@
     "title": "My account",
     "memberId": "Member ID {id}"
   },
+  "profilePhoto": {
+    "photo": "My profile photo",
+    "change": "Change photo",
+    "remove": "Delete photo",
+    "removeTitle": "Delete the photo?",
+    "removeDescription": "This deletes the photo you uploaded. If a connected social account has a photo, that one shows again.",
+    "removeFailed": "The photo was not deleted. Please try again in a moment.",
+    "unreadable": "This file cannot be opened as a photo. Pick a JPEG, PNG or WebP of up to 20 MB.",
+    "cropTitle": "Crop the photo",
+    "cropDescription": "Drag the photo or use the sliders to choose what shows.",
+    "preview": "Preview of the cropped photo",
+    "zoom": "Zoom",
+    "horizontal": "Left to right",
+    "vertical": "Top to bottom",
+    "cancel": "Cancel",
+    "save": "Save",
+    "refused": "This photo cannot be used. Please pick another one.",
+    "busy": "Photos cannot be saved right now. Please try again in a moment.",
+    "failed": "The photo was not saved. Please try again."
+  },
   "signInPage": {
     "joined": "You are signed up. Please sign in.",
     "passwordChanged": "Your password is changed. Sign in with the new one.",

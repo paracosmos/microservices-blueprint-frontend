@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import type * as React from 'react';
 
 import {
   Card,
@@ -18,10 +19,13 @@ import { fetchMe, ME_KEY } from './api';
 export function AccountCard({
   title,
   description,
-}: {
+  children,
+}: Readonly<{
   title: string;
   description: string;
-}) {
+  /** More about the member, under the name. */
+  children?: React.ReactNode;
+}>) {
   const t = useTranslations('account');
   const me = useQuery({ queryKey: ME_KEY, queryFn: fetchMe });
 
@@ -31,7 +35,7 @@ export function AccountCard({
         <CardTitle>{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex flex-col gap-4">
         {me.isPending ? <Skeleton className="h-5 w-40" /> : null}
         {me.isError ? (
           <p className="text-sm text-destructive">{t('loadFailed')}</p>
@@ -41,6 +45,7 @@ export function AccountCard({
             {t('signedInAs', { nickname: me.data.nickname })}
           </p>
         ) : null}
+        {children}
       </CardContent>
     </Card>
   );

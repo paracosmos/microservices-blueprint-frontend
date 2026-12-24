@@ -21,9 +21,13 @@ export const PrivacyEn = () => (
           password (stored only as a hash that cannot be reversed)
         </li>
         <li>
-          Google or GitHub sign-in: the account identifier and the verified
-          email address the provider gives us. We do not store your name,
-          profile picture or the provider&apos;s access token.
+          Google or GitHub sign-in: the account identifier, the verified email
+          address and the address of the profile photo the provider gives us. We
+          do not store your name or the provider&apos;s access token.
+        </li>
+        <li>
+          If you upload a profile photo: that photo. Details such as where it
+          was taken are removed before it is stored.
         </li>
         <li>
           Two-step sign-in: the authenticator secret (stored encrypted) and the
@@ -51,15 +55,16 @@ export const PrivacyEn = () => (
           Providing posts and comments on the board, showing their authors and
           sending notifications
         </li>
+        <li>Showing your profile photo on your account page</li>
         <li>
           Preventing abuse (such as limiting the number of requests) and
           analyzing failures
         </li>
       </ul>
       <p>
-        Google user data is used only for signing in as described above. We do
-        not use it for advertising or any other purpose, or sell it to third
-        parties.
+        Google user data is used only for signing in and showing your profile
+        photo as described above. We do not use it for advertising or any other
+        purpose, or sell it to third parties.
       </p>
     </section>
 
@@ -68,7 +73,8 @@ export const PrivacyEn = () => (
       <ul>
         <li>
           Member data is kept until you close your account. Personal data is
-          destroyed after a 30-day grace period that follows the closing.
+          destroyed after a 30-day grace period that follows the closing. You
+          can delete an uploaded profile photo on your account page at any time.
         </li>
         <li>Sign-in sessions expire after 14 days at most.</li>
         <li>
@@ -101,7 +107,8 @@ export const PrivacyEn = () => (
         </li>
         <li>
           Google, GitHub: confirming who you are, if you choose to sign in with
-          them
+          them, and serving the profile photo of that account (your browser
+          loads it from the provider, which receives your IP address)
         </li>
       </ul>
     </section>

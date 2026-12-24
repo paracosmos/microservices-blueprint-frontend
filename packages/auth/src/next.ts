@@ -57,6 +57,7 @@ import {
   CSP_HEADER,
   NONCE_HEADER,
   parseOrigins,
+  PROVIDER_PHOTO_ORIGINS,
   securityHeaders,
 } from './headers';
 import {
@@ -703,6 +704,8 @@ export interface AuthProxyOptions {
   requiredRole?: string;
   /** Page rendered with status 403 when the role does not match. */
   forbiddenPath?: string;
+  /** Whether pages show members' photos: from the providers and from AVATAR_ORIGINS. */
+  showsPhotos?: boolean;
 }
 
 export function isPublicPath(pathname: string, publicPaths: string[]): boolean {
@@ -892,6 +895,12 @@ export function createAuthProxy(options: AuthProxyOptions) {
       isDevelopment: process.env.NODE_ENV === 'development',
       isSecure: config.secureCookies,
       storageOrigins: parseOrigins(process.env.STORAGE_ORIGINS),
+      imageOrigins: options.showsPhotos
+        ? [
+            ...PROVIDER_PHOTO_ORIGINS,
+            ...parseOrigins(process.env.AVATAR_ORIGINS),
+          ]
+        : [],
     });
     const response = await guard(request, options, config, () => {
       const headers = new Headers(request.headers);

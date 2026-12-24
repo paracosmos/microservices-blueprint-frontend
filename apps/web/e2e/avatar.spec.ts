@@ -1,0 +1,84 @@
+import { expect, test } from '@playwright/test';
+
+test('a member crops a photo, sees it and deletes it', async ({ page }) => {
+  test.skip(!!process.env.E2E_API_BASE_URL, 'needs a photo store');
+  const violations: string[] = [];
+  page.on('console', (message) => {
+    if (message.text().includes('Content Security Policy')) {
+      violations.push(message.text());
+    }
+  });
+  // A new member each time, so no photo is left from another run.
+  const signedUp = await page.request.post('/api/auth/signup', {
+    headers: { origin: 'http://localhost:3000' },
+    data: {
+      email: `photo-${Date.now()}@example.com`,
+      password: 'correct-horse-battery',
+      nickname: 'photo',
+      agreedTermsIds: ['terms-tos-1'],
+    },
+  });
+  expect(signedUp.ok()).toBe(true);
+  await page.goto('/me');
+  await expect(page.getByText('P', { exact: true })).toBeVisible();
+
+  // A wide picture, drawn by the browser: the left half red, the right half blue.
+  const picture = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 800;
+    canvas.height = 400;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = '#f00';
+    context.fillRect(0, 0, 400, 400);
+    context.fillStyle = '#00f';
+    context.fillRect(400, 0, 400, 400);
+    return canvas.toDataURL('image/png').replace(/^.*,/, '');
+  });
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'wide.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(picture, 'base64'),
+  });
+  const dialog = page.getByRole('alertdialog', { name: '사진 자르기' });
+  await expect(dialog).toBeVisible();
+  for (const width of [320, 360, 1280]) {
+    await page.setViewportSize({ width, height: 700 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+  }
+  // Dragging to the right brings the left, red part into view.
+  const preview = dialog.getByRole('img', { name: '잘린 사진 미리보기' });
+  const box = (await preview.boundingBox())!;
+  await page.mouse.move(box.x + 10, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 10, box.y + box.height / 2, {
+    steps: 5,
+  });
+  await page.mouse.up();
+  await expect(dialog.getByLabel('가로 위치')).toHaveValue('0');
+  await dialog.getByRole('button', { name: '저장' }).click();
+  await expect(dialog).toBeHidden();
+
+  const photo = page.getByRole('img', { name: '내 프로필 사진' });
+  await expect(photo).toBeVisible();
+  await page.reload();
+  await expect(photo).toBeVisible();
+  expect(
+    await photo.evaluate((img: HTMLImageElement) => [
+      img.naturalWidth,
+      img.naturalHeight,
+    ]),
+  ).toEqual([512, 512]);
+
+  await page.getByRole('button', { name: '사진 지우기' }).click();
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: '사진 지우기' })
+    .click();
+  await expect(page.getByText('P', { exact: true })).toBeVisible();
+  await expect(photo).toBeHidden();
+  expect(violations).toEqual([]);
+});

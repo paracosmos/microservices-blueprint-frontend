@@ -45,6 +45,18 @@ describe('storage origins', () => {
     expect(policy).toContain("connect-src 'self' https://store.example.com");
   });
 
+  it('lets the browser only show images from the photo origins', () => {
+    const policy = contentSecurityPolicy('abc', {
+      isDevelopment: false,
+      isSecure: true,
+      imageOrigins: ['https://photos.example.com'],
+    });
+    expect(policy).toContain(
+      "img-src 'self' blob: data: https://photos.example.com;",
+    );
+    expect(policy).toContain("connect-src 'self';");
+  });
+
   it('keeps only valid origins from the list', () => {
     expect(
       parseOrigins(

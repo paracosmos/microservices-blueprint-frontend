@@ -21,6 +21,7 @@ export const proxy = createAuthProxy({
     '/api/backend/api/v1/posts/*',
   ],
   signInPath: '/signin',
+  showsPhotos: true,
 });
 
 export const config = {
