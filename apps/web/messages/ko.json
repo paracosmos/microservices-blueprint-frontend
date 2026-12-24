@@ -24,6 +24,26 @@
     "title": "내 계정",
     "memberId": "회원 ID {id}"
   },
+  "profilePhoto": {
+    "photo": "내 프로필 사진",
+    "change": "사진 바꾸기",
+    "remove": "사진 지우기",
+    "removeTitle": "사진을 지울까요?",
+    "removeDescription": "직접 올린 사진을 지웁니다. 연결된 소셜 계정에 사진이 있으면 그 사진이 다시 보입니다.",
+    "removeFailed": "지우지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+    "unreadable": "이 파일은 사진으로 열 수 없습니다. 20 MB 이하의 JPEG, PNG, WebP를 골라 주세요.",
+    "cropTitle": "사진 자르기",
+    "cropDescription": "사진을 끌거나 아래 막대로 보일 부분을 맞춰 주세요.",
+    "preview": "잘린 사진 미리보기",
+    "zoom": "확대",
+    "horizontal": "가로 위치",
+    "vertical": "세로 위치",
+    "cancel": "취소",
+    "save": "저장",
+    "refused": "이 사진은 쓸 수 없습니다. 다른 사진을 골라 주세요.",
+    "busy": "지금은 사진을 저장할 수 없습니다. 잠시 뒤 다시 시도해 주세요.",
+    "failed": "저장하지 못했습니다. 다시 시도해 주세요."
+  },
   "signInPage": {
     "joined": "가입되었습니다. 로그인해 주세요.",
     "passwordChanged": "비밀번호를 바꿨습니다. 새 비밀번호로 로그인해 주세요.",

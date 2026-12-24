@@ -9,6 +9,7 @@ import { getTranslations } from 'next-intl/server';
 
 import { AccountCard } from '@blueprint/app/account-card';
 import { SignOutButton } from '@blueprint/app/sign-out-button';
+import { ProfilePhoto } from '@/components/avatar/profile-photo';
 import { ConnectedAccounts } from '@/components/connected-accounts';
 import { MailLanguage } from '@/components/mail-language';
 import { PasswordChange } from '@/components/password-change';
@@ -45,7 +46,9 @@ export default async function MePage({
           <AccountCard
             title={t('title')}
             description={t('memberId', { id: session.sub })}
-          />
+          >
+            <ProfilePhoto />
+          </AccountCard>
           <SettingsAccordion
             initial={
               query.linked || query.link_error ? [SECTION.signIn] : undefined

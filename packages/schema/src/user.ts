@@ -3,6 +3,13 @@ import { z } from 'zod';
 /** Languages the backends write mail and terms in. */
 export const localeSchema = z.enum(['ko', 'en']);
 
+/** A member's photo; an uploaded one is the member's own to delete, others belong to a sign-in provider. */
+export const avatarSchema = z.object({
+  url: z.url(),
+  source: z.string(),
+});
+export type Avatar = z.infer<typeof avatarSchema>;
+
 /** GET /api/v1/users/me. */
 export const userSchema = z.object({
   id: z.string(),
@@ -10,6 +17,8 @@ export const userSchema = z.object({
   nickname: z.string(),
   /** Language of mail and push; absent from a backend without it. */
   locale: localeSchema.optional(),
+  /** Null without a photo; absent from a backend that keeps none. */
+  avatar: avatarSchema.nullish(),
 });
 export type User = z.infer<typeof userSchema>;
 

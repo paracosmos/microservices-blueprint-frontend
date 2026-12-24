@@ -13,7 +13,18 @@ export interface PolicyOptions {
   isSecure: boolean;
   /** Origins of the file store: the browser uploads to them and shows images from them. */
   storageOrigins?: string[];
+  /** Origins the browser only shows images from. */
+  imageOrigins?: string[];
 }
+
+/** Where the sign-in providers keep the photos of their members. */
+export const PROVIDER_PHOTO_ORIGINS = [
+  'https://lh3.googleusercontent.com',
+  'https://lh4.googleusercontent.com',
+  'https://lh5.googleusercontent.com',
+  'https://lh6.googleusercontent.com',
+  'https://avatars.githubusercontent.com',
+];
 
 /** Origins in a comma-separated list such as STORAGE_ORIGINS; anything that is not a URL is dropped. */
 export const parseOrigins = (list: string | undefined): string[] =>
@@ -28,19 +39,26 @@ export const parseOrigins = (list: string | undefined): string[] =>
 /** Nonce-based CSP; style attributes stay inline-allowed for component CSS variables. */
 export const contentSecurityPolicy = (
   nonce: string,
-  { isDevelopment, isSecure, storageOrigins = [] }: PolicyOptions,
+  {
+    isDevelopment,
+    isSecure,
+    storageOrigins = [],
+    imageOrigins = [],
+  }: PolicyOptions,
 ): string => {
   const nonceSource = `'nonce-${nonce}'`;
   // A nonce disables 'unsafe-inline', so development drops the nonce for styles.
   const styleSource = isDevelopment ? "'unsafe-inline'" : nonceSource;
   const evalSource = isDevelopment ? " 'unsafe-eval'" : '';
-  const storage = storageOrigins.map((origin) => ` ${origin}`).join('');
+  const listed = (origins: string[]) =>
+    origins.map((origin) => ` ${origin}`).join('');
+  const storage = listed(storageOrigins);
   return [
     "default-src 'self'",
     `script-src 'self' ${nonceSource} 'strict-dynamic'${evalSource}`,
     `style-src 'self' ${styleSource}`,
     "style-src-attr 'unsafe-inline'",
-    `img-src 'self' blob: data:${storage}`,
+    `img-src 'self' blob: data:${storage}${listed(imageOrigins)}`,
     `connect-src 'self'${storage}`,
     "font-src 'self'",
     // Service worker (Web Push); 'strict-dynamic' in script-src ignores 'self'.

@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 const port = 3000;
 const mockPort = 4010;
+// Not the backend's own origin, so a page without AVATAR_ORIGINS shows no photo.
+const photoPort = 4110;
 // Set E2E_API_BASE_URL to run against a real backend instead of the mock.
 const apiBaseUrl =
   process.env.E2E_API_BASE_URL ?? `http://localhost:${mockPort}`;
@@ -25,7 +27,10 @@ export default defineConfig({
           {
             command: 'node ../../packages/mock-backend/server.js',
             url: `http://localhost:${mockPort}/health`,
-            env: { MOCK_BACKEND_PORT: String(mockPort) },
+            env: {
+              MOCK_BACKEND_PORT: String(mockPort),
+              MOCK_PHOTO_PORT: String(photoPort),
+            },
             reuseExistingServer: !process.env.CI,
           },
         ]
@@ -39,6 +44,8 @@ export default defineConfig({
         AUTH_AUDIENCE: 'blueprint',
         ...(useMock ? { FLAGS_FILE: 'e2e/flags.json' } : {}),
         PASSWORD_RESET_ENABLED: 'true',
+        AVATAR_ORIGINS:
+          process.env.E2E_AVATAR_ORIGINS ?? `http://localhost:${photoPort}`,
         STORAGE_ORIGINS:
           process.env.E2E_STORAGE_ORIGINS ?? `http://localhost:${mockPort}`,
       },

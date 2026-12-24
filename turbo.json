@@ -10,6 +10,7 @@
       "env": [
         "API_BASE_URL",
         "AUTH_*",
+        "AVATAR_ORIGINS",
         "CLIENT_IP_HEADER",
         "EDGE_CLIENT_SECRET",
         "FLAGS_FILE",
@@ -44,6 +45,7 @@
       "env": [
         "API_BASE_URL",
         "AUTH_*",
+        "AVATAR_ORIGINS",
         "CLIENT_IP_HEADER",
         "EDGE_CLIENT_SECRET",
         "FLAGS_FILE",
@@ -62,6 +64,7 @@
       "env": [
         "API_BASE_URL",
         "AUTH_*",
+        "AVATAR_ORIGINS",
         "CLIENT_IP_HEADER",
         "EDGE_CLIENT_SECRET",
         "FLAGS_FILE",
