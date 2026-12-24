@@ -75,7 +75,8 @@ test('a member crops a photo, sees it on the account page and beside a post, and
     ]),
   ).toEqual([256, 256]);
 
-  const title = `Photo ${Date.now()}`;
+  // Long words must not push a phone's page sideways.
+  const title = `Photo ${Date.now()} ${'w'.repeat(60)}`;
   const written = await page.request.post('/api/backend/api/v1/posts', {
     headers: { origin: 'http://localhost:3000' },
     data: { title, content: 'c' },
@@ -86,6 +87,18 @@ test('a member crops a photo, sees it on the account page and beside a post, and
   await expect(row.locator('img')).toBeVisible();
   await row.getByRole('link', { name: title }).click();
   await expect(page.locator('article header img')).toBeVisible();
+  const comments = page.getByTestId('comments');
+  await page.getByLabel('댓글 쓰기').fill('c'.repeat(60));
+  await page.getByRole('button', { name: '등록' }).click();
+  await expect(comments.locator('img')).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 700 });
+  const sideways = (box: Element) => box.scrollWidth - box.clientWidth;
+  expect(await comments.evaluate(sideways)).toBeLessThanOrEqual(0);
+  await page.goto('/posts');
+  await expect(row).toBeVisible();
+  expect(
+    await page.getByTestId('post-list').evaluate(sideways),
+  ).toBeLessThanOrEqual(0);
   await page.goto('/me');
 
   await page.getByRole('button', { name: '사진 지우기' }).click();

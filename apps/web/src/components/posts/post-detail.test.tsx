@@ -65,6 +65,50 @@ const confirmDelete = async () => {
 
 afterEach(() => vi.unstubAllGlobals());
 
+it("shows each author's own photo", async () => {
+  // jsdom loads no images; these load at once.
+  vi.stubGlobal(
+    'Image',
+    class {
+      set onload(handler: () => void) {
+        queueMicrotask(handler);
+      }
+    },
+  );
+  const photo = (name: string) => `https://photos.test/${name}`;
+  vi.stubGlobal('fetch', async (url: string) =>
+    Response.json(
+      url.includes('/comments')
+        ? {
+            items: [
+              { ...comment('c1', 'u-kim'), authorAvatarUrl: photo('kim') },
+              { ...comment('c2', 'u-lee'), authorAvatarUrl: null },
+            ],
+            page: 0,
+            size: 20,
+            totalElements: 2,
+          }
+        : { ...post, authorAvatarUrl: photo('admin') },
+    ),
+  );
+  const { container } = render(
+    <QueryClientProvider client={new QueryClient()}>
+      <PostDetail
+        id="p1"
+        viewerId={null}
+        signInHref="/signin"
+        listHref="/posts"
+      />
+    </QueryClientProvider>,
+  );
+  await screen.findByText('By u-lee');
+  await waitFor(() =>
+    expect(
+      [...container.querySelectorAll('img')].map((img) => img.src),
+    ).toEqual([photo('admin'), photo('kim')]),
+  );
+});
+
 describe('deleting a comment', () => {
   it('is offered to its author only', async () => {
     const removed = open(() => new Response(null, { status: 204 }));

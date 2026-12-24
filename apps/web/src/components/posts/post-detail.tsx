@@ -136,7 +136,7 @@ export const PostDetail = ({
         </h1>
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <AuthorPhoto name={author} url={post.data.authorAvatarUrl} />
-          <p>
+          <p className="min-w-0 wrap-anywhere">
             {author} · {format.date(post.data.createdAt)}
           </p>
         </div>
@@ -364,7 +364,7 @@ const Comments = ({
               name={format.author(comment.authorId, comment.authorNickname)}
               url={comment.authorAvatarUrl}
             />
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex min-w-0 flex-1 flex-col gap-1 wrap-anywhere">
               <p className="whitespace-pre-wrap">{comment.body}</p>
               <p className="text-xs text-muted-foreground">
                 {format.author(comment.authorId, comment.authorNickname)} ·{' '}
