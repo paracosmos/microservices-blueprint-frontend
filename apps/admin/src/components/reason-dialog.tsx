@@ -41,6 +41,10 @@ interface ConfirmDialogProps {
   withReason?: boolean;
   /** What a missing target means here. */
   notFoundMessage?: string;
+  /** Fields the change needs, between the description and the buttons. */
+  children?: ReactNode;
+  /** Whether those fields can be sent. */
+  ready?: boolean;
   /** Makes the change; gets the reason, or empty text when none is asked. */
   action: (reason: string) => Promise<unknown>;
   onDone?: () => void;
@@ -57,6 +61,8 @@ export const ConfirmDialog = ({
   destructive = false,
   withReason = false,
   notFoundMessage,
+  children,
+  ready = true,
   action,
   onDone,
 }: ConfirmDialogProps) => {
@@ -107,13 +113,17 @@ export const ConfirmDialog = ({
   return (
     <AlertDialog open={open} onOpenChange={move}>
       {trigger}
-      <AlertDialogContent finalFocus={nextFocus}>
+      <AlertDialogContent
+        finalFocus={nextFocus}
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription render={<div />}>
             {description}
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {children}
         {withReason && (
           <Field>
             <FieldLabel htmlFor={`${id}-reason`}>
@@ -139,7 +149,7 @@ export const ConfirmDialog = ({
           <AlertDialogAction
             variant={destructive ? 'destructive' : 'default'}
             loading={change.isPending || (onDone != null && change.isSuccess)}
-            disabled={withReason && !isReason(reason)}
+            disabled={!ready || (withReason && !isReason(reason))}
             onClick={() => change.mutateAsync()}
           >
             {confirmLabel}

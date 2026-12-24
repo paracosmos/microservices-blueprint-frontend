@@ -1,10 +1,15 @@
 import { z } from 'zod';
 
+/** Languages the backends write mail and terms in. */
+export const localeSchema = z.enum(['ko', 'en']);
+
 /** GET /api/v1/users/me. */
 export const userSchema = z.object({
   id: z.string(),
   email: z.string().nullable().optional(),
   nickname: z.string(),
+  /** Language of mail and push; absent from a backend without it. */
+  locale: localeSchema.optional(),
 });
 export type User = z.infer<typeof userSchema>;
 
@@ -22,6 +27,8 @@ export const termsSchema = z.object({
   id: z.string().min(1),
   kind: z.enum(['TOS', 'PRIVACY', 'MARKETING']),
   version: z.string(),
+  /** Language of the title and the text; absent from a backend without translations. */
+  locale: localeSchema.optional(),
   title: z.string(),
   content: z.string(),
   contentUrl: z.string().nullish(),

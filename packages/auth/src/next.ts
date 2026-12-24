@@ -8,7 +8,7 @@ import {
   passwordResetConfirmSchema,
   passwordResetRequestSchema,
   signInSchema,
-  signUpSchema,
+  signUpRequestSchema,
   type SessionClaims,
 } from '@blueprint/schema';
 import { cookies } from 'next/headers';
@@ -231,13 +231,18 @@ export async function handleSignUp(
   if (!isSameOrigin(request)) {
     return forbiddenOrigin();
   }
-  const values = signUpSchema.safeParse(await request.json().catch(() => null));
+  const values = signUpRequestSchema.safeParse(
+    await request.json().catch(() => null),
+  );
   if (!values.success) {
     return NextResponse.json({ error: 'invalid_request' }, { status: 400 });
   }
   const config = loadAuthConfig();
   try {
-    await signUp(config, request.headers, values.data);
+    await signUp(config, request.headers, {
+      ...values.data,
+      locale: values.data.locale ?? requestLocale(request),
+    });
   } catch (error) {
     const status = error instanceof BackendError ? error.status : 0;
     const code = isStillRunning(error) ? 'in_progress' : SIGN_UP_ERRORS[status];
@@ -517,6 +522,7 @@ export async function handleOAuthCallback(
       code,
       flow.verifier,
       callbackUri(provider, site),
+      requestLocale(request),
     );
     return setCookies(NextResponse.redirect(next), [
       used,

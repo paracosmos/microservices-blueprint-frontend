@@ -120,6 +120,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/terms/{id}/translations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Adds a translation of a version, which cannot be changed afterwards. Readers who ask for that language get it at once. */
+        post: operations["translate_terms"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/identities": {
         parameters: {
             query?: never;
@@ -473,7 +490,7 @@ export interface paths {
         delete: operations["withdraw"];
         options?: never;
         head?: never;
-        /** @description Changes the caller's nickname. Posts and comments show it once board receives the change (eventual consistency). */
+        /** @description Changes the caller's nickname, language or both; at least one is required. Posts and comments show the nickname once board receives the change (eventual consistency). */
         patch: operations["update_me"];
         trace?: never;
     };
@@ -710,6 +727,8 @@ export interface components {
             kind: string;
             required: boolean;
             title: string;
+            /** @description Languages it is translated into; the original is in `ko`. */
+            translations: string[];
             version: string;
         };
         AuditEntryResponse: {
@@ -732,6 +751,8 @@ export interface components {
         };
         ConsentAnswers: {
             answers: components["schemas"]["ConsentAnswer"][];
+            /** @description `ko` or `en`: the language the terms were shown in. Absent means `ko`. */
+            locale?: string | null;
         };
         ConsentRecordResponse: {
             action: string;
@@ -815,6 +836,16 @@ export interface components {
             kind: string;
             payload: unknown;
         };
+        OAuthCodeRequest: {
+            code: string;
+            /** @description PKCE verifier for the challenge the front end sent to the provider. */
+            codeVerifier: string;
+            /**
+             * @description The redirect URI that started the flow; one of the configured ones.
+             *     Absent means the first configured one.
+             */
+            redirectUri?: string | null;
+        };
         PageResponse_AdminMemberResponse: {
             items: {
                 createdAt: string;
@@ -846,6 +877,8 @@ export interface components {
                 kind: string;
                 required: boolean;
                 title: string;
+                /** @description Languages it is translated into; the original is in `ko`. */
+                translations: string[];
                 version: string;
             }[];
             /** Format: int64 */
@@ -963,6 +996,21 @@ export interface components {
             /** @description Base32, for typing into the app by hand. */
             secret: string;
         };
+        SignInCodeRequest: {
+            code: string;
+            /** @description PKCE verifier for the challenge the front end sent to the provider. */
+            codeVerifier: string;
+            /**
+             * @description `ko` or `en`: the language of mail and push for a member created by
+             *     this sign-in. Absent means `ko`; an existing member keeps theirs.
+             */
+            locale?: string | null;
+            /**
+             * @description The redirect URI that started the flow; one of the configured ones.
+             *     Absent means the first configured one.
+             */
+            redirectUri?: string | null;
+        };
         /** @description How the member signs in. */
         SignInMethodsResponse: {
             /**
@@ -1002,6 +1050,11 @@ export interface components {
              */
             agreedTermsIds?: string[];
             email: string;
+            /**
+             * @description `ko` or `en`: the language of mail and push, and the one the terms
+             *     were shown in. Absent means `ko`.
+             */
+            locale?: string | null;
             nickname: string;
             password: string;
         };
@@ -1020,9 +1073,18 @@ export interface components {
             effectiveAt: string;
             id: string;
             kind: string;
+            /** @description Language of `title` and `content`. */
+            locale: string;
             required: boolean;
             title: string;
             version: string;
+        };
+        TermsTranslationResponse: {
+            content: string;
+            createdAt: string;
+            locale: string;
+            termsId: string;
+            title: string;
         };
         TokenResponse: {
             accessToken: string;
@@ -1035,13 +1097,25 @@ export interface components {
             refreshToken: string;
             tokenType: string;
         };
+        TranslateTermsRequest: {
+            /** @description 1 to 50000 characters. */
+            content: string;
+            /** @description `en`. */
+            locale: string;
+            /** @description 1 to 200 characters. */
+            title: string;
+        };
         UpdateMeRequest: {
+            /** @description `ko` or `en`: the language of mail and push. */
+            locale?: string | null;
             /** @description 1 to 50 characters after trimming. */
-            nickname: string;
+            nickname?: string | null;
         };
         UserResponse: {
             email?: string | null;
             id: string;
+            /** @description `ko` or `en`: the language of mail and push. */
+            locale: string;
             nickname: string;
         };
         VerifyRequest: {
@@ -1563,6 +1637,78 @@ export interface operations {
                 };
             };
             /** @description the kind already has this version, or one that takes effect at that time */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    translate_terms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description terms version */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranslateTermsRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermsTranslationResponse"];
+                };
+            };
+            /** @description invalid input, an unknown language, or that of the original */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description not an administrator */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description no such version */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description the version already has a translation in this language */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2105,7 +2251,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CodeRequest"];
+                "application/json": components["schemas"]["SignInCodeRequest"];
             };
         };
         responses: {
@@ -2156,7 +2302,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CodeRequest"];
+                "application/json": components["schemas"]["OAuthCodeRequest"];
             };
         };
         responses: {
@@ -2214,7 +2360,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CodeRequest"];
+                "application/json": components["schemas"]["SignInCodeRequest"];
             };
         };
         responses: {
@@ -2265,7 +2411,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CodeRequest"];
+                "application/json": components["schemas"]["OAuthCodeRequest"];
             };
         };
         responses: {
@@ -2501,7 +2647,13 @@ export interface operations {
     };
     list_terms_in_effect: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description `ko` or `en`. A version without a translation, or no value, gives the
+                 *     original in `ko`.
+                 */
+                locale?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2517,11 +2669,26 @@ export interface operations {
                     "application/json": components["schemas"]["TermsResponse"][];
                 };
             };
+            /** @description unknown language */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     list_terms_versions: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description `ko` or `en`. A version without a translation, or no value, gives the
+                 *     original in `ko`.
+                 */
+                locale?: string;
+            };
             header?: never;
             path: {
                 /** @description terms kind, such as service or privacy */
@@ -2719,7 +2886,7 @@ export interface operations {
                     "application/json": components["schemas"]["UserResponse"];
                 };
             };
-            /** @description invalid nickname */
+            /** @description invalid nickname, unknown locale, or neither given */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2750,7 +2917,13 @@ export interface operations {
     };
     get_consents: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description `ko` or `en`. A version without a translation, or no value, gives the
+                 *     original in `ko`.
+                 */
+                locale?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2764,6 +2937,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsentsResponse"];
+                };
+            };
+            /** @description unknown language */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Unauthorized */

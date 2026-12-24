@@ -17,8 +17,8 @@ export const PrivacyEn = () => (
       <h2>1. Personal data we handle</h2>
       <ul>
         <li>
-          Account: email address, nickname and password (stored only as a hash
-          that cannot be reversed)
+          Account: email address, nickname, mail and notification language and
+          password (stored only as a hash that cannot be reversed)
         </li>
         <li>
           Google or GitHub sign-in: the account identifier and the verified

@@ -15,6 +15,7 @@ export const MEMBER_ACTIONS = [
   { value: 'member.unsuspend', label: 'audit.actions.memberUnsuspend' },
   { value: 'member.withdraw', label: 'audit.actions.memberWithdraw' },
   { value: 'terms.publish', label: 'audit.actions.termsPublish' },
+  { value: 'terms.translate', label: 'audit.actions.termsTranslate' },
 ] as const;
 export const CONTENT_ACTIONS = [
   { value: 'post.hide', label: 'audit.actions.postHide' },
@@ -36,6 +37,7 @@ const DETAIL_LABELS: Record<string, TextKey> = {
   ownerId: 'fields.owner',
   kind: 'fields.kind',
   version: 'fields.version',
+  locale: 'fields.locale',
 };
 
 const detailText = (value: unknown) => {

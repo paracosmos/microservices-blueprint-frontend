@@ -24,6 +24,7 @@ export const SECTION = {
   password: 'password',
   twoStep: TWO_STEP_ANCHOR,
   notifications: 'notifications',
+  mailLanguage: 'mail-language',
 } as const;
 
 type SectionValue = (typeof SECTION)[keyof typeof SECTION];

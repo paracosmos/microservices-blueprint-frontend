@@ -86,10 +86,12 @@
     "passwordHint": "Use at least {min} characters. Several words in a row are easy to remember.",
     "terms": "Terms",
     "agreeToAll": "Agree to all",
-    "requiredItem": "[Required] {title}",
-    "optionalItem": "[Optional] {title}",
-    "readTerms": "Read {title}",
-    "openTerms": "Open {title} in a new tab",
+    "requiredItem": "[Required] <name>{title}</name>",
+    "optionalItem": "[Optional] <name>{title}</name>",
+    "readTerms": "Read <name>{title}</name>",
+    "openTerms": "Open <name>{title}</name> in a new tab",
+    "originalApplies": "This is a translation. If it differs from the Korean original, the original applies.",
+    "readOriginal": "Read the Korean original",
     "submit": "Sign up"
   },
   "theme": {

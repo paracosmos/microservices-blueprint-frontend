@@ -1,37 +1,24 @@
 'use client';
 
-import { useValidationErrors } from '@blueprint/i18n/use-validation-errors';
 import { newTermsSchema, type NewTerms } from '@blueprint/schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import {
-  useState,
-  useSyncExternalStore,
-  type ComponentProps,
-  type SubmitEvent,
-} from 'react';
-import { useForm, type FieldError as FormError } from 'react-hook-form';
+import { useState, useSyncExternalStore, type SubmitEvent } from 'react';
+import { useForm } from 'react-hook-form';
 
 import { Button } from '@blueprint/ui/components/button';
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from '@blueprint/ui/components/field';
-import { Input } from '@blueprint/ui/components/input';
+import { Field, FieldGroup, FieldLabel } from '@blueprint/ui/components/field';
 import {
   NativeSelect,
   NativeSelectOption,
 } from '@blueprint/ui/components/native-select';
-import { Textarea } from '@blueprint/ui/components/textarea';
 
 import { ConfirmDialog } from '@/components/reason-dialog';
 import { publishTerms } from '@/lib/admin-api';
 import { TERMS_PATH } from '@/lib/routes';
 
+import { ContentField, TextField } from './terms-fields';
 import { kindKey, TERMS_KINDS } from './terms-kinds';
 
 const never = () => () => {};
@@ -42,30 +29,6 @@ const useTimeZone = () =>
     () => Intl.DateTimeFormat().resolvedOptions().timeZone,
     () => '',
   );
-
-interface TextFieldProps extends ComponentProps<typeof Input> {
-  id: string;
-  label: string;
-  error?: FormError;
-  hint?: string;
-}
-
-const TextField = ({ id, label, error, hint, ...input }: TextFieldProps) => {
-  const toErrors = useValidationErrors();
-  return (
-    <Field data-invalid={!!error}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Input
-        id={id}
-        aria-invalid={!!error}
-        aria-describedby={`${id}-hint ${id}-error`}
-        {...input}
-      />
-      {hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}
-      <FieldError id={`${id}-error`} errors={toErrors(error)} />
-    </Field>
-  );
-};
 
 interface SummaryProps {
   terms: NewTerms;
@@ -97,7 +60,6 @@ const Summary = ({ terms, timeZone }: SummaryProps) => {
 /** Writes a new version of the terms and publishes it once confirmed. */
 export const TermsForm = () => {
   const t = useTranslations();
-  const toErrors = useValidationErrors();
   const router = useRouter();
   const timeZone = useTimeZone();
   const [confirming, setConfirming] = useState<NewTerms | null>(null);
@@ -162,17 +124,12 @@ export const TermsForm = () => {
           error={errors.title}
           {...register('title')}
         />
-        <Field data-invalid={!!errors.content}>
-          <FieldLabel htmlFor="content">{t('fields.content')}</FieldLabel>
-          <Textarea
-            id="content"
-            rows={12}
-            aria-invalid={!!errors.content}
-            aria-describedby="content-error"
-            {...register('content')}
-          />
-          <FieldError id="content-error" errors={toErrors(errors.content)} />
-        </Field>
+        <ContentField
+          id="content"
+          label={t('fields.content')}
+          error={errors.content}
+          {...register('content')}
+        />
         <TextField
           id="contentUrl"
           label={t('termsForm.url')}

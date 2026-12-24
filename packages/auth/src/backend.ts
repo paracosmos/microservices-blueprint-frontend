@@ -1,10 +1,11 @@
+import type { Locale } from '@blueprint/i18n/locales';
 import {
   termsListSchema,
   tokenResponseSchema,
   type PasswordResetConfirm,
   type PasswordResetRequest,
   type SignIn,
-  type SignUp,
+  type SignUpRequest,
   type Terms,
   type TokenResponse,
 } from '@blueprint/schema';
@@ -107,7 +108,7 @@ export const isStillRunning = (error: unknown) =>
 export const signUp = async (
   config: AuthConfig,
   incoming: Headers,
-  values: SignUp,
+  values: SignUpRequest,
 ): Promise<void> => {
   const key = incoming.get(IDEMPOTENCY_KEY_HEADER);
   const response = await post(
@@ -154,15 +155,19 @@ export const confirmPasswordReset = (
   values: PasswordResetConfirm,
 ) => postPasswordReset(config, incoming, 'confirm', values);
 
-/** The terms a new member is asked to agree to. */
+/** The terms a new member is asked to agree to; one without a translation comes in the original. */
 export const fetchTermsInEffect = async (
   config: AuthConfig,
+  locale: Locale,
 ): Promise<Terms[]> => {
-  const response = await fetch(`${config.apiBaseUrl}${config.termsPath}`, {
-    headers: { accept: 'application/json' },
-    cache: 'no-store',
-    signal: AbortSignal.timeout(config.timeoutMs),
-  });
+  const response = await fetch(
+    `${config.apiBaseUrl}${config.termsPath}?locale=${locale}`,
+    {
+      headers: { accept: 'application/json' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(config.timeoutMs),
+    },
+  );
   if (!response.ok) {
     throw failure(`GET ${config.termsPath}`, response);
   }
@@ -238,7 +243,7 @@ export function verifyMfa(
   });
 }
 
-/** Exchanges a provider's authorization code, with its PKCE verifier, for a session. */
+/** Exchanges a provider's authorization code, with its PKCE verifier, for a session; a new member gets mail in `locale`. */
 export function oauthSignIn(
   config: AuthConfig,
   incoming: Headers,
@@ -246,6 +251,7 @@ export function oauthSignIn(
   code: string,
   codeVerifier: string,
   redirectUri: string,
+  locale: Locale,
 ) {
   // The backend may allow several redirect URIs (one per site): name the one
   // the authorization request used, which the token exchange must repeat
@@ -254,6 +260,7 @@ export function oauthSignIn(
     code,
     codeVerifier,
     redirectUri,
+    locale,
   });
 }
 

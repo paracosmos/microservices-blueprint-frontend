@@ -5,7 +5,8 @@ import type {
   user,
 } from '@blueprint/api-contract';
 
-import type { SignUp } from './auth';
+import type { NewTermsTranslation } from './admin';
+import type { SignUpRequest } from './auth';
 import type { Comment, LikedPosts, NewComment, NewPost, Post } from './board';
 
 /** Compiles only when `A` is assignable to `B`. */
@@ -24,5 +25,9 @@ export type ContractChecks = [
     NewComment,
     RequestBody<board.paths['/api/v1/posts/{id}/comments'], 'post'>
   >,
-  Fits<SignUp, RequestBody<user.paths['/api/v1/users'], 'post'>>,
+  Fits<SignUpRequest, RequestBody<user.paths['/api/v1/users'], 'post'>>,
+  Fits<
+    NewTermsTranslation,
+    RequestBody<user.paths['/api/v1/admin/terms/{id}/translations'], 'post'>
+  >,
 ];

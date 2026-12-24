@@ -2,7 +2,7 @@ import type {
   PasswordResetConfirm,
   PasswordResetRequest,
   SignIn,
-  SignUp,
+  SignUpRequest,
 } from '@blueprint/schema';
 
 import { idempotencyHeader } from './idempotency';
@@ -69,7 +69,7 @@ export interface SignUpResult {
  * retry of the same values (createSubmissionKey).
  */
 export async function postSignUp(
-  values: SignUp,
+  values: SignUpRequest,
   idempotencyKey?: string,
 ): Promise<SignUpResult> {
   const response = await postJson(

@@ -1,3 +1,4 @@
+import type { Locale } from '@blueprint/i18n/locales';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,13 +25,15 @@ const respond = (response: () => Response) => {
 
 const signUp = (next?: string) => {
   navigation.query = next ? new URLSearchParams({ next }).toString() : '';
-  render(
-    <QueryClientProvider client={new QueryClient()}>
+  const client = new QueryClient();
+  const formIn = (locale: Locale) => (
+    <QueryClientProvider client={client}>
       <PreferencesStoreProvider>
-        <SignUp terms={[]} />
+        <SignUp locale={locale} terms={[]} />
       </PreferencesStoreProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const { rerender } = render(formIn('ko'));
   for (const [label, value] of [
     ['이메일', 'lee@example.com'],
     ['비밀번호', 'correct-horse-battery'],
@@ -39,6 +42,7 @@ const signUp = (next?: string) => {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   }
   fireEvent.click(screen.getByRole('button', { name: '가입하기' }));
+  return { switchTo: (locale: Locale) => rerender(formIn(locale)) };
 };
 
 const movedTo = (path: string) =>
@@ -62,6 +66,31 @@ describe('SignUp', () => {
       password: 'correct-horse-battery',
       nickname: 'lee',
       agreedTermsIds: [],
+      locale: 'ko',
+    });
+  });
+
+  it('takes a new idempotency key once the terms come in another language', async () => {
+    const fetch = respond(() => Response.json({}, { status: 502 }));
+    const view = signUp();
+    const keys = () =>
+      fetch.mock.calls.map(([, init]) =>
+        new Headers(init?.headers).get('idempotency-key'),
+      );
+    const again = async (button: string, times: number) => {
+      fireEvent.click(await screen.findByRole('button', { name: button }));
+      await waitFor(() => expect(fetch).toHaveBeenCalledTimes(times));
+      await screen.findByRole('alert');
+    };
+    await screen.findByRole('alert');
+    await again('가입하기', 2);
+    view.switchTo('en');
+    await again('가입하기', 3);
+    const [first, second, third] = keys();
+    expect(second).toBe(first);
+    expect(third).not.toBe(first);
+    expect(JSON.parse(String(fetch.mock.calls[2]?.[1]?.body))).toMatchObject({
+      locale: 'en',
     });
   });
 

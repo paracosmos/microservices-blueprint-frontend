@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  done,
   pageOf,
   refused,
   renderScreen,
@@ -41,6 +42,66 @@ describe('TermsList', () => {
     expect(first).toHaveTextContent('시행 예정');
     expect(second).not.toHaveTextContent('시행 예정');
     expect(backend.calls[0]?.search).toBe('?page=0&size=20&kind=TOS');
+  });
+});
+
+describe('Translations', () => {
+  const add = 'English 번역 등록';
+  const open = async (translations: string[] | undefined, answer = done) => {
+    visit('/terms');
+    const backend = stubBackend({
+      'GET /terms': () => pageOf([{ ...published, translations }]),
+      'POST /terms/t1/translations': answer,
+    });
+    renderScreen(<TermsList />);
+    await screen.findByText('Terms');
+    return backend;
+  };
+  const register = async () => {
+    await userEvent.click(
+      screen.getByRole('button', { name: new RegExp(add) }),
+    );
+    const dialog = within(await screen.findByRole('alertdialog'));
+    const submit = dialog.getByRole('button', { name: add });
+    expect(submit).toBeDisabled();
+    await userEvent.type(dialog.getByLabelText('제목'), 'Terms of service');
+    await userEvent.type(dialog.getByLabelText('내용'), 'Article 1');
+    await waitFor(() => expect(submit).toBeEnabled());
+    await userEvent.click(submit);
+    return dialog;
+  };
+
+  it('adds the missing language', async () => {
+    const backend = await open([]);
+    await register();
+    await waitFor(() =>
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
+    );
+    expect(backend.of('POST /terms/t1/translations')[0]?.body).toEqual({
+      locale: 'en',
+      title: 'Terms of service',
+      content: 'Article 1',
+    });
+  });
+
+  it('explains a language that was added meanwhile and keeps the text', async () => {
+    await open([], () => refused(409, 'this translation already exists'));
+    const dialog = await register();
+    expect(await dialog.findByRole('alert')).toHaveTextContent(
+      '이 언어의 번역이 이미 있습니다.',
+    );
+    expect(dialog.getByLabelText('내용')).toHaveValue('Article 1');
+  });
+
+  it('names a language it has and offers nothing without translations', async () => {
+    await open(['en']);
+    expect(screen.getByRole('cell', { name: 'English' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: new RegExp(add) })).toBeNull();
+  });
+
+  it('offers nothing when the backend has no translations', async () => {
+    await open(undefined);
+    expect(screen.queryByRole('button', { name: new RegExp(add) })).toBeNull();
   });
 });
 

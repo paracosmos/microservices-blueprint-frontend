@@ -18,6 +18,7 @@ import {
   adminTermsSchema,
   auditPageSchema,
   type NewTerms,
+  type NewTermsTranslation,
 } from '@blueprint/schema';
 import type { QueryClient } from '@tanstack/react-query';
 
@@ -180,6 +181,16 @@ export const publishTerms = ({ contentUrl, effectiveAt, ...terms }: NewTerms) =>
           ? new Date(effectiveAt).toISOString()
           : undefined,
       }),
+    ),
+  );
+
+/** Adds a translation to a published version. */
+export const translateTerms = (id: string, translation: NewTermsTranslation) =>
+  signedIn(
+    request(
+      'POST /api/v1/admin/terms/{id}/translations',
+      at('terms', id, '/translations'),
+      json(translation),
     ),
   );
 

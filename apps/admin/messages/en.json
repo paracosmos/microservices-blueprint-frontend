@@ -63,6 +63,8 @@
     "uploaded": "Uploaded",
     "kind": "Kind",
     "version": "Version",
+    "locale": "Language",
+    "translations": "Translations",
     "consent": "Consent",
     "effectiveAt": "Takes effect",
     "time": "Time",
@@ -121,6 +123,7 @@
       "memberUnsuspend": "Member suspension lifted",
       "memberWithdraw": "Member account closed",
       "termsPublish": "Terms published",
+      "termsTranslate": "Terms translation added",
       "postHide": "Post hidden",
       "postUnhide": "Post shown again",
       "postDelete": "Post deleted",
@@ -219,12 +222,19 @@
       "consent": "New members are asked to agree when they sign up. There is no screen yet that asks existing members again."
     }
   },
+  "translateTerms": {
+    "label": "Add {language} translation",
+    "named": "Add {language} translation: {kind}, version {version}",
+    "final": "A translation cannot be changed or deleted once added. The sign-up screen also says that the Korean original applies.",
+    "original": "Show the original"
+  },
   "adminErrors": {
     "ownAccount": "You cannot change your own account here.",
     "adminRole": "An admin cannot be suspended or have their account closed. An operator has to revoke the admin role first.",
     "busy": "Another change to this member is in progress. Try again shortly.",
     "versionTaken": "This version already exists. Use another version.",
     "timeTaken": "Another version takes effect at the same time. Use another time.",
+    "translationTaken": "This version already has a translation in this language. Refresh the list.",
     "conflict": "This cannot be done in the current state. Reload and check.",
     "invalid": "Check what you entered.",
     "invalidDetail": "Check what you entered. ({detail})",

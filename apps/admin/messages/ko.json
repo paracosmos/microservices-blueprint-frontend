@@ -63,6 +63,8 @@
     "uploaded": "올린 날",
     "kind": "종류",
     "version": "버전",
+    "locale": "언어",
+    "translations": "번역",
     "consent": "동의",
     "effectiveAt": "시행 시각",
     "time": "시각",
@@ -121,6 +123,7 @@
       "memberUnsuspend": "회원 정지 해제",
       "memberWithdraw": "회원 탈퇴",
       "termsPublish": "약관 발행",
+      "termsTranslate": "약관 번역 등록",
       "postHide": "글 숨김",
       "postUnhide": "글 숨김 해제",
       "postDelete": "글 삭제",
@@ -219,12 +222,19 @@
       "consent": "새로 가입하는 회원부터 동의를 받습니다. 기존 회원에게 다시 동의를 받는 화면은 아직 없습니다."
     }
   },
+  "translateTerms": {
+    "label": "{language} 번역 등록",
+    "named": "{kind} {version} 버전 {language} 번역 등록",
+    "final": "등록한 번역은 고치거나 지울 수 없습니다. 가입 화면에는 한국어 원문이 기준이라는 안내가 함께 나옵니다.",
+    "original": "원문 보기"
+  },
   "adminErrors": {
     "ownAccount": "자기 계정은 여기서 바꿀 수 없습니다.",
     "adminRole": "관리자는 정지하거나 탈퇴시킬 수 없습니다. 운영자가 관리자 권한을 먼저 해제해야 합니다.",
     "busy": "이 회원의 다른 변경을 처리하고 있습니다. 잠시 뒤 다시 시도하세요.",
     "versionTaken": "같은 버전이 이미 있습니다. 버전을 바꿔 주세요.",
     "timeTaken": "같은 시각에 시행되는 버전이 있습니다. 시행 시각을 바꿔 주세요.",
+    "translationTaken": "이 언어의 번역이 이미 있습니다. 목록을 새로 고치세요.",
     "conflict": "지금 상태에서는 처리할 수 없습니다. 새로 고친 뒤 확인하세요.",
     "invalid": "입력한 값을 확인하세요.",
     "invalidDetail": "입력한 값을 확인하세요. ({detail})",
