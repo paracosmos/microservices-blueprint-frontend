@@ -59,6 +59,7 @@ import {
   boardKeys,
   deleteComment,
   deletePost,
+  editPostHref,
   fetchComments,
   fetchLiked,
   fetchPost,
@@ -66,6 +67,8 @@ import {
   setLiked,
 } from '@blueprint/app/board-api';
 import { useBoardFormat } from '@blueprint/app/use-board-format';
+
+import { POSTS_PATH } from '@/lib/routes';
 
 import { ShareButton } from './share-button';
 
@@ -79,7 +82,7 @@ interface PostDetailProps {
   listHref: string;
 }
 
-/** A post with its comments; members comment, the author deletes. */
+/** A post with its comments; members comment, the author edits and deletes. */
 export const PostDetail = ({
   id,
   viewerId,
@@ -147,16 +150,24 @@ export const PostDetail = ({
       {viewerId === post.data.authorId ? (
         <div className="flex flex-col gap-2">
           <AlertDialog open={isConfirming} onOpenChange={setIsConfirming}>
-            <AlertDialogTrigger
-              render={
-                <Button
-                  variant="destructive"
-                  loading={remove.isPending || remove.isSuccess}
-                />
-              }
-            >
-              {t('delete')}
-            </AlertDialogTrigger>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={editPostHref(POSTS_PATH, id)}
+                className={buttonVariants({ variant: 'outline' })}
+              >
+                {t('edit')}
+              </Link>
+              <AlertDialogTrigger
+                render={
+                  <Button
+                    variant="destructive"
+                    loading={remove.isPending || remove.isSuccess}
+                  />
+                }
+              >
+                {t('delete')}
+              </AlertDialogTrigger>
+            </div>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>{t('deleteTitle')}</AlertDialogTitle>

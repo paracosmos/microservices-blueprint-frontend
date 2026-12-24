@@ -101,6 +101,21 @@ describe('deleting a comment', () => {
   });
 });
 
+describe('editing a post', () => {
+  it.each([
+    ['its author', 'u-admin', 1],
+    ['another member', 'u-kim', 0],
+    ['a visitor', null, 0],
+  ])('is offered to its author only: %s', async (_name, viewerId, count) => {
+    open(() => new Response(null, { status: 204 }), viewerId);
+    await screen.findByText('By u-lee');
+    const links = screen.queryAllByRole('link', { name: '게시글 수정' });
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(
+      Array(count).fill('/posts/p1/edit'),
+    );
+  });
+});
+
 describe('reading a post', () => {
   const reads = async (viewerId: string | null) => {
     const sent: (string | null)[] = [];

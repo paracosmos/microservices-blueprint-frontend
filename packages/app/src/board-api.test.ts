@@ -11,6 +11,7 @@ import {
   postHref,
   searchPosts,
   setLiked,
+  updatePost,
   uploadImage,
 } from './board-api';
 
@@ -49,6 +50,22 @@ describe('board api', () => {
       undefined,
     );
     expect(page.page).toBe(1);
+  });
+
+  it('replaces a post without an idempotency key', async () => {
+    const saved = { id: 'p/1', authorId: 'u', title: 't', content: 'c' };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(json({ ...saved, createdAt: 0 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await updatePost('p/1', { title: 't', content: 'c' });
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/backend/api/v1/posts/p%2F1', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 't', content: 'c' }),
+    });
   });
 
   it('marks the reads of a member so the CDN keeps them apart', async () => {

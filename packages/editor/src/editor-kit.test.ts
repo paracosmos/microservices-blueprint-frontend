@@ -27,6 +27,32 @@ describe('editorKit', () => {
     expect(roundTrip(markdown)).toBe(markdown);
   });
 
+  // The spelling may change, so what the text says is compared after a second pass.
+  it.each([
+    [
+      'a table',
+      '| a | b |\n| --- | --- |\n| c | d |',
+      ['| a | b |', '| c | d |'],
+    ],
+    ['a code block', '```ts\nconst x = 1;\n```', ['```ts\nconst x = 1;\n```']],
+    ['a nested list', '* one\n  * two', ['* one\n  * two']],
+    [
+      'a mixed post',
+      'Text with [a link](https://example.com)\n\n1. first\n2. second\n\n![photo](https://cdn.example.com/a.png)',
+      [
+        '[a link](https://example.com)',
+        '1. first\n2. second',
+        '![photo](https://cdn.example.com/a.png)',
+      ],
+    ],
+  ])('keeps the meaning of %s when it is edited', (_name, markdown, parts) => {
+    const saved = roundTrip(markdown);
+    for (const part of parts) {
+      expect(saved).toContain(part);
+    }
+    expect(roundTrip(saved)).toBe(saved);
+  });
+
   it('drops pasted images that are not served over http(s)', () => {
     const editor = createPlateEditor({ plugins: editorKit });
     editor.tf.setValue([{ type: 'p', children: [{ text: 'x' }] }]);

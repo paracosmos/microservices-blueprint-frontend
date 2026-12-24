@@ -171,6 +171,8 @@
     "title": "Title",
     "content": "Content",
     "submit": "Post",
+    "save": "Save",
+    "cancel": "Cancel",
     "failed": "The post could not be published. Please try again."
   }
 }

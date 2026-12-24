@@ -275,22 +275,33 @@ const text = (value, max) => {
   return trimmed.length >= 1 && trimmed.length <= max ? trimmed : null;
 };
 
-const createPost = async ({ request, response, sub }) => {
-  const body = await readJson(request);
+/** Title and content of a post body, or null when either breaks a limit. */
+const postText = (body) => {
   const title = text(body?.title, TITLE_MAX);
   const content = text(body?.content, CONTENT_MAX);
-  if (!title || !content) return send(response, 400, { status: 400 });
+  return title && content ? { title, content } : null;
+};
+
+const createPost = async ({ request, response, sub }) => {
+  const written = postText(await readJson(request));
+  if (!written) return send(response, 400, { status: 400 });
   const created = {
     id: randomUUID(),
     authorId: sub,
     authorNickname: nicknameOf(sub),
-    title,
-    content,
+    ...written,
     createdAt: Date.now(),
     likeCount: 0,
   };
   posts.unshift(created);
   return send(response, 201, created);
+};
+
+const updatePost = async ({ request, response, sub, post }) => {
+  if (post.authorId !== sub) return send(response, 403, { status: 403 });
+  const written = postText(await readJson(request));
+  if (!written) return send(response, 400, { status: 400 });
+  return send(response, 200, Object.assign(post, written));
 };
 
 const addComment = async ({ request, response, sub, id }) => {
@@ -440,6 +451,7 @@ const boardHandlers = {
   'GET search': searchPosts,
   'POST list': createPost,
   'GET post': ({ response, post }) => send(response, 200, post),
+  'PUT post': updatePost,
   'DELETE post': deletePost,
   'GET comments': ({ response, url, id }) =>
     send(response, 200, paged((comments.get(id) ?? []).filter(isShown), url)),
